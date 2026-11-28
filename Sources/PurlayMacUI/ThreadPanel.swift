@@ -235,7 +235,7 @@ private struct Status: View {
             .font(.callout)
             HStack {
                 VStack { Divider() }
-                Text("\(replies) replies")
+                Text(SharedWords.replies(replies))
                     .font(.caption).foregroundStyle(NativePalette.secondary.style).fixedSize()
                 VStack { Divider() }
             }

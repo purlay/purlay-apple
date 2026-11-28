@@ -162,8 +162,12 @@ struct ChannelDetails: View {
                         notificationOption("Mentions and Replies", level: .mentions)
                         notificationOption("Mute Channel", level: .none)
                     } label: {
-                        Label(notificationTitle, systemImage: channel.isMuted ? "bell.slash" : "bell")
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Label {
+                            Text(notificationTitle)
+                        } icon: {
+                            Image(systemName: channel.isMuted ? "bell.slash" : "bell")
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .controlSize(.large)
                     .disabled(changingNotifications)
@@ -181,10 +185,10 @@ struct ChannelDetails: View {
         }
     }
 
-    private var notificationTitle: LocalizedStringKey {
+    private var notificationTitle: LocalizedStringResource {
         switch channel.notificationLevel {
         case .all: "All messages"
-        case .some(.none): "Muted"
+        case .some(.none): SharedWords.muted
         default: "Mentions and replies"
         }
     }
@@ -289,8 +293,9 @@ struct ChannelDetails: View {
                         PresenceAvatar(user: person, online: model.isOnline(person.id), size: Size.sizeAvatarLg)
                         VStack(alignment: .leading, spacing: Spacing.space1) {
                             Text(person.displayName).fontWeight(.medium)
-                            Text(model.isOnline(person.id) ? "Online" : "Offline").font(.caption).foregroundStyle(
-                                NativePalette.secondary.style)
+                            (model.isOnline(person.id) ? Text(SharedWords.online) : Text("Offline")).font(.caption)
+                                .foregroundStyle(
+                                    NativePalette.secondary.style)
                         }
                         Spacer()
                         if person.id == model.me?.user.id {

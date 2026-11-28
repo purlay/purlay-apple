@@ -3,6 +3,7 @@ import AppKit
 import PurlayContract
 import PurlayKit
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 
 /// Who is typing in this channel, just above the box: "Alice is typing…", "Alice and Bob are typing…", or "Several people
@@ -30,9 +31,9 @@ struct TypingLine: View {
 
     static func words(_ names: [String]) -> String {
         switch names.count {
-        case 1: String(localized: "\(names[0]) is typing…")
+        case 1: String(localized: SharedWords.typing(names[0]))
         case 2, 3: String(localized: "\(names.formatted(.list(type: .and))) are typing…")
-        default: String(localized: "Several people are typing…")
+        default: String(localized: SharedWords.severalTyping)
         }
     }
 }

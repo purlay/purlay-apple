@@ -1,4 +1,5 @@
 import PurlayKit
+import PurlayWords
 import SwiftUI
 
 /// "Mark All as Read" (D-238), behind the Go menu's ⇧⎋ and the workspace menu. Done, it is said to a screen reader, since a
@@ -7,7 +8,15 @@ struct MarkAllReadButton: View {
     let model: AppModel
 
     var body: some View {
-        Button("Mark All as Read", systemImage: "checkmark.circle") { Self.markAllRead(model) }
+        Button {
+            Self.markAllRead(model)
+        } label: {
+            Label {
+                Text(SharedWords.markAllRead)
+            } icon: {
+                Image(systemName: "checkmark.circle")
+            }
+        }
     }
 
     static func markAllRead(_ model: AppModel) {

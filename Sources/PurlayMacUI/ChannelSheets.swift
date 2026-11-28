@@ -23,13 +23,19 @@ struct ChannelMenu: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Button(channel.starred ? "Unstar" : "Star", systemImage: channel.starred ? "star.slash" : "star") {
+        Button {
             Task { await model.setStarred(!channel.starred, channel) }
+        } label: {
+            Label {
+                channel.starred ? Text("Unstar") : Text(SharedWords.star)
+            } icon: {
+                Image(systemName: channel.starred ? "star.slash" : "star")
+            }
         }
         Picker(selection: notificationLevel) {
             Text("All Messages").tag(NotificationLevel.all)
             Text("Mentions and Replies").tag(NotificationLevel.mentions)
-            Text("Muted").tag(NotificationLevel.none)
+            Text(SharedWords.muted).tag(NotificationLevel.none)
         } label: {
             Label("Notifications", systemImage: channel.isMuted ? "bell.slash" : "bell")
         }

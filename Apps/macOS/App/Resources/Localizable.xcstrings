@@ -130,16 +130,6 @@
         }
       }
     },
-    "%@ is typing…": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ yazıyor…"
-          }
-        }
-      }
-    },
     "%@ mentioned you": {
       "localizations": {
         "tr": {
@@ -721,40 +711,6 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld kişi tepki verdi"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld replies": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld reply"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld replies"
-                }
-              }
-            }
-          }
-        },
-        "tr": {
-          "variations": {
-            "plural": {
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld yanıt"
                 }
               }
             }
@@ -4613,16 +4569,6 @@
         }
       }
     },
-    "Mark All as Read": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tümünü Okundu Olarak İşaretle"
-          }
-        }
-      }
-    },
     "Mark Completed": {
       "localizations": {
         "tr": {
@@ -5029,16 +4975,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu kanalı sessize al"
-          }
-        }
-      }
-    },
-    "Muted": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sessize alındı"
           }
         }
       }
@@ -5809,16 +5745,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bir kişi, birkaç kişi ya da kendinize bir not."
-          }
-        }
-      }
-    },
-    "Online": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Çevrimiçi"
           }
         }
       }
@@ -7673,16 +7599,6 @@
         }
       }
     },
-    "Several people are typing…": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Birkaç kişi yazıyor…"
-          }
-        }
-      }
-    },
     "Shared Files": {
       "localizations": {
         "tr": {
@@ -8057,16 +7973,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deep Work ile odaklanmak için alan"
-          }
-        }
-      }
-    },
-    "Star": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yıldızla"
           }
         }
       }
@@ -9423,16 +9329,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "örn. design-review"
-          }
-        }
-      }
-    },
-    "edited": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "düzenlendi"
           }
         }
       }

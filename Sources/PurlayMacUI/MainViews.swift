@@ -246,7 +246,11 @@ private struct ChannelToolbar: ToolbarContent {
             Button {
                 Task { await model.setStarred(!channel.starred, channel) }
             } label: {
-                Label(channel.starred ? "Unstar" : "Star", systemImage: channel.starred ? "star.fill" : "star")
+                Label {
+                    channel.starred ? Text("Unstar") : Text(SharedWords.star)
+                } icon: {
+                    Image(systemName: channel.starred ? "star.fill" : "star")
+                }
             }
             .help(channel.starred ? "Remove from Starred" : "Add to Starred")
             Button {

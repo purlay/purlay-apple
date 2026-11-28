@@ -1,6 +1,50 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ is typing…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ yazıyor…"
+          }
+        }
+      }
+    },
+    "%lld replies" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld reply"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld replies"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld yanıt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld unread" : {
       "localizations" : {
         "en" : {
@@ -471,6 +515,16 @@
         }
       }
     },
+    "edited" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "düzenlendi"
+          }
+        }
+      }
+    },
     "File storage is unavailable right now." : {
       "localizations" : {
         "tr" : {
@@ -541,12 +595,42 @@
         }
       }
     },
+    "Mark All as Read" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tümünü Okundu Olarak İşaretle"
+          }
+        }
+      }
+    },
+    "Muted" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessize alındı"
+          }
+        }
+      }
+    },
     "No connection." : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bağlantı yok."
+          }
+        }
+      }
+    },
+    "Online" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çevrimiçi"
           }
         }
       }
@@ -611,6 +695,16 @@
         }
       }
     },
+    "Several people are typing…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Birkaç kişi yazıyor…"
+          }
+        }
+      }
+    },
     "Sign Out Everywhere" : {
       "localizations" : {
         "tr" : {
@@ -657,6 +751,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bu soruyu veya kararı önce başka biri değiştirdi. Şimdi onun değişikliği görünüyor; inceleyip yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Star" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yıldızla"
           }
         }
       }

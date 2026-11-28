@@ -22,6 +22,26 @@ public enum SharedWords {
     public static let twoStepVerificationRequired = LocalizedStringResource(
         "Two-Step Verification Required", bundle: .module)
 
+    public static let markAllRead = LocalizedStringResource("Mark All as Read", bundle: .module)
+    public static let star = LocalizedStringResource("Star", bundle: .module)
+    /// A channel that tells the person nothing.
+    public static let muted = LocalizedStringResource("Muted", bundle: .module)
+    /// A person who is here now.
+    public static let online = LocalizedStringResource("Online", bundle: .module)
+    /// The mark beside a message that was changed after it was sent.
+    public static let edited = LocalizedStringResource("edited", bundle: .module)
+    public static let severalTyping = LocalizedStringResource("Several people are typing…", bundle: .module)
+
+    /// Who is writing in a channel now.
+    public static func typing(_ name: String) -> LocalizedStringResource {
+        LocalizedStringResource("\(name) is typing…", bundle: .module)
+    }
+
+    /// How many replies a thread has.
+    public static func replies(_ count: Int) -> LocalizedStringResource {
+        LocalizedStringResource("\(count) replies", bundle: .module)
+    }
+
     /// How many messages of a place are unread.
     public static func unread(_ count: Int) -> LocalizedStringResource {
         LocalizedStringResource("\(count) unread", bundle: .module)
@@ -30,6 +50,7 @@ public enum SharedWords {
     /// The fixed sentences, so a test can look at each in every language.
     public static let fixed: [LocalizedStringResource] = [
         cancel, refresh, workspace, starred, channels, jumpToLatest, loadEarlier, sending, sent, messageNotSent,
-        signOutEverywhere, signOutEverywhereMenu, twoStepVerificationRequired,
+        signOutEverywhere, signOutEverywhereMenu, twoStepVerificationRequired, markAllRead, star, muted, online, edited,
+        severalTyping,
     ]
 }

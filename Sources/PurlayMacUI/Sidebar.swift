@@ -439,7 +439,7 @@ struct SidebarChannelRow: View {
                     Image(systemName: "bell.slash")
                         .imageScale(.small)
                         .foregroundStyle(.secondary)
-                        .accessibilityLabel("Muted")
+                        .accessibilityLabel(Text(SharedWords.muted))
                 }
             }
         } icon: {

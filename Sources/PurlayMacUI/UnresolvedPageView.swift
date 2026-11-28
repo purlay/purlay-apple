@@ -95,8 +95,9 @@ struct UnresolvedPageView: View {
                                 Text(message.content).lineLimit(4)
                                 HStack(spacing: 6) {
                                     if let question = message.questionState { QuestionMarker(state: question) }
-                                    Text("\(message.thread?.replyCount ?? 0) replies").font(.caption).foregroundStyle(
-                                        .secondary)
+                                    Text(SharedWords.replies(message.thread?.replyCount ?? 0)).font(.caption)
+                                        .foregroundStyle(
+                                            .secondary)
                                 }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
