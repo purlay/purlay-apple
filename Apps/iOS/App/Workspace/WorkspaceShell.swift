@@ -151,6 +151,13 @@ struct WorkspaceShell: View {
         .purlayDimWhenInactive()
         // Notices from this server, asked for once the person is in a workspace (and registered again on each one).
         .task(id: ObjectIdentifier(model)) { await PushNotices.shared.start(for: model) }
+        // A tapped notice's conversation, opened where any other conversation is.
+        .onChange(of: sessions.requestedChannel, initial: true) { _, channel in
+            guard let channel else { return }
+            sessions.requestedChannel = nil
+            showingDrawer = false
+            openChannelInChat(channel)
+        }
     }
 
     private func openChannelInChat(_ channelID: Uuid) {

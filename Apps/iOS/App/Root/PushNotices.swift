@@ -75,11 +75,21 @@ final class PushNotices: NSObject, UNUserNotificationCenterDelegate {
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
     ) async {
-        guard response.actionIdentifier == Self.replyAction,
-            let text = (response as? UNTextInputNotificationResponse)?.userText,
-            let path = response.notification.request.content.userInfo["url"] as? String
-        else { return }
-        await reply(text, toPush: path)
+        guard let path = response.notification.request.content.userInfo["url"] as? String else { return }
+        switch response.actionIdentifier {
+        case Self.replyAction:
+            guard let text = (response as? UNTextInputNotificationResponse)?.userText else { return }
+            await reply(text, toPush: path)
+        case UNNotificationDefaultActionIdentifier:
+            await open(push: path)
+        default:
+            break
+        }
+    }
+
+    /// The notice itself was tapped: the app opens on its conversation.
+    private func open(push path: String) async {
+        await sessions?.open(push: path)
     }
 
     private func reply(_ text: String, toPush path: String) async {
