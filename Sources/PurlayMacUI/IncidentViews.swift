@@ -2,6 +2,7 @@
 import PurlayContract
 import PurlayKit
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 
 extension ChannelIncident {
@@ -18,8 +19,8 @@ extension ChannelIncident {
 
     var statusName: String {
         switch status {
-        case .investigating: String(localized: "Investigating")
-        case .mitigating: String(localized: "Mitigating")
+        case .investigating: String(localized: SharedWords.incidentInvestigating)
+        case .mitigating: String(localized: SharedWords.incidentMitigating)
         case .unknown: String(localized: "Open")
         }
     }

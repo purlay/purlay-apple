@@ -510,7 +510,7 @@ public final class AppModel {
     public internal(set) var searchIssues: [FindHit] = []
     public internal(set) var searchStatus: SearchStatus = .idle
     public internal(set) var focus: Focus?
-    var searchCursor: Uuid?
+    public internal(set) var searchCursor: Uuid?
     var searchGeneration = 0
     var loadingMoreResults = false
     var focusSequence = 0

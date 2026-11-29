@@ -6,6 +6,12 @@ struct PurlayApp: App {
     @State private var sessions: WorkspaceSessions
 
     init() {
+        #if DEBUG && targetEnvironment(simulator)
+        if DemoEnvironment.isEnabled {
+            _sessions = State(initialValue: WorkspaceSessions(DemoEnvironment.make()))
+            return
+        }
+        #endif
         let environment = RealEnvironment.make()
         #if DEBUG
         RealEnvironment.seedDevelopmentSession(environment)

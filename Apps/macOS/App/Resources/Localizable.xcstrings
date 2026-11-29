@@ -165,7 +165,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ dahil olduğunuz bir thread'de yanıtladı"
+            "value": "%@ dahil olduğunuz bir konuda yanıtladı"
           }
         }
       }
@@ -175,7 +175,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ thread'inizde yanıtladı"
+            "value": "%@ konunuzda yanıtladı"
           }
         }
       }
@@ -185,7 +185,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bir thread'i çözüldü olarak işaretledi"
+            "value": "%@ bir konuyu çözüldü olarak işaretledi"
           }
         }
       }
@@ -1267,16 +1267,6 @@
         }
       }
     },
-    "All": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tümü"
-          }
-        }
-      }
-    },
     "All Caught Up": {
       "localizations": {
         "tr": {
@@ -1517,16 +1507,6 @@
         }
       }
     },
-    "Archived": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arşivlendi"
-          }
-        }
-      }
-    },
     "Assign To": {
       "localizations": {
         "tr": {
@@ -1717,16 +1697,6 @@
         }
       }
     },
-    "Browse Channels": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kanallara Göz At"
-          }
-        }
-      }
-    },
     "Browse Channels…": {
       "localizations": {
         "tr": {
@@ -1853,6 +1823,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tarayıcıda Değiştir…"
+          }
+        }
+      }
+    },
+    "Changes Saved": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Değişiklikler Kaydedildi"
           }
         }
       }
@@ -2202,7 +2182,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thread'i kapat"
+            "value": "Konuyu kapat"
           }
         }
       }
@@ -2212,7 +2192,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Açık olanı kapat: önce düzenleme, sonra thread"
+            "value": "Açık olanı kapat: önce düzenleme, sonra konu"
           }
         }
       }
@@ -2562,7 +2542,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thread Yüklenemedi"
+            "value": "Konu Yüklenemedi"
           }
         }
       }
@@ -2632,7 +2612,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu thread'i takip edip etmediğiniz okunamadı"
+            "value": "Bu konuyu takip edip etmediğiniz okunamadı"
           }
         }
       }
@@ -2642,7 +2622,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu thread'i takip edip etmediğiniz okunamadı. Takip etmek için basın."
+            "value": "Bu konuyu takip edip etmediğiniz okunamadı. Takip etmek için basın."
           }
         }
       }
@@ -2767,32 +2747,12 @@
         }
       }
     },
-    "Create Channel": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kanal Oluştur"
-          }
-        }
-      }
-    },
     "Creating…": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Oluşturuluyor…"
-          }
-        }
-      }
-    },
-    "DMs": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DM’ler"
           }
         }
       }
@@ -2837,22 +2797,12 @@
         }
       }
     },
-    "Deep Work": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deep Work"
-          }
-        }
-      }
-    },
     "Deep Work  ⇧⌘D": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deep Work  ⇧⌘D"
+            "value": "Odak Modu  ⇧⌘D"
           }
         }
       }
@@ -2862,7 +2812,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yarına Kadar Deep Work"
+            "value": "Yarına Kadar Odak Modu"
           }
         }
       }
@@ -2872,7 +2822,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deep Work bitti."
+            "value": "Odak Modu bitti."
           }
         }
       }
@@ -2882,7 +2832,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "2 Saat Deep Work"
+            "value": "2 Saat Odak Modu"
           }
         }
       }
@@ -2892,7 +2842,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "30 Dakika Deep Work"
+            "value": "30 Dakika Odak Modu"
           }
         }
       }
@@ -2902,7 +2852,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 Saat Deep Work"
+            "value": "1 Saat Odak Modu"
           }
         }
       }
@@ -2912,7 +2862,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deep Work kesintileri sessize alır"
+            "value": "Odak Modu kesintileri sessize alır"
           }
         }
       }
@@ -2922,7 +2872,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deep Work başladı."
+            "value": "Odak Modu başladı."
           }
         }
       }
@@ -2932,7 +2882,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ saatine kadar Deep Work"
+            "value": "%@ saatine kadar Odak Modu"
           }
         }
       }
@@ -3093,16 +3043,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu bildirimi kapat"
-          }
-        }
-      }
-    },
-    "Done": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bitti"
           }
         }
       }
@@ -3282,7 +3222,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deep Work'ü Bitir"
+            "value": "Odak Modunu Bitir"
           }
         }
       }
@@ -3292,7 +3232,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deep Work'ü Bitir (%lld dk kaldı)"
+            "value": "Odak Modunu Bitir (%lld dk kaldı)"
           }
         }
       }
@@ -3372,7 +3312,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kanaldaki herkes yine de thread'lerde yanıt verebilir."
+            "value": "Kanaldaki herkes yine de konularda yanıt verebilir."
           }
         }
       }
@@ -3522,7 +3462,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thread'i takip eder"
+            "value": "Konuyu takip eder"
           }
         }
       }
@@ -3837,16 +3777,6 @@
         }
       }
     },
-    "Inbox": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gelen Kutusu"
-          }
-        }
-      }
-    },
     "Inbox  ⇧⌘I": {
       "localizations": {
         "tr": {
@@ -3919,16 +3849,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entegrasyonlar"
-          }
-        }
-      }
-    },
-    "Investigating": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İnceleniyor"
           }
         }
       }
@@ -4019,16 +3939,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "İtalik  ⌘I"
-          }
-        }
-      }
-    },
-    "Join": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Katıl"
           }
         }
       }
@@ -4654,7 +4564,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu thread'i çözüldü olarak işaretle  ⇧⌘R"
+            "value": "Bu konuyu çözüldü olarak işaretle  ⇧⌘R"
           }
         }
       }
@@ -4715,16 +4625,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Birine bahset"
-          }
-        }
-      }
-    },
-    "Mentions": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bahsetmeler"
           }
         }
       }
@@ -4835,16 +4735,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geri dönmek istediğiniz mesajlar."
-          }
-        }
-      }
-    },
-    "Mitigating": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hafifletiliyor"
           }
         }
       }
@@ -5025,16 +4915,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yeni"
-          }
-        }
-      }
-    },
-    "New Channel": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yeni Kanal"
           }
         }
       }
@@ -5394,7 +5274,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thread Güncellemesi Yok"
+            "value": "Konu Güncellemesi Yok"
           }
         }
       }
@@ -5474,7 +5354,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Henüz konu eklenmedi."
+            "value": "Henüz açıklama eklenmedi."
           }
         }
       }
@@ -5784,7 +5664,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu kanalda yalnızca sahipler ve yöneticiler yazar. Yine de bir thread'de yanıt verebilirsiniz."
+            "value": "Bu kanalda yalnızca sahipler ve yöneticiler yazar. Yine de bir konuda yanıt verebilirsiniz."
           }
         }
       }
@@ -5954,7 +5834,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thread'i Tarayıcıda Aç"
+            "value": "Konuyu Tarayıcıda Aç"
           }
         }
       }
@@ -5965,16 +5845,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Açık Konular"
-          }
-        }
-      }
-    },
-    "Open a channel, or start a conversation with your team.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bir kanal açın ya da ekibinizle konuşma başlatın."
           }
         }
       }
@@ -6014,7 +5884,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seçilen mesajın thread'ini aç"
+            "value": "Seçilen mesajın konusunu aç"
           }
         }
       }
@@ -6524,7 +6394,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu thread'i takip edip etmediğiniz okunuyor"
+            "value": "Bu konuyu takip edip etmediğiniz okunuyor"
           }
         }
       }
@@ -6814,7 +6684,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thread'i Yeniden Aç"
+            "value": "Konuyu Yeniden Aç"
           }
         }
       }
@@ -6824,7 +6694,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu thread'i yeniden aç  ⇧⌘R"
+            "value": "Bu konuyu yeniden aç  ⇧⌘R"
           }
         }
       }
@@ -6854,7 +6724,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thread'de Yanıtla"
+            "value": "Konuda Yanıtla"
           }
         }
       }
@@ -6864,7 +6734,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thread'de yanıtla"
+            "value": "Konuda yanıtla"
           }
         }
       }
@@ -6904,7 +6774,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thread'i Çözüldü Olarak İşaretle"
+            "value": "Konuyu Çözüldü Olarak İşaretle"
           }
         }
       }
@@ -6914,7 +6784,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Açık thread'i çöz veya yeniden aç"
+            "value": "Açık konuyu çöz veya yeniden aç"
           }
         }
       }
@@ -6975,16 +6845,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yönetim değişikliklerini ve kimin yaptığını inceleyin."
-          }
-        }
-      }
-    },
-    "Room for Your Next Idea": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sıradaki fikriniz için yer var"
           }
         }
       }
@@ -7075,16 +6935,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu aramayı kaydet veya kayıtlı bir aramayı çalıştır"
-          }
-        }
-      }
-    },
-    "Saved": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kaydedildi"
           }
         }
       }
@@ -7255,16 +7105,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zamanlanmış mesajlar yenilenemedi."
-          }
-        }
-      }
-    },
-    "Search": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ara"
           }
         }
       }
@@ -7752,7 +7592,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yanıtı thread'de göster"
+            "value": "Yanıtı konuda göster"
           }
         }
       }
@@ -7762,7 +7602,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thread'i göster"
+            "value": "Konuyu göster"
           }
         }
       }
@@ -7772,7 +7612,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yanıtı thread'de gösterir"
+            "value": "Yanıtı konuda gösterir"
           }
         }
       }
@@ -7792,7 +7632,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Purlay'deki bahsetmelerinizi, doğrudan mesajlarınızı ve thread'lerinizi gösterir."
+            "value": "Purlay'deki bahsetmelerinizi, doğrudan mesajlarınızı ve konularınızı gösterir."
           }
         }
       }
@@ -7952,7 +7792,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bunu önce başka biri değiştirdi. Onun değişikliği thread'de gösteriliyor; sizinkini uygulamak için yeniden kaydedin."
+            "value": "Bunu önce başka biri değiştirdi. Onun değişikliği konuda gösteriliyor; sizinkini uygulamak için yeniden kaydedin."
           }
         }
       }
@@ -7972,7 +7812,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deep Work ile odaklanmak için alan"
+            "value": "Odak Modu ile odaklanmak için alan"
           }
         }
       }
@@ -8012,7 +7852,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deep Work'ü Başlat"
+            "value": "Odak Modunu Başlat"
           }
         }
       }
@@ -8022,7 +7862,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bir Saatlik Deep Work Başlat"
+            "value": "Bir Saatlik Odak Modu Başlat"
           }
         }
       }
@@ -8032,7 +7872,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deep Work'ü başlat, off ile bitir"
+            "value": "Odak Modunu başlat, off ile bitir"
           }
         }
       }
@@ -8052,7 +7892,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deep Work'ü başlat veya bitir"
+            "value": "Odak Modunu başlat veya bitir"
           }
         }
       }
@@ -8210,7 +8050,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "KONU"
+            "value": "AÇIKLAMA"
           }
         }
       }
@@ -8475,22 +8315,12 @@
         }
       }
     },
-    "Thread": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thread"
-          }
-        }
-      }
-    },
     "Thread open": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thread açık"
+            "value": "Konu açık"
           }
         }
       }
@@ -8500,7 +8330,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thread durumu"
+            "value": "Konu durumu"
           }
         }
       }
@@ -8510,17 +8340,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thread durumu, içerik, sorular, bir depo ve tarihler"
-          }
-        }
-      }
-    },
-    "Threads": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thread'ler"
+            "value": "Konu durumu, içerik, sorular, bir depo ve tarihler"
           }
         }
       }
@@ -8628,7 +8448,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Konu"
+            "value": "Açıklama"
           }
         }
       }
@@ -8739,16 +8559,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kanaldan Sabitlemeyi Kaldır"
-          }
-        }
-      }
-    },
-    "Unread": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Okunmamış"
           }
         }
       }
@@ -9073,16 +8883,6 @@
         }
       }
     },
-    "Workspaces": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Çalışma Alanları"
-          }
-        }
-      }
-    },
     "Writing": {
       "localizations": {
         "tr": {
@@ -9303,16 +9103,6 @@
         }
       }
     },
-    "closed": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "kapalı"
-          }
-        }
-      }
-    },
     "docs.example.com": {
       "localizations": {
         "tr": {
@@ -9329,16 +9119,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "örn. design-review"
-          }
-        }
-      }
-    },
-    "merged": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "birleştirildi"
           }
         }
       }

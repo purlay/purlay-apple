@@ -15,7 +15,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "${applicationName} uygulamasında Deep Work'ü bitir"
+              "${applicationName} uygulamasında Odak Modunu bitir"
             ]
           }
         }
@@ -97,7 +97,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "${applicationName} uygulamasında Deep Work başlat"
+              "${applicationName} uygulamasında Odak Modunu başlat"
             ]
           }
         }

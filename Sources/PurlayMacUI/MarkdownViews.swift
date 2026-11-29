@@ -1,6 +1,7 @@
 #if os(macOS)
 import PurlayKit
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 
 /// A message's body, drawn from the tree the reader makes of it. A body past a bound is drawn as typed (D-101).
@@ -74,7 +75,7 @@ private struct Marker: View {
         if let checked {
             Image(systemName: checked ? "checkmark.square.fill" : "square")
                 .foregroundStyle(checked ? AnyShapeStyle(Colors.accent.style) : AnyShapeStyle(.secondary))
-                .accessibilityLabel(checked ? Text("Done") : Text("Not done"))
+                .accessibilityLabel(checked ? Text(SharedWords.done) : Text("Not done"))
         } else if let start {
             Text("\(start + index).").monospacedDigit().foregroundStyle(.secondary)
         } else {

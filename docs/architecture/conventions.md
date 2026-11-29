@@ -124,14 +124,15 @@ module rules are in [modules-and-layers.md](modules-and-layers.md).
   keyed by its parameters' names (`Send ${text} to ${conversation}`) in the Mac's catalogue, and an App Shortcut's phrases are
   sets of phrases in the Mac's `AppShortcuts.xcstrings`. Every translation keeps the parameters' names (enforced).
 - The product's words, in English and Turkish, are the server's: `docs/GLOSSARY.md` of purlay/purlay (D-359) is the single
-  source, and a term the apps need that it does not have is added there first. The words it rules out are refused
-  (`scripts/lib/rules.py`, enforced): "Derin Çalışma", "Konuk", "İki Faktörlü", "giriş yap", "çıkış yap", "konu" where the
-  English says thread ("konu" is a channel's topic) and "Biten" where it says a finished issue ("biten" is otherwise a plain
-  participle). What is the apps' own: Turkish titles and buttons are in
-  Apple-style title case ("Oturum Aç", "Thread'i Yeniden Aç"), the word being the glossary's, and "thread" is lower case inside
-  a sentence, as the web writes it. A Turkish suffix after a name or an English word follows how it is said (enforced):
-  "Purlay" is "pörley" ("Purlay'i", "Purlay'in", "Purlay'de", "Purlay'e", never "Purlay'ye"), "Thread" is "tred"
-  ("Thread'i", "Thread'de", never "Thread'te", "Thread'ler"), "Deep Work" is "dip vörk" ("Deep Work'ü", "Deep Work'te").
+  source, and a term the apps need that it does not have is added there first. Two terms are the apps' own, by the product
+  owner's choice of 2026-11-29: a thread is "Konu" in Turkish and Deep Work is "Odak Modu", so a channel's topic is "Açıklama"
+  ("Kanal Açıklaması"); the glossary still says "Thread" and "Deep Work" until the server and the web follow. The words ruled
+  out are refused (`scripts/lib/rules.py`, enforced): "Derin Çalışma", "Konuk", "İki Faktörlü", "giriş yap", "çıkış yap",
+  "Thread" where the English says thread, "Deep Work" in Turkish, "konu" where the English says a channel's topic, and
+  "Biten" where it says a finished issue ("biten" is otherwise a plain participle). What is the apps' own: Turkish titles and
+  buttons are in Apple-style title case ("Oturum Aç", "Konuyu Yeniden Aç"), the word being the glossary's, and "konu" is
+  lower case inside a sentence. A Turkish suffix after a name follows how it is said (enforced): "Purlay" is "pörley"
+  ("Purlay'i", "Purlay'in", "Purlay'de", "Purlay'e", never "Purlay'ye").
 - A sentence with a count (`%lld`, `%d`, `%i`…) has English plural forms whose `one` is not its `other` (enforced), unless the
   count changes no English word ("Filters (%lld)"): those are listed in `scripts/lib/rules.py`, and a new one is a review
   point. A sentence with two counts has them as Xcode writes them, substitutions (`%#@messages@ in %#@channels@`), each with

@@ -28,6 +28,13 @@ struct NoticeAnnouncementTests {
         #expect(NoticeList.arrivals(from: [first], to: [first]).isEmpty)
     }
 
+    @Test("the same thing said again is shown once, where it was first said")
+    func saidOnce() {
+        let said = [(1, "limit"), (2, "failed"), (3, "limit"), (4, "limit")]
+        #expect(NoticeList.distinct(said, by: \.1).map(\.0) == [1, 2])
+        #expect(NoticeList.distinct([(Int, String)](), by: \.1).isEmpty)
+    }
+
     @Test("notices that arrive together are each announced, in order")
     func together() {
         #expect(NoticeList.arrivals(from: [], to: [first, second]) == [first, second])

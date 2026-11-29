@@ -118,22 +118,19 @@ SEN = re.compile(
 
 # "Purlay" is said "pörley", so its Turkish suffixes take front vowels and no buffer y: Purlay'i, Purlay'in, Purlay'de,
 # Purlay'den, Purlay'e.
-# The same for the English words the glossary keeps: "Thread" is said "tred" (Thread'i, Thread'de, Thread'ler) and "Deep Work"
-# "dip vörk" (Deep Work'ü, Deep Work'te); Thread ends on a voiced d, so it takes -de, never -te.
 WRONG_SUFFIX = re.compile(
     # Not IGNORECASE: it would read the dotless ı as i.
-    r"(?:Purlay['’](?:da|dan|ı|ın|a|ya|ye|la)|[Tt]hread['’](?:ı|ın|da|dan|te|ten|a|lar|larda|u|un|ü|ün)"
-    r"|[Dd]eep [Ww]ork['’](?:ı|ın|i|in|u|un|a|da|de|dan|den))(?![^\W\d_])"
+    r"Purlay['’](?:da|dan|ı|ın|a|ya|ye|la)(?![^\W\d_])"
 )
-# The server's product glossary (purlay/purlay docs/GLOSSARY.md, D-359): the Turkish words it rules out. "konu" is a channel's
-# topic there, so it is refused only where the English says thread.
+# The server's product glossary (purlay/purlay docs/GLOSSARY.md, D-359): the Turkish words it rules out. The apps say a thread
+# is "Konu" and Deep Work is "Odak Modu" (the product owner's choice, 2026-11-29), so a channel's topic is "Açıklama" here.
 GLOSSARY_NEVER = [
-    (re.compile(r"derin çalışma"), "Deep Work is \"Deep Work\" in both languages"),
+    (re.compile(r"derin çalışma"), "Deep Work is \"Odak Modu\" in Turkish"),
     (re.compile(rf"(?<!{LETTER})konuk"), "a guest is \"Misafir\""),
     (re.compile(r"iki faktörlü"), "two-step verification is \"İki Adımlı Doğrulama\""),
     (re.compile(r"giriş yap|çıkış yap"), "sign in and out are \"Oturum Aç\" and \"Oturumu Kapat\""),
 ]
-THREAD_AS_TOPIC = re.compile(rf"(?<!{LETTER})konu(?!ş)")
+TOPIC_AS_KONU = re.compile(rf"(?<!{LETTER})konu(?!ş)")
 # "biten" is an ordinary participle ("Süresi biten davetler"); the glossary rules it out only as the name of a finished issue.
 FINISHED_AS_BITEN = re.compile(rf"(?<!{LETTER})biten(?!{LETTER})")
 
@@ -144,8 +141,13 @@ def glossary_problem(key, value):
     for pattern, says in GLOSSARY_NEVER:
         if pattern.search(folded):
             return says
-    if re.search(r"thread", key, re.IGNORECASE) and THREAD_AS_TOPIC.search(folded):
-        return "a thread is \"Thread\", never \"konu\", which is a channel's topic"
+    if re.search(r"thread", key, re.IGNORECASE) and "thread" in folded:
+        return "a thread is \"Konu\" in Turkish"
+    if re.search(r"deep work", key, re.IGNORECASE) and "deep work" in folded:
+        return "Deep Work is \"Odak Modu\" in Turkish"
+    # A channel's topic, said singular; open topics are threads, so they are "Konular".
+    if re.search(r"\btopic\b", key, re.IGNORECASE) and TOPIC_AS_KONU.search(folded):
+        return "a channel's topic is \"Açıklama\", since \"Konu\" is a thread"
     if re.search(r"finished|done", key, re.IGNORECASE) and FINISHED_AS_BITEN.search(folded):
         return "a finished issue is \"Bitti\", never \"Biten\""
     return None
@@ -235,7 +237,7 @@ def catalogues(root):
                         problems.append(f"{path}: {key!r} -> {unit['value']!r}: Turkish addresses the person as siz, not sen")
                     elif language == "tr" and WRONG_SUFFIX.search(unit["value"]):
                         problems.append(
-                            f"{path}: {key!r} -> {unit['value']!r}: the suffix follows how the word is said (Purlay'i, Thread'i)")
+                            f"{path}: {key!r} -> {unit['value']!r}: the suffix follows how the word is said (Purlay'i, Purlay'de)")
                     elif language == "tr" and (says := glossary_problem(key, unit["value"])):
                         problems.append(f"{path}: {key!r} -> {unit['value']!r}: the server's glossary: {says}")
             english = localizations.get("en", {})

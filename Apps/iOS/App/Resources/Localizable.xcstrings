@@ -1,43 +1,43 @@
 {
-  "sourceLanguage" : "en",
-  "strings" : {
-    "%@ (%@)" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ (%@)"
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ (%@)": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (%@)"
           }
         }
       }
     },
-    "%lld unsent messages will be deleted." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld unsent message will be deleted."
+    "%lld unsent messages will be deleted.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unsent message will be deleted."
                 }
               },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld unsent messages will be deleted."
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unsent messages will be deleted."
                 }
               }
             }
           }
         },
-        "tr" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld gönderilmemiş mesaj silinecek."
+        "tr": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld gönderilmemiş mesaj silinecek."
                 }
               }
             }
@@ -45,326 +45,1800 @@
         }
       }
     },
-    "Account" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hesap"
+    "A channel with a similar name exists: #%@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benzer adlı bir kanal var: #%@"
           }
         }
       }
     },
-    "Back to %@" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Çalışma Alanına Dön"
+    "About This App": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama Hakkında"
           }
         }
       }
     },
-    "Channel Unavailable" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kanal Kullanılamıyor"
+    "Account": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesap"
           }
         }
       }
     },
-    "Chat" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sohbet"
+    "Account & Security": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesap ve Güvenlik"
           }
         }
       }
     },
-    "Couldn’t Load Messages" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mesajlar Yüklenemedi"
+    "Active": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktif"
           }
         }
       }
     },
-    "Couldn’t load earlier messages." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Önceki mesajlar yüklenemedi."
+    "Active Incident": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktif Olay"
           }
         }
       }
     },
-    "Couldn’t load newer messages." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Daha yeni mesajlar yüklenemedi."
+    "Any Channel": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Kanallar"
           }
         }
       }
     },
-    "Direct Messages" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Doğrudan Mesajlar"
+    "Any Time": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Zamanlar"
           }
         }
       }
     },
-    "Loading earlier messages…" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Önceki mesajlar yükleniyor…"
+    "App Language": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama Dili"
           }
         }
       }
     },
-    "Loading messages…" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mesajlar yükleniyor…"
+    "App Version": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama Sürümü"
           }
         }
       }
     },
-    "Message is too long." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mesaj çok uzun."
+    "Attach Photo": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotoğraf Ekle"
           }
         }
       }
     },
-    "Message unavailable" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mesaj kullanılamıyor"
+    "Back to %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Çalışma Alanına Dön"
           }
         }
       }
     },
-    "New to Purlay? Create an account when you sign in." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Purlay'de yeni misiniz? Oturum açarken hesap oluşturabilirsiniz."
+    "Channel Info": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanal Bilgisi"
           }
         }
       }
     },
-    "No Joined Channels" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Katıldığınız Kanal Yok"
+    "Channel Members": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanal Üyeleri"
           }
         }
       }
     },
-    "No Messages Yet" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Henüz Mesaj Yok"
+    "Channel Name": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanal Adı"
           }
         }
       }
     },
-    "No Modules Available" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kullanılabilir Modül Yok"
+    "Channel Notifications": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanal Bildirimleri"
           }
         }
       }
     },
-    "No Workspaces Yet" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Henüz Çalışma Alanı Yok"
+    "Channel Pins": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanal Sabitlenenleri"
           }
         }
       }
     },
-    "Only workspace owners and admins can post here." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Burada yalnızca çalışma alanı sahipleri ve yöneticileri mesaj gönderebilir."
+    "Channel Topic": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanal Açıklaması"
           }
         }
       }
     },
-    "Read More" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Devamını Oku"
+    "Channel Unavailable": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanal Kullanılamıyor"
           }
         }
       }
     },
-    "Retry Message" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yeniden Gönder"
+    "Chat": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sohbet"
           }
         }
       }
     },
-    "Send Message" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mesajı Gönder"
+    "Choose a Message": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir Mesaj Seçin"
           }
         }
       }
     },
-    "Set Up Two-Step Verification" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "İki Adımlı Doğrulamayı Kur"
+    "Clear Recent Queries": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son Aramaları Temizle"
           }
         }
       }
     },
-    "Sign In" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oturum Aç"
+    "Collapse Code": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kodu Daralt"
           }
         }
       }
     },
-    "Sign Out on This Device" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu Cihazda Oturumu Kapat"
+    "Collapsed": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daraltıldı"
           }
         }
       }
     },
-    "Signing out…" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oturum kapatılıyor…"
+    "Connected Server": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlı Sunucu"
           }
         }
       }
     },
-    "Switch Workspace, %@" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Çalışma Alanını Değiştir, %@"
+    "Copied Code": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kod Kopyalandı"
           }
         }
       }
     },
-    "This will end your Purlay sessions on all devices." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu işlem tüm cihazlarınızdaki Purlay oturumlarınızı kapatır."
+    "Copy Code": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kodu Kopyala"
           }
         }
       }
     },
-    "Unknown Sender" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bilinmeyen Gönderen"
+    "Copy Message": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesajı Kopyala"
           }
         }
       }
     },
-    "Write a message" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mesaj yaz"
+    "Couldn’t Load Devices": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cihazlar Yüklenemedi"
           }
         }
       }
     },
-    "You'll continue in your browser on %@." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tarayıcınızda %@ üzerinden devam edeceksiniz."
+    "Couldn’t Load Inbox": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gelen Kutusu Yüklenemedi"
           }
         }
       }
     },
-    "You'll continue in your browser." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tarayıcınızda devam edeceksiniz."
+    "Couldn’t Load Messages": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesajlar Yüklenemedi"
           }
         }
       }
     },
-    "Your team's conversations, in your pocket." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ekibinizin sohbetleri, cebinizde."
+    "Couldn’t Load Open Topics": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık Konular Yüklenemedi"
+          }
+        }
+      }
+    },
+    "Couldn’t Load Saved Items": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıtlı Öğeler Yüklenemedi"
+          }
+        }
+      }
+    },
+    "Couldn’t Load Thread": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konu Yüklenemedi"
+          }
+        }
+      }
+    },
+    "Couldn’t Search Messages": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesajlarda Arama Yapılamadı"
+          }
+        }
+      }
+    },
+    "Couldn’t create channel.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanal oluşturulamadı."
+          }
+        }
+      }
+    },
+    "Couldn’t load earlier messages.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki mesajlar yüklenemedi."
+          }
+        }
+      }
+    },
+    "Couldn’t load newer messages.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha yeni mesajlar yüklenemedi."
+          }
+        }
+      }
+    },
+    "Create": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oluştur"
+          }
+        }
+      }
+    },
+    "Create New": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni Oluştur"
+          }
+        }
+      }
+    },
+    "Create Workspace": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışma Alanı Oluştur"
+          }
+        }
+      }
+    },
+    "Dark Appearance": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koyu Görünüm"
+          }
+        }
+      }
+    },
+    "Deep Work Focus": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odak Modu"
+          }
+        }
+      }
+    },
+    "Deep Work active · %lld minutes left": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Deep Work active · %lld minute left"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Deep Work active · %lld minutes left"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Odak Modu etkin · %lld dakika kaldı"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Delete Account…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabı Sil…"
+          }
+        }
+      }
+    },
+    "Delete Message": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesajı Sil"
+          }
+        }
+      }
+    },
+    "Delete Your Account": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabınızı Silin"
+          }
+        }
+      }
+    },
+    "Device Preferences": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cihaz Tercihleri"
+          }
+        }
+      }
+    },
+    "Direct Messages": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğrudan Mesajlar"
+          }
+        }
+      }
+    },
+    "Display Name": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görünen Ad"
+          }
+        }
+      }
+    },
+    "Earlier Messages": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha Eski Mesajlar"
+          }
+        }
+      }
+    },
+    "Enter a valid channel name.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçerli bir kanal adı girin."
+          }
+        }
+      }
+    },
+    "Erase Account": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabı Kalıcı Olarak Sil"
+          }
+        }
+      }
+    },
+    "Every Message": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Mesajlar"
+          }
+        }
+      }
+    },
+    "Expanded": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genişletildi"
+          }
+        }
+      }
+    },
+    "Filter": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtrele"
+          }
+        }
+      }
+    },
+    "Find messages by word, channel or person.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesajları kelimeye, kanala veya kişiye göre bulun."
+          }
+        }
+      }
+    },
+    "Focus 1 hour": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Saat Odaklan"
+          }
+        }
+      }
+    },
+    "Focus 2 hours": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 Saat Odaklan"
+          }
+        }
+      }
+    },
+    "Focus 30 min": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 Dakika Odaklan"
+          }
+        }
+      }
+    },
+    "Focus Off": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapalı"
+          }
+        }
+      }
+    },
+    "Focus Until Tomorrow": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yarına Kadar Odaklan"
+          }
+        }
+      }
+    },
+    "From Anyone": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herkesten"
+          }
+        }
+      }
+    },
+    "Get Support": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Destek Alın"
+          }
+        }
+      }
+    },
+    "Job Title": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ünvan"
+          }
+        }
+      }
+    },
+    "Jump to channel or person…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanal veya kişi ara…"
+          }
+        }
+      }
+    },
+    "Light Appearance": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık Görünüm"
+          }
+        }
+      }
+    },
+    "Loading earlier messages…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki mesajlar yükleniyor…"
+          }
+        }
+      }
+    },
+    "Loading messages…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesajlar yükleniyor…"
+          }
+        }
+      }
+    },
+    "Loading thread replies…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konu yanıtları yükleniyor…"
+          }
+        }
+      }
+    },
+    "Manage on Web": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web'de Yönet"
+          }
+        }
+      }
+    },
+    "Managed by GitHub": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub tarafından yönetilir"
+          }
+        }
+      }
+    },
+    "Mark Thread Resolved": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konuyu Çözüldü Olarak İşaretle"
+          }
+        }
+      }
+    },
+    "Mark as Read": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okundu İşaretle"
+          }
+        }
+      }
+    },
+    "Match System": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sistemle Eşleştir"
+          }
+        }
+      }
+    },
+    "Mentions Only": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca Bahsetmeler"
+          }
+        }
+      }
+    },
+    "Message is too long.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesaj çok uzun."
+          }
+        }
+      }
+    },
+    "Message unavailable": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesaj kullanılamıyor"
+          }
+        }
+      }
+    },
+    "Mute Notifications": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildirimleri Sessize Al"
+          }
+        }
+      }
+    },
+    "New Message": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni Mesaj"
+          }
+        }
+      }
+    },
+    "New Messages": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni Mesajlar"
+          }
+        }
+      }
+    },
+    "New Workspace…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni Çalışma Alanı…"
+          }
+        }
+      }
+    },
+    "New to Purlay? Create an account when you sign in.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purlay'de yeni misiniz? Oturum açarken hesap oluşturabilirsiniz."
+          }
+        }
+      }
+    },
+    "No Active Devices": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etkin Cihaz Yok"
+          }
+        }
+      }
+    },
+    "No Files Shared Yet": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz Paylaşılan Dosya Yok"
+          }
+        }
+      }
+    },
+    "No Joined Channels": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Katıldığınız Kanal Yok"
+          }
+        }
+      }
+    },
+    "No Matching Channels": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eşleşen Kanal Yok"
+          }
+        }
+      }
+    },
+    "No Matching Results": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eşleşen Sonuç Yok"
+          }
+        }
+      }
+    },
+    "No Members Yet": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz Üye Yok"
+          }
+        }
+      }
+    },
+    "No Messages Yet": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz Mesaj Yok"
+          }
+        }
+      }
+    },
+    "No Modules Available": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanılabilir Modül Yok"
+          }
+        }
+      }
+    },
+    "No Other Public Channels": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka Açık Kanal Yok"
+          }
+        }
+      }
+    },
+    "No Pins Yet": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz Sabitlenen Mesaj Yok"
+          }
+        }
+      }
+    },
+    "No Saved Items": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıtlı Öğe Yok"
+          }
+        }
+      }
+    },
+    "No Thread Replies Yet": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz Konu Yanıtı Yok"
+          }
+        }
+      }
+    },
+    "No Unresolved Topics": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık Konu Yok"
+          }
+        }
+      }
+    },
+    "No Workspaces Yet": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz Çalışma Alanı Yok"
+          }
+        }
+      }
+    },
+    "Only invited members can view and join.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca davet edilen üyeler görebilir ve katılabilir."
+          }
+        }
+      }
+    },
+    "Only workspace owners and admins can post here.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Burada yalnızca çalışma alanı sahipleri ve yöneticileri mesaj gönderebilir."
+          }
+        }
+      }
+    },
+    "Open Device Settings": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildirim Ayarlarını Aç"
+          }
+        }
+      }
+    },
+    "Open Question": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık Soru"
+          }
+        }
+      }
+    },
+    "Open Thread": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konuyu Aç"
+          }
+        }
+      }
+    },
+    "Open on the Web": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web'de Aç"
+          }
+        }
+      }
+    },
+    "Past Day": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son 24 Saat"
+          }
+        }
+      }
+    },
+    "Past Month": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son 30 Gün"
+          }
+        }
+      }
+    },
+    "Past Week": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son 7 Gün"
+          }
+        }
+      }
+    },
+    "Pin Message": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesajı Sabitle"
+          }
+        }
+      }
+    },
+    "Prerelease": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ön Sürüm"
+          }
+        }
+      }
+    },
+    "Profile & Settings": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil ve Ayarlar"
+          }
+        }
+      }
+    },
+    "Privacy Policy": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gizlilik Politikası"
+          }
+        }
+      }
+    },
+    "Private Channel": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gizli Kanal"
+          }
+        }
+      }
+    },
+    "Quick Actions": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hızlı İşlemler"
+          }
+        }
+      }
+    },
+    "Read More": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devamını Oku"
+          }
+        }
+      }
+    },
+    "Recent Channel Files": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son Kanal Dosyaları"
+          }
+        }
+      }
+    },
+    "Recent Queries": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son Aramalar"
+          }
+        }
+      }
+    },
+    "Remove Attachment": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eki Kaldır"
+          }
+        }
+      }
+    },
+    "Remove Saved Message": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıttan Kaldır"
+          }
+        }
+      }
+    },
+    "Remove Star": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yıldızı Kaldır"
+          }
+        }
+      }
+    },
+    "Reopen This Thread": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konuyu Yeniden Aç"
+          }
+        }
+      }
+    },
+    "Reset Filters": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtreleri Sıfırla"
+          }
+        }
+      }
+    },
+    "Resolved Thread": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çözüldü"
+          }
+        }
+      }
+    },
+    "Retry Message": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden Gönder"
+          }
+        }
+      }
+    },
+    "Retry Upload": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yüklemeyi Yeniden Dene"
+          }
+        }
+      }
+    },
+    "Save Message": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesajı Kaydet"
+          }
+        }
+      }
+    },
+    "Save Profile": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profili Kaydet"
+          }
+        }
+      }
+    },
+    "Saving Changes…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Değişiklikler kaydediliyor…"
+          }
+        }
+      }
+    },
+    "Search messages and topics…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesaj ve konularda arayın…"
+          }
+        }
+      }
+    },
+    "Search people…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kişi ara…"
+          }
+        }
+      }
+    },
+    "Send Message": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesajı Gönder"
+          }
+        }
+      }
+    },
+    "Send Thread Reply": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konu Yanıtını Gönder"
+          }
+        }
+      }
+    },
+    "Set Up Two-Step Verification": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İki Adımlı Doğrulamayı Kur"
+          }
+        }
+      }
+    },
+    "Show Full Code": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Kodu Göster"
+          }
+        }
+      }
+    },
+    "Sign In": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturum Aç"
+          }
+        }
+      }
+    },
+    "Sign Out Device": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cihaz Oturumunu Kapat"
+          }
+        }
+      }
+    },
+    "Sign Out of Purlay": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purlay'de Oturumu Kapat"
+          }
+        }
+      }
+    },
+    "Sign Out on This Device": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu Cihazda Oturumu Kapat"
+          }
+        }
+      }
+    },
+    "Signed-In Devices": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık Cihazlar"
+          }
+        }
+      }
+    },
+    "Signing out…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturum kapatılıyor…"
+          }
+        }
+      }
+    },
+    "Start Chat": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sohbet Başlat"
+          }
+        }
+      }
+    },
+    "Status Message": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durum Mesajı"
+          }
+        }
+      }
+    },
+    "Switch Workspace, %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışma Alanını Değiştir, %@"
+          }
+        }
+      }
+    },
+    "Terms of Service": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanım Koşulları"
+          }
+        }
+      }
+    },
+    "That channel name is already taken.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kanal adı zaten kullanılıyor."
+          }
+        }
+      }
+    },
+    "The message you choose opens here, in its channel.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçtiğiniz mesaj burada, kendi kanalında açılır."
+          }
+        }
+      }
+    },
+    "Theme Appearance": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tema Görünümü"
+          }
+        }
+      }
+    },
+    "This Device": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu Cihaz"
+          }
+        }
+      }
+    },
+    "This will end your Purlay sessions on all devices.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu işlem tüm cihazlarınızdaki Purlay oturumlarınızı kapatır."
+          }
+        }
+      }
+    },
+    "Today’s Messages": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugün"
+          }
+        }
+      }
+    },
+    "Topics": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konular"
+          }
+        }
+      }
+    },
+    "Turn Off": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapat"
+          }
+        }
+      }
+    },
+    "Turn Off Deep Work": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odak Modunu Kapat"
+          }
+        }
+      }
+    },
+    "Type at least %lld letters to search.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Type at least %lld letter to search."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Type at least %lld letters to search."
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Aramak için en az %lld harf yazın."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Aramak için en az %lld harf yazın."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Type your username to confirm": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Onaylamak için kullanıcı adınızı yazın"
+          }
+        }
+      }
+    },
+    "Unknown Sender": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilinmeyen Gönderen"
+          }
+        }
+      }
+    },
+    "Unpin Message": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sabitlemeyi Kaldır"
+          }
+        }
+      }
+    },
+    "Unread Only": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca Okunmamışlar"
+          }
+        }
+      }
+    },
+    "Update Purlay": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purlay'i Güncelle"
+          }
+        }
+      }
+    },
+    "Verify Identity First": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce Kimliğinizi Doğrulayın"
+          }
+        }
+      }
+    },
+    "View Source Code": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaynak Kodunu Görüntüle"
+          }
+        }
+      }
+    },
+    "Workspace & Admin": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışma Alanı ve Yönetim"
+          }
+        }
+      }
+    },
+    "Workspace Address": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışma Alanı Adresi"
+          }
+        }
+      }
+    },
+    "Workspace Admin": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yönetici"
+          }
+        }
+      }
+    },
+    "Workspace Member": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üye"
+          }
+        }
+      }
+    },
+    "Workspace Name": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışma Alanı Adı"
+          }
+        }
+      }
+    },
+    "Workspace Owner": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sahip"
+          }
+        }
+      }
+    },
+    "Workspace Role": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışma Alanı Rolü"
+          }
+        }
+      }
+    },
+    "Write a message": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesaj yaz"
+          }
+        }
+      }
+    },
+    "Write a thread reply": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konuya yanıt yaz"
+          }
+        }
+      }
+    },
+    "Yesterday’s Messages": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dün"
+          }
+        }
+      }
+    },
+    "You'll continue in your browser on %@.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarayıcınızda %@ üzerinden devam edeceksiniz."
+          }
+        }
+      }
+    },
+    "You'll continue in your browser.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarayıcınızda devam edeceksiniz."
+          }
+        }
+      }
+    },
+    "Your Profile": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profiliniz"
+          }
+        }
+      }
+    },
+    "Your team's conversations, in your pocket.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekibinizin sohbetleri, cebinizde."
+          }
+        }
+      }
+    },
+    "You’re All Caught Up": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hepsini Okudunuz"
           }
         }
       }
     }
   },
-  "version" : "1.0"
+  "version": "1.0"
 }

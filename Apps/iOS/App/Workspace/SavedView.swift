@@ -1,0 +1,203 @@
+import PurlayContract
+import PurlayDesign
+import PurlayKit
+import PurlayTokens
+import PurlayWords
+import SwiftUI
+
+struct SavedView: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.purlayListBesideDetail) private var besideDetail
+    /// The message this list last opened: beside it on iPad, its row is marked as the one shown.
+    @State private var opened: Uuid?
+    let model: AppModel
+    let onOpenMessage: (Uuid) -> Void
+
+    private var savedState: Binding<SavedState> {
+        Binding(
+            get: { model.savedFilter },
+            set: { next in
+                Task { await model.loadSaved(next) }
+            })
+    }
+
+    var body: some View {
+        content
+            .purlayTopFilterBar { filterHeader }
+            .purlayCanvas()
+            .navigationTitle(Text(SharedWords.saved))
+            #if os(iOS)
+        .navigationBarTitleDisplayMode(.large)
+            #endif
+            .task { await model.loadSaved(model.savedFilter) }
+    }
+
+    private var filterHeader: some View {
+        Picker(selection: savedState) {
+            Text(Words.active).tag(SavedState.inProgress)
+            Text(SharedWords.done).tag(SavedState.completed)
+            Text(SharedWords.archived).tag(SavedState.archived)
+        } label: {
+            Text(SharedWords.saved)
+        }
+        .pickerStyle(.segmented)
+        .padding(.horizontal, Spacing.space4)
+        .padding(.top, Spacing.space3)
+        .padding(.bottom, Spacing.space2)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch model.savedStatus {
+        case .idle, .loading:
+            ProgressView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .failed:
+            ContentUnavailableView {
+                Label {
+                    Text(Words.savedLoadFailed)
+                } icon: {
+                    Image(systemName: "bookmark.slash")
+                }
+            } actions: {
+                Button {
+                    Task { await model.loadSaved(model.savedFilter) }
+                } label: {
+                    Text(EngineWords.tryAgain)
+                }
+                .purlayButton(.primary)
+            }
+        case .loaded:
+            if model.savedItems.isEmpty {
+                ContentUnavailableView {
+                    Label {
+                        Text(Words.noSavedItems)
+                    } icon: {
+                        Image(systemName: "bookmark")
+                    }
+                }
+            } else {
+                List {
+                    ForEach(model.savedItems, id: \.id) { item in
+                        savedRow(item)
+                            .purlaySelectableRow(besideDetail && opened == item.message.id)
+                            .contextMenu {
+                                if item.state != .inProgress {
+                                    Button {
+                                        Task { await model.moveSaved(item, to: .inProgress) }
+                                    } label: {
+                                        Label {
+                                            Text(Words.active)
+                                        } icon: {
+                                            Image(systemName: "tray.and.arrow.up")
+                                        }
+                                    }
+                                }
+                                if item.state != .completed {
+                                    Button {
+                                        Task { await model.moveSaved(item, to: .completed) }
+                                    } label: {
+                                        Label {
+                                            Text(SharedWords.done)
+                                        } icon: {
+                                            Image(systemName: "checkmark.circle")
+                                        }
+                                    }
+                                }
+                                if item.state != .archived {
+                                    Button {
+                                        Task { await model.moveSaved(item, to: .archived) }
+                                    } label: {
+                                        Label {
+                                            Text(SharedWords.archived)
+                                        } icon: {
+                                            Image(systemName: "archivebox")
+                                        }
+                                    }
+                                }
+                                Button(role: .destructive) {
+                                    Task { await model.removeSaved(item) }
+                                } label: {
+                                    Label {
+                                        Text(Words.unsaveMessage)
+                                    } icon: {
+                                        Image(systemName: "bookmark.slash")
+                                    }
+                                }
+                            }
+                            .swipeActions(edge: .trailing) {
+                                Button(role: .destructive) {
+                                    Task { await model.removeSaved(item) }
+                                } label: {
+                                    Label {
+                                        Text(Words.unsaveMessage)
+                                    } icon: {
+                                        Image(systemName: "bookmark.slash")
+                                    }
+                                }
+                                if item.state != .archived {
+                                    Button {
+                                        Task { await model.moveSaved(item, to: .archived) }
+                                    } label: {
+                                        Label {
+                                            Text(SharedWords.archived)
+                                        } icon: {
+                                            Image(systemName: "archivebox")
+                                        }
+                                    }
+                                    .tint(Brand.subtleInk(contrast))
+                                }
+                                if item.state != .completed {
+                                    Button {
+                                        Task { await model.moveSaved(item, to: .completed) }
+                                    } label: {
+                                        Label {
+                                            Text(SharedWords.done)
+                                        } icon: {
+                                            Image(systemName: "checkmark.circle")
+                                        }
+                                    }
+                                    .tint(Brand.success)
+                                }
+                            }
+                    }
+                    if model.savedHasMore {
+                        Button {
+                            Task { await model.loadMoreSaved() }
+                        } label: {
+                            Text(SharedWords.loadEarlier)
+                                .frame(maxWidth: .infinity, minHeight: Size.sizeTouch)
+                        }
+                        .listRowBackground(Color.clear)
+                    }
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .refreshable { await model.loadSaved(model.savedFilter) }
+            }
+        }
+    }
+
+    private func savedRow(_ item: SavedItem) -> some View {
+        let sender = item.message.sender?.displayName ?? String(localized: Words.unknownSender)
+        let channel = model.chat.channels[item.message.channelId]
+        return Button {
+            opened = item.message.id
+            Task {
+                await model.openMessage(item.message)
+                onOpenMessage(item.message.channelId)
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: Spacing.space1) {
+                MessageMetaLine(sender: sender, channel: channel, date: item.message.createdAt.date)
+                MessagePreview.text(item.message.content)
+                    .font(.body)
+                    .foregroundStyle(Brand.ink)
+                    .lineLimit(3)
+            }
+            .frame(minHeight: Size.sizeTouch, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}

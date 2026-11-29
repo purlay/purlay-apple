@@ -1,5 +1,6 @@
 #if os(macOS)
 import PurlayKit
+import PurlayWords
 import SwiftUI
 
 extension EnvironmentValues {
@@ -14,7 +15,7 @@ public struct DesktopSwitcher: View {
 
     public var body: some View {
         Menu {
-            Section("Workspaces") {
+            Section(SharedWords.workspaces) {
                 ForEach(sessions.sessions) { session in
                     Button {
                         sessions.select(session.id)

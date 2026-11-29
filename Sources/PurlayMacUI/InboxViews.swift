@@ -25,12 +25,12 @@ struct InboxPage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(NativePalette.canvas.style)
-        .navigationTitle("Inbox")
+        .navigationTitle(Text(SharedWords.inbox))
         .navigationSubtitle(subtitle)
         .toolbar {
             ToolbarItem(placement: .principal) {
                 GlassTabs(tabs: [AppModel.InboxFilter.all, .unread], selection: filter) {
-                    $0 == .all ? Text("All") : Text("Unread")
+                    $0 == .all ? Text(SharedWords.all) : Text(SharedWords.unreadLabel)
                 }
                 .fixedSize()
             }
@@ -256,7 +256,7 @@ private struct InboxRowView: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         // The unread dot is hidden from VoiceOver, so the state is said in words.
-        .accessibilityValue(row.isUnread ? Text("Unread") : Text(verbatim: ""))
+        .accessibilityValue(row.isUnread ? Text(SharedWords.unreadLabel) : Text(verbatim: ""))
         .accessibilityAction(named: Text("Mark Read")) { Task { await model.markInboxRead(row) } }
     }
 
@@ -311,10 +311,10 @@ extension Words {
 extension Inbox.Category {
     var title: String {
         switch self {
-        case .all: String(localized: "All")
-        case .mentions: String(localized: "Mentions")
-        case .directMessages: String(localized: "DMs")
-        case .threads: String(localized: "Threads")
+        case .all: String(localized: SharedWords.all)
+        case .mentions: String(localized: SharedWords.mentions)
+        case .directMessages: String(localized: SharedWords.dms)
+        case .threads: String(localized: SharedWords.threads)
         case .updates: String(localized: "Updates")
         }
     }
@@ -445,7 +445,7 @@ private struct UpdateRowView: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
-        .accessibilityValue(row.isUnread ? Text("Unread") : Text(verbatim: ""))
+        .accessibilityValue(row.isUnread ? Text(SharedWords.unreadLabel) : Text(verbatim: ""))
         .accessibilityAction(named: Text("Mark Read")) { Task { await model.markUpdateRead(row.id) } }
     }
 

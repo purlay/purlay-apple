@@ -223,8 +223,8 @@ struct GitHubWorkChips: View {
     private func stateName(_ state: GitHubWorkLink.State) -> String {
         switch state {
         case .open: String(localized: "open")
-        case .closed: String(localized: "closed")
-        case .merged: String(localized: "merged")
+        case .closed: String(localized: SharedWords.gitHubClosed)
+        case .merged: String(localized: SharedWords.gitHubMerged)
         case .unknown: String(localized: "unknown state")
         }
     }

@@ -186,7 +186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         add(
             to: menu,
-            model.attentionCount > 0 ? String(localized: "Inbox (\(model.attentionCount))") : String(localized: "Inbox")
+            model.attentionCount > 0 ? String(localized: "Inbox (\(model.attentionCount))") : AttentionWords.inbox
         ) {
             Task { await model.openInbox() }
         }

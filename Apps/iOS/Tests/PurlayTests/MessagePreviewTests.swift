@@ -1,0 +1,25 @@
+import Testing
+
+@testable import Purlay
+
+@Suite("a message as a few lines in a list")
+struct MessagePreviewTests {
+    @Test("a checklist reads as its words, without dashes, boxes or empty lines")
+    func checklist() {
+        let content = "## Release checklist\n\n- [x] Bump the version\n- [ ] Tag the build\n* Ship it"
+        #expect(MessagePreview.flattened(content) == "Release checklist Bump the version Tag the build Ship it")
+    }
+
+    @Test("a quote and a plain sentence keep their words")
+    func quoteAndPlain() {
+        #expect(MessagePreview.flattened("> Üretim planı hazır\nTeşekkürler") == "Üretim planı hazır Teşekkürler")
+        #expect(MessagePreview.flattened("A plain message") == "A plain message")
+    }
+
+    @Test("what only looks like a mark is left as written")
+    func leavesLookalikes() {
+        #expect(MessagePreview.flattened("#general is busy") == "#general is busy")
+        #expect(MessagePreview.flattened("-5 degrees") == "-5 degrees")
+        #expect(MessagePreview.flattened("").isEmpty)
+    }
+}

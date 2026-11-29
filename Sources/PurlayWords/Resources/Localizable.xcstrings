@@ -1,43 +1,43 @@
 {
-  "sourceLanguage" : "en",
-  "strings" : {
-    "%@ is typing…" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ yazıyor…"
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ is typing…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ yazıyor…"
           }
         }
       }
     },
-    "%lld replies" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld reply"
+    "%lld commits": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld commit"
                 }
               },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld replies"
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld commits"
                 }
               }
             }
           }
         },
-        "tr" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld yanıt"
+        "tr": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld commit"
                 }
               }
             }
@@ -45,33 +45,33 @@
         }
       }
     },
-    "%lld unread" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld unread"
+    "%lld replies": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld reply"
                 }
               },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld unread"
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld replies"
                 }
               }
             }
           }
         },
-        "tr" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld okunmamış"
+        "tr": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld yanıt"
                 }
               }
             }
@@ -79,33 +79,33 @@
         }
       }
     },
-    "%lld unsent messages could not be restored." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld unsent message could not be restored."
+    "%lld unread": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unread"
                 }
               },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld unsent messages could not be restored."
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unread"
                 }
               }
             }
           }
         },
-        "tr" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld gönderilmemiş mesaj geri yüklenemedi."
+        "tr": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld okunmamış"
                 }
               }
             }
@@ -113,33 +113,33 @@
         }
       }
     },
-    "%lld unsent messages were removed because you no longer have access to their channel." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld unsent message was removed because you no longer have access to its channel."
+    "%lld unsent messages could not be restored.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unsent message could not be restored."
                 }
               },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld unsent messages were removed because you no longer have access to their channel."
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unsent messages could not be restored."
                 }
               }
             }
           }
         },
-        "tr" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Kanala erişiminiz kalmadığı için %lld gönderilmemiş mesaj kaldırıldı."
+        "tr": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld gönderilmemiş mesaj geri yüklenemedi."
                 }
               }
             }
@@ -147,1286 +147,1620 @@
         }
       }
     },
-    "A message holds at most %lld files. The rest were not added." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "A message holds at most %lld file. The rest were not added."
+    "%lld unsent messages were removed because you no longer have access to their channel.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unsent message was removed because you no longer have access to its channel."
                 }
               },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "A message holds at most %lld files. The rest were not added."
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unsent messages were removed because you no longer have access to their channel."
                 }
               }
             }
           }
         },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bir mesaja en fazla %lld dosya eklenebilir. Kalanlar eklenmedi."
-          }
-        }
-      }
-    },
-    "Ask whoever runs it to update the server." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sunucuyu yönetene güncellemesini söyleyin."
-          }
-        }
-      }
-    },
-    "Ask whoever runs the server to check its address settings." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sunucuyu yönetene adres ayarlarını kontrol etmesini söyleyin."
-          }
-        }
-      }
-    },
-    "Cancel" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "İptal"
-          }
-        }
-      }
-    },
-    "Channels" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kanallar"
-          }
-        }
-      }
-    },
-    "Check your connection, then try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bağlantınızı kontrol edin, sonra yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Connecting…" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bağlanıyor…"
-          }
-        }
-      }
-    },
-    "Could not change Deep Work. Try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deep Work değiştirilemedi. Yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Could not change that issue. Try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu sorun değiştirilemedi. Yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Could not change the message. Check your connection and try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mesaj değiştirilemedi. Bağlantınızı denetleyip yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Could not change the pin. Try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sabitleme değiştirilemedi. Yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Could not change the question or decision. Check your connection and try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Soru veya karar değiştirilemedi. Bağlantınızı denetleyip yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Could not change the save. Try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kaydetme değiştirilemedi. Yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Could not change the star. Try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yıldız değiştirilemedi. Yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Could not change whether Purlay opens at login. Check System Settings > General > Login Items." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Purlay’in girişte açılma ayarı değiştirilemedi. Sistem Ayarları > Genel > Giriş Öğeleri’ni denetleyin."
-          }
-        }
-      }
-    },
-    "Could not change whether this thread is resolved. Try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu thread'in çözüldü durumu değiştirilemedi. Yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Could not change whether you follow this thread. Try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu thread'i takip etme durumunuz değiştirilemedi. Yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Could not change your away status. Try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uzakta durumunuz değiştirilemedi. Yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Could not change your groups. Try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gruplarınız değiştirilemedi. Yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Could not delete the message. Check your connection and try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mesaj silinemedi. Bağlantınızı denetleyip yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Could not leave the channel. Check your connection and try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kanaldan ayrılınamadı. Bağlantınızı denetleyip yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Could not load messages. Check your connection." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mesajlar yüklenemedi. Bağlantınızı denetleyin."
-          }
-        }
-      }
-    },
-    "Could not load the thread. Check your connection and try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thread yüklenemedi. Bağlantınızı denetleyip yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Could not mark that as read. Check your connection and try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Okundu olarak işaretlenemedi. Bağlantınızı denetleyip yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Could not mark that as unread. Check your connection and try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Okunmadı olarak işaretlenemedi. Bağlantınızı denetleyip yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Could not open that. Check your connection and try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Açılamadı. Bağlantınızı denetleyip yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Could not react to the message. Check your connection and try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mesaja tepki verilemedi. Bağlantınızı denetleyip yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Could not read %@. Check that it is still there, then attach it again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ okunamadı. Hâlâ yerinde olup olmadığını denetleyip yeniden ekleyin."
-          }
-        }
-      }
-    },
-    "Could not remove the bookmark. Try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yer imi kaldırılamadı. Yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Could not save the file there. Choose another place and try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dosya oraya kaydedilemedi. Başka bir yer seçip yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Could not save your profile. Check your connection and try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Profiliniz kaydedilemedi. Bağlantınızı kontrol edip yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Could not sign out everywhere. You are still signed in." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Her yerde oturum kapatılamadı. Oturumunuz hâlâ açık."
-          }
-        }
-      }
-    },
-    "Could not sign out: the server could not be reached and this device could not forget the sign-in. You are still signed in." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oturum kapatılamadı: sunucuya ulaşılamadı ve bu cihaz oturum bilgisini silemedi. Oturumunuz hâlâ açık."
-          }
-        }
-      }
-    },
-    "Couldn’t send message." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mesaj gönderilemedi."
-          }
-        }
-      }
-    },
-    "Dismiss" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kapat"
-          }
-        }
-      }
-    },
-    "edited" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "düzenlendi"
-          }
-        }
-      }
-    },
-    "File storage is unavailable right now." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dosya deposu şu an kullanılamıyor."
-          }
-        }
-      }
-    },
-    "Give only the server's address, without a path." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yalnızca sunucu adresini yazın, yol eklemeden."
-          }
-        }
-      }
-    },
-    "It needs version %@ or newer." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ ya da daha yeni bir sürüm gerekir."
-          }
-        }
-      }
-    },
-    "Jump to Latest" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En Yeniye Git"
-          }
-        }
-      }
-    },
-    "Leave the user name and password out of the address." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kullanıcı adını ve parolayı adrese eklemeyin."
-          }
-        }
-      }
-    },
-    "Load Earlier Messages" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Önceki Mesajları Yükle"
-          }
-        }
-      }
-    },
-    "Loading your workspace…" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Çalışma alanınız yükleniyor…"
-          }
-        }
-      }
-    },
-    "Mark All as Read" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tümünü Okundu Olarak İşaretle"
-          }
-        }
-      }
-    },
-    "Muted" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sessize alındı"
-          }
-        }
-      }
-    },
-    "No connection." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bağlantı yok."
-          }
-        }
-      }
-    },
-    "Online" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Çevrimiçi"
-          }
-        }
-      }
-    },
-    "Purlay could not read your saved sign-in on this device. Sign in again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Purlay bu cihazdaki kayıtlı oturumunuzu okuyamadı. Yeniden oturum açın."
-          }
-        }
-      }
-    },
-    "Purlay could not tell whether your account was deleted: the answer did not arrive. Check your connection and try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hesabınızın silinip silinmediği anlaşılamadı: yanıt gelmedi. Bağlantınızı kontrol edip yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Refresh" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yenile"
-          }
-        }
-      }
-    },
-    "Sending…" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gönderiliyor…"
-          }
-        }
-      }
-    },
-    "Sent" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gönderildi"
-          }
-        }
-      }
-    },
-    "Server Unavailable" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sunucuya Ulaşılamıyor"
-          }
-        }
-      }
-    },
-    "Several people are typing…" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Birkaç kişi yazıyor…"
-          }
-        }
-      }
-    },
-    "Sign Out Everywhere" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Her Yerde Oturumu Kapat"
-          }
-        }
-      }
-    },
-    "Sign Out Everywhere…" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Her Yerde Oturumu Kapat…"
-          }
-        }
-      }
-    },
-    "Sign out of %@ first to use another account." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Başka bir hesap kullanmak için önce %@ sunucusunda oturumu kapatın."
-          }
-        }
-      }
-    },
-    "Some of your data on this device could not be removed. Purlay tries again when you next sign out, or when someone else signs in here." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu cihazdaki verilerinizin bir kısmı silinemedi. Purlay bir sonraki oturum kapatışında ya da burada başka biri oturum açtığında yeniden dener."
-          }
-        }
-      }
-    },
-    "Someone else changed this question or decision first. It now shows their change; review it and try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu soruyu veya kararı önce başka biri değiştirdi. Şimdi onun değişikliği görünüyor; inceleyip yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Star" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yıldızla"
-          }
-        }
-      }
-    },
-    "Starred" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yıldızlı"
-          }
-        }
-      }
-    },
-    "That doesn't look like a Purlay server" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu bir Purlay sunucusuna benzemiyor"
-          }
-        }
-      }
-    },
-    "That is not an address a browser would open." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu, bir tarayıcının açacağı bir adres değil."
-          }
-        }
-      }
-    },
-    "That is not your username. Type it exactly as it is shown." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu sizin kullanıcı adınız değil. Tam olarak gösterildiği gibi yazın."
-          }
-        }
-      }
-    },
-    "That message is too long to send." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu mesaj göndermek için çok uzun."
-          }
-        }
-      }
-    },
-    "That sign-in expired or was already used. Try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu oturum açma isteğinin süresi doldu veya zaten kullanıldı. Yeniden deneyin."
-          }
-        }
-      }
-    },
-    "The address answered, but not as Purlay does." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adres yanıt verdi, ancak Purlay gibi değil."
-          }
-        }
-      }
-    },
-    "The browser could not be opened." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tarayıcı açılamadı."
-          }
-        }
-      }
-    },
-    "The file could not be sent." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dosya gönderilemedi."
-          }
-        }
-      }
-    },
-    "The server asks you to wait a moment." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sunucu biraz beklemenizi istiyor."
-          }
-        }
-      }
-    },
-    "The server could not be reached." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sunucuya ulaşılamadı."
-          }
-        }
-      }
-    },
-    "The server did not accept this sign-in." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sunucu bu oturum açma isteğini kabul etmedi."
-          }
-        }
-      }
-    },
-    "The server did not start a session. Try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sunucu bir oturum başlatmadı. Yeniden deneyin."
-          }
-        }
-      }
-    },
-    "The server gave an address this app can't use" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sunucu, bu uygulamanın kullanamayacağı bir adres verdi"
-          }
-        }
-      }
-    },
-    "The server is busy." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sunucu meşgul."
-          }
-        }
-      }
-    },
-    "The server refused this app's connection. Check the server's address." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sunucu bu uygulamanın bağlantısını reddetti. Sunucu adresini kontrol edin."
-          }
-        }
-      }
-    },
-    "The session could not be saved to your Keychain." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oturum Anahtar Zinciri'ne kaydedilemedi."
-          }
-        }
-      }
-    },
-    "The sign-in did not come back the way it should. Try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oturum açma olması gerektiği gibi geri dönmedi. Yeniden deneyin."
-          }
-        }
-      }
-    },
-    "The workspace's storage is full. %@ left." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Çalışma alanının depolama alanı dolu. %@ kaldı."
-          }
-        }
-      }
-    },
-    "This account cannot be deleted from here. Open Purlay on the web to see why." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu hesap buradan silinemez. Nedenini görmek için Purlay'i web'de açın."
-          }
-        }
-      }
-    },
-    "This channel has as many pinned messages as it can hold. Unpin one first." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu kanal alabileceği en fazla sabitlenmiş mesaja sahip. Önce birinin sabitlemesini kaldırın."
-          }
-        }
-      }
-    },
-    "This file is empty." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu dosya boş."
-          }
-        }
-      }
-    },
-    "This file is larger than the limit of %@." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu dosya %@ sınırından büyük."
-          }
-        }
-      }
-    },
-    "This kind of file is not accepted." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu tür dosyalar kabul edilmiyor."
-          }
-        }
-      }
-    },
-    "This picture cannot be read." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu resim okunamıyor."
-          }
-        }
-      }
-    },
-    "This picture is larger than Purlay can take." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu resim Purlay'in kabul edebileceğinden büyük."
-          }
-        }
-      }
-    },
-    "This server is older than this app supports" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu sunucu, bu uygulamanın desteklediğinden daha eski"
-          }
-        }
-      }
-    },
-    "This server must be reached over https." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu sunucuya https üzerinden ulaşılmalı."
-          }
-        }
-      }
-    },
-    "This server needs a newer Purlay" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu sunucu daha yeni bir Purlay gerektiriyor"
-          }
-        }
-      }
-    },
-    "To delete your account, sign in again first." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hesabınızı silmek için önce yeniden oturum açın."
-          }
-        }
-      }
-    },
-    "Too many attempts. Wait a moment and try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Çok fazla deneme yapıldı. Biraz bekleyip yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Too many files are waiting. Send or remove some first." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Çok fazla dosya bekliyor. Önce bazılarını gönderin veya kaldırın."
-          }
-        }
-      }
-    },
-    "Too many requests" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Çok fazla istek"
-          }
-        }
-      }
-    },
-    "Try Again" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yeniden Dene"
-          }
-        }
-      }
-    },
-    "Two-Step Verification Required" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "İki Adımlı Doğrulama Gerekli"
-          }
-        }
-      }
-    },
-    "Type the address of your Purlay server." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Purlay sunucunuzun adresini yazın."
-          }
-        }
-      }
-    },
-    "Unsent messages can't be saved on this device right now. Sending still works." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gönderilmemiş mesajlar şu anda bu cihaza kaydedilemiyor. Gönderme yine de çalışıyor."
-          }
-        }
-      }
-    },
-    "Update Purlay, then try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Purlay'i güncelleyin, sonra yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Use a web address, starting with https." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "https ile başlayan bir web adresi kullanın."
-          }
-        }
-      }
-    },
-    "Waiting for the Browser…" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tarayıcı bekleniyor…"
-          }
-        }
-      }
-    },
-    "Workspace" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Çalışma Alanı"
-          }
-        }
-      }
-    },
-    "You are signed out here. The server could not be reached, so this session stays valid there until it expires." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Burada oturumunuz kapandı. Sunucuya ulaşılamadığı için bu oturum, süresi dolana kadar orada geçerli kalır."
-          }
-        }
-      }
-    },
-    "You are signed out." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oturumunuz kapalı."
-          }
-        }
-      }
-    },
-    "You are the last member of this private channel, so you can't leave it." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu özel kanalın son üyesisiniz, bu yüzden ayrılamazsınız."
-          }
-        }
-      }
-    },
-    "You are the last owner of %lld workspaces with other people in them. Make someone else an owner first." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "You are the last owner of %lld workspace with other people in it. Make someone else an owner first."
+        "tr": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Kanala erişiminiz kalmadığı için %lld gönderilmemiş mesaj kaldırıldı."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "A message holds at most %lld files. The rest were not added.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "A message holds at most %lld file. The rest were not added."
                 }
               },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "You are the last owner of %lld workspaces with other people in them. Make someone else an owner first."
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "A message holds at most %lld files. The rest were not added."
                 }
               }
             }
           }
         },
-        "tr" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Başka kişilerin de olduğu %lld çalışma alanının son sahibisiniz. Önce başka birini sahip yapın."
-                }
-              }
-            }
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir mesaja en fazla %lld dosya eklenebilir. Kalanlar eklenmedi."
           }
         }
       }
     },
-    "You are the last owner of a workspace with other people in it. Make someone else an owner first." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Başka kişilerin de olduğu bir çalışma alanının son sahibisiniz. Önce başka birini sahip yapın."
+    "All": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tümü"
           }
         }
       }
     },
-    "You can add at most %lld reactions to a message. Remove one to add another." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "You can add at most %lld reaction to a message. Remove one to add another."
+    "Archived": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arşivlendi"
+          }
+        }
+      }
+    },
+    "Ask whoever runs it to update the server.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucuyu yönetene güncellemesini söyleyin."
+          }
+        }
+      }
+    },
+    "Ask whoever runs the server to check its address settings.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucuyu yönetene adres ayarlarını kontrol etmesini söyleyin."
+          }
+        }
+      }
+    },
+    "Browse Channels": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanallara Göz At"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İptal"
+          }
+        }
+      }
+    },
+    "Channels": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanallar"
+          }
+        }
+      }
+    },
+    "Check your connection, then try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantınızı kontrol edin, sonra yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Connecting…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlanıyor…"
+          }
+        }
+      }
+    },
+    "Could not change Deep Work. Try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odak Modu değiştirilemedi. Yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Could not change that issue. Try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sorun değiştirilemedi. Yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Could not change the message. Check your connection and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesaj değiştirilemedi. Bağlantınızı denetleyip yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Could not change the pin. Try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sabitleme değiştirilemedi. Yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Could not change the question or decision. Check your connection and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soru veya karar değiştirilemedi. Bağlantınızı denetleyip yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Could not change the save. Try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydetme değiştirilemedi. Yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Could not change the star. Try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yıldız değiştirilemedi. Yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Could not change whether Purlay opens at login. Check System Settings > General > Login Items.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purlay’in girişte açılma ayarı değiştirilemedi. Sistem Ayarları > Genel > Giriş Öğeleri’ni denetleyin."
+          }
+        }
+      }
+    },
+    "Could not change whether this thread is resolved. Try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu konunun çözüldü durumu değiştirilemedi. Yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Could not change whether you follow this thread. Try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu konuyu takip etme durumunuz değiştirilemedi. Yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Could not change your away status. Try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzakta durumunuz değiştirilemedi. Yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Could not change your groups. Try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gruplarınız değiştirilemedi. Yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Could not delete the message. Check your connection and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesaj silinemedi. Bağlantınızı denetleyip yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Could not leave the channel. Check your connection and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanaldan ayrılınamadı. Bağlantınızı denetleyip yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Could not load messages. Check your connection.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesajlar yüklenemedi. Bağlantınızı denetleyin."
+          }
+        }
+      }
+    },
+    "Could not load the thread. Check your connection and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konu yüklenemedi. Bağlantınızı denetleyip yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Could not mark that as read. Check your connection and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okundu olarak işaretlenemedi. Bağlantınızı denetleyip yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Could not mark that as unread. Check your connection and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okunmadı olarak işaretlenemedi. Bağlantınızı denetleyip yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Could not open that. Check your connection and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açılamadı. Bağlantınızı denetleyip yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Could not react to the message. Check your connection and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesaja tepki verilemedi. Bağlantınızı denetleyip yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Could not read %@. Check that it is still there, then attach it again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ okunamadı. Hâlâ yerinde olup olmadığını denetleyip yeniden ekleyin."
+          }
+        }
+      }
+    },
+    "Could not remove the bookmark. Try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yer imi kaldırılamadı. Yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Could not save the file there. Choose another place and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya oraya kaydedilemedi. Başka bir yer seçip yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Could not save your profile. Check your connection and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profiliniz kaydedilemedi. Bağlantınızı kontrol edip yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Could not sign out everywhere. You are still signed in.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her yerde oturum kapatılamadı. Oturumunuz hâlâ açık."
+          }
+        }
+      }
+    },
+    "Could not sign out: the server could not be reached and this device could not forget the sign-in. You are still signed in.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturum kapatılamadı: sunucuya ulaşılamadı ve bu cihaz oturum bilgisini silemedi. Oturumunuz hâlâ açık."
+          }
+        }
+      }
+    },
+    "Couldn’t send message.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesaj gönderilemedi."
+          }
+        }
+      }
+    },
+    "Create Channel": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanal Oluştur"
+          }
+        }
+      }
+    },
+    "DMs": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DM'ler"
+          }
+        }
+      }
+    },
+    "Deep Work": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odak Modu"
+          }
+        }
+      }
+    },
+    "Dismiss": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapat"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitti"
+          }
+        }
+      }
+    },
+    "File storage is unavailable right now.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya deposu şu an kullanılamıyor."
+          }
+        }
+      }
+    },
+    "Give only the server's address, without a path.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca sunucu adresini yazın, yol eklemeden."
+          }
+        }
+      }
+    },
+    "Inbox": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gelen Kutusu"
+          }
+        }
+      }
+    },
+    "Investigating": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İnceleniyor"
+          }
+        }
+      }
+    },
+    "It needs version %@ or newer.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ya da daha yeni bir sürüm gerekir."
+          }
+        }
+      }
+    },
+    "Join": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Katıl"
+          }
+        }
+      }
+    },
+    "Jump to Latest": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En Yeniye Git"
+          }
+        }
+      }
+    },
+    "Leave the user name and password out of the address.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanıcı adını ve parolayı adrese eklemeyin."
+          }
+        }
+      }
+    },
+    "Load Earlier Messages": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki Mesajları Yükle"
+          }
+        }
+      }
+    },
+    "Loading your workspace…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışma alanınız yükleniyor…"
+          }
+        }
+      }
+    },
+    "Mark All as Read": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tümünü Okundu Olarak İşaretle"
+          }
+        }
+      }
+    },
+    "Mentions": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bahsetmeler"
+          }
+        }
+      }
+    },
+    "Mitigating": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hafifletiliyor"
+          }
+        }
+      }
+    },
+    "Muted": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessize alındı"
+          }
+        }
+      }
+    },
+    "New Channel": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni Kanal"
+          }
+        }
+      }
+    },
+    "No connection.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı yok."
+          }
+        }
+      }
+    },
+    "Online": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çevrimiçi"
+          }
+        }
+      }
+    },
+    "Open a channel, or start a conversation with your team.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir kanal açın ya da ekibinizle konuşma başlatın."
+          }
+        }
+      }
+    },
+    "Purlay could not read your saved sign-in on this device. Sign in again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purlay bu cihazdaki kayıtlı oturumunuzu okuyamadı. Yeniden oturum açın."
+          }
+        }
+      }
+    },
+    "Purlay could not tell whether your account was deleted: the answer did not arrive. Check your connection and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabınızın silinip silinmediği anlaşılamadı: yanıt gelmedi. Bağlantınızı kontrol edip yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Refresh": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yenile"
+          }
+        }
+      }
+    },
+    "Room for Your Next Idea": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıradaki fikriniz için yer var"
+          }
+        }
+      }
+    },
+    "Saved": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıtlı"
+          }
+        }
+      }
+    },
+    "Search": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ara"
+          }
+        }
+      }
+    },
+    "Sending…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gönderiliyor…"
+          }
+        }
+      }
+    },
+    "Sent": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gönderildi"
+          }
+        }
+      }
+    },
+    "Server Unavailable": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucuya Ulaşılamıyor"
+          }
+        }
+      }
+    },
+    "Several people are typing…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Birkaç kişi yazıyor…"
+          }
+        }
+      }
+    },
+    "Sign Out Everywhere": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her Yerde Oturumu Kapat"
+          }
+        }
+      }
+    },
+    "Sign Out Everywhere…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her Yerde Oturumu Kapat…"
+          }
+        }
+      }
+    },
+    "Sign out of %@ first to use another account.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka bir hesap kullanmak için önce %@ sunucusunda oturumu kapatın."
+          }
+        }
+      }
+    },
+    "Some of your data on this device could not be removed. Purlay tries again when you next sign out, or when someone else signs in here.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu cihazdaki verilerinizin bir kısmı silinemedi. Purlay bir sonraki oturum kapatışında ya da burada başka biri oturum açtığında yeniden dener."
+          }
+        }
+      }
+    },
+    "Someone else changed this question or decision first. It now shows their change; review it and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu soruyu veya kararı önce başka biri değiştirdi. Şimdi onun değişikliği görünüyor; inceleyip yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Star": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yıldızla"
+          }
+        }
+      }
+    },
+    "Starred": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yıldızlı"
+          }
+        }
+      }
+    },
+    "That doesn't look like a Purlay server": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu bir Purlay sunucusuna benzemiyor"
+          }
+        }
+      }
+    },
+    "That is not an address a browser would open.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu, bir tarayıcının açacağı bir adres değil."
+          }
+        }
+      }
+    },
+    "That is not your username. Type it exactly as it is shown.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sizin kullanıcı adınız değil. Tam olarak gösterildiği gibi yazın."
+          }
+        }
+      }
+    },
+    "That message is too long to send.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu mesaj göndermek için çok uzun."
+          }
+        }
+      }
+    },
+    "That sign-in expired or was already used. Try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu oturum açma isteğinin süresi doldu veya zaten kullanıldı. Yeniden deneyin."
+          }
+        }
+      }
+    },
+    "The address answered, but not as Purlay does.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adres yanıt verdi, ancak Purlay gibi değil."
+          }
+        }
+      }
+    },
+    "The browser could not be opened.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarayıcı açılamadı."
+          }
+        }
+      }
+    },
+    "The file could not be sent.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya gönderilemedi."
+          }
+        }
+      }
+    },
+    "The server asks you to wait a moment.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu biraz beklemenizi istiyor."
+          }
+        }
+      }
+    },
+    "The server could not be reached.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucuya ulaşılamadı."
+          }
+        }
+      }
+    },
+    "The server did not accept this sign-in.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu bu oturum açma isteğini kabul etmedi."
+          }
+        }
+      }
+    },
+    "The server did not start a session. Try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu bir oturum başlatmadı. Yeniden deneyin."
+          }
+        }
+      }
+    },
+    "The server gave an address this app can't use": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu, bu uygulamanın kullanamayacağı bir adres verdi"
+          }
+        }
+      }
+    },
+    "The server is busy.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu meşgul."
+          }
+        }
+      }
+    },
+    "The server refused this app's connection. Check the server's address.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu bu uygulamanın bağlantısını reddetti. Sunucu adresini kontrol edin."
+          }
+        }
+      }
+    },
+    "The session could not be saved to your Keychain.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturum Anahtar Zinciri'ne kaydedilemedi."
+          }
+        }
+      }
+    },
+    "The sign-in did not come back the way it should. Try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturum açma olması gerektiği gibi geri dönmedi. Yeniden deneyin."
+          }
+        }
+      }
+    },
+    "The workspace's storage is full. %@ left.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışma alanının depolama alanı dolu. %@ kaldı."
+          }
+        }
+      }
+    },
+    "This account cannot be deleted from here. Open Purlay on the web to see why.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu hesap buradan silinemez. Nedenini görmek için Purlay'i web'de açın."
+          }
+        }
+      }
+    },
+    "This channel has as many pinned messages as it can hold. Unpin one first.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kanal alabileceği en fazla sabitlenmiş mesaja sahip. Önce birinin sabitlemesini kaldırın."
+          }
+        }
+      }
+    },
+    "This file is empty.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu dosya boş."
+          }
+        }
+      }
+    },
+    "This file is larger than the limit of %@.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu dosya %@ sınırından büyük."
+          }
+        }
+      }
+    },
+    "This kind of file is not accepted.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu tür dosyalar kabul edilmiyor."
+          }
+        }
+      }
+    },
+    "This picture cannot be read.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu resim okunamıyor."
+          }
+        }
+      }
+    },
+    "This picture is larger than Purlay can take.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu resim Purlay'in kabul edebileceğinden büyük."
+          }
+        }
+      }
+    },
+    "This server is older than this app supports": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sunucu, bu uygulamanın desteklediğinden daha eski"
+          }
+        }
+      }
+    },
+    "This server must be reached over https.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sunucuya https üzerinden ulaşılmalı."
+          }
+        }
+      }
+    },
+    "This server needs a newer Purlay": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sunucu daha yeni bir Purlay gerektiriyor"
+          }
+        }
+      }
+    },
+    "Thread": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konu"
+          }
+        }
+      }
+    },
+    "Threads": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konular"
+          }
+        }
+      }
+    },
+    "To delete your account, sign in again first.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabınızı silmek için önce yeniden oturum açın."
+          }
+        }
+      }
+    },
+    "Too many attempts. Wait a moment and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çok fazla deneme yapıldı. Biraz bekleyip yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Too many files are waiting. Send or remove some first.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çok fazla dosya bekliyor. Önce bazılarını gönderin veya kaldırın."
+          }
+        }
+      }
+    },
+    "Too many requests": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çok fazla istek"
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden Dene"
+          }
+        }
+      }
+    },
+    "Two-Step Verification Required": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İki Adımlı Doğrulama Gerekli"
+          }
+        }
+      }
+    },
+    "Type the address of your Purlay server.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purlay sunucunuzun adresini yazın."
+          }
+        }
+      }
+    },
+    "Unread": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okunmamış"
+          }
+        }
+      }
+    },
+    "Unsent messages can't be saved on this device right now. Sending still works.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gönderilmemiş mesajlar şu anda bu cihaza kaydedilemiyor. Gönderme yine de çalışıyor."
+          }
+        }
+      }
+    },
+    "Update Purlay, then try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purlay'i güncelleyin, sonra yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Use a web address, starting with https.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https ile başlayan bir web adresi kullanın."
+          }
+        }
+      }
+    },
+    "Waiting for the Browser…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarayıcı bekleniyor…"
+          }
+        }
+      }
+    },
+    "Workspace": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışma Alanı"
+          }
+        }
+      }
+    },
+    "Workspaces": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışma Alanları"
+          }
+        }
+      }
+    },
+    "You are signed out here. The server could not be reached, so this session stays valid there until it expires.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Burada oturumunuz kapandı. Sunucuya ulaşılamadığı için bu oturum, süresi dolana kadar orada geçerli kalır."
+          }
+        }
+      }
+    },
+    "You are signed out.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturumunuz kapalı."
+          }
+        }
+      }
+    },
+    "You are the last member of this private channel, so you can't leave it.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu özel kanalın son üyesisiniz, bu yüzden ayrılamazsınız."
+          }
+        }
+      }
+    },
+    "You are the last owner of %lld workspaces with other people in them. Make someone else an owner first.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "You are the last owner of %lld workspace with other people in it. Make someone else an owner first."
                 }
               },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "You can add at most %lld reactions to a message. Remove one to add another."
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "You are the last owner of %lld workspaces with other people in them. Make someone else an owner first."
                 }
               }
             }
           }
         },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bir mesaja en fazla %lld tepki ekleyebilirsiniz. Başka eklemek için birini kaldırın."
+        "tr": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Başka kişilerin de olduğu %lld çalışma alanının son sahibisiniz. Önce başka birini sahip yapın."
+                }
+              }
+            }
           }
         }
       }
     },
-    "You have saved as many messages as Purlay keeps. Let some go to save more." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Purlay'in tutabileceği en fazla mesajı kaydettiniz. Daha fazlasını kaydetmek için bazılarını bırakın."
+    "You are the last owner of a workspace with other people in it. Make someone else an owner first.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka kişilerin de olduğu bir çalışma alanının son sahibisiniz. Önce başka birini sahip yapın."
           }
         }
       }
     },
-    "You no longer have access here." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Artık buraya erişiminiz yok."
+    "You can add at most %lld reactions to a message. Remove one to add another.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "You can add at most %lld reaction to a message. Remove one to add another."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "You can add at most %lld reactions to a message. Remove one to add another."
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir mesaja en fazla %lld tepki ekleyebilirsiniz. Başka eklemek için birini kaldırın."
           }
         }
       }
     },
-    "You signed in with a different account. Sign in again with this one." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Farklı bir hesapla oturum açtınız. Bu hesapla yeniden oturum açın."
+    "You have saved as many messages as Purlay keeps. Let some go to save more.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purlay'in tutabileceği en fazla mesajı kaydettiniz. Daha fazlasını kaydetmek için bazılarını bırakın."
           }
         }
       }
     },
-    "You were signed out before your account was deleted. Sign in and try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hesabınız silinmeden önce oturumunuz kapandı. Oturum açıp yeniden deneyin."
+    "You no longer have access here.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artık buraya erişiminiz yok."
           }
         }
       }
     },
-    "You were signed out by the server. Sign in again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sunucu oturumunuzu kapattı. Yeniden oturum açın."
+    "You signed in with a different account. Sign in again with this one.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farklı bir hesapla oturum açtınız. Bu hesapla yeniden oturum açın."
           }
         }
       }
     },
-    "You were signed out." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oturumunuz kapatıldı."
+    "You were signed out before your account was deleted. Sign in and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabınız silinmeden önce oturumunuz kapandı. Oturum açıp yeniden deneyin."
           }
         }
       }
     },
-    "Your account could not be deleted. Check your connection and try again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hesabınız silinemedi. Bağlantınızı kontrol edip yeniden deneyin."
+    "You were signed out by the server. Sign in again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu oturumunuzu kapattı. Yeniden oturum açın."
           }
         }
       }
     },
-    "Your account was deleted." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hesabınız silindi."
+    "You were signed out.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturumunuz kapatıldı."
           }
         }
       }
     },
-    "Your account was probably deleted: you were signed out before the server could confirm it. What Purlay kept on this device was removed." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hesabınız büyük olasılıkla silindi: sunucu bunu doğrulayamadan oturumunuz kapandı. Purlay'in bu cihazda tuttukları kaldırıldı."
+    "Your account could not be deleted. Check your connection and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabınız silinemedi. Bağlantınızı kontrol edip yeniden deneyin."
           }
         }
       }
     },
-    "Your message to %@ was not sent: a file did not upload. Your words are back in the box." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ için yazdığınız mesaj gönderilmedi: bir dosya yüklenemedi. Yazdıklarınız kutuya geri döndü."
+    "Your account was deleted.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabınız silindi."
           }
         }
       }
     },
-    "Your message was not sent: a file did not upload. Your words are back in the box." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mesajınız gönderilmedi: bir dosya yüklenemedi. Yazdıklarınız kutuya geri döndü."
+    "Your account was probably deleted: you were signed out before the server could confirm it. What Purlay kept on this device was removed.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesabınız büyük olasılıkla silindi: sunucu bunu doğrulayamadan oturumunuz kapandı. Purlay'in bu cihazda tuttukları kaldırıldı."
           }
         }
       }
     },
-    "Your session ends on %@. Sign out and in again before then to stay connected." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oturumunuz %@ tarihinde sona eriyor. Bağlı kalmak için o zamandan önce oturumu kapatıp yeniden açın."
+    "Your message to %@ was not sent: a file did not upload. Your words are back in the box.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ için yazdığınız mesaj gönderilmedi: bir dosya yüklenemedi. Yazdıklarınız kutuya geri döndü."
           }
         }
       }
     },
-    "Your session has ended. Sign in again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oturumunuz sona erdi. Yeniden oturum açın."
+    "Your message was not sent: a file did not upload. Your words are back in the box.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesajınız gönderilmedi: bir dosya yüklenemedi. Yazdıklarınız kutuya geri döndü."
           }
         }
       }
     },
-    "Your session has expired. Sign in again." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oturumunuzun süresi doldu. Yeniden oturum açın."
+    "Your session ends on %@. Sign out and in again before then to stay connected.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturumunuz %@ tarihinde sona eriyor. Bağlı kalmak için o zamandan önce oturumu kapatıp yeniden açın."
           }
         }
       }
     },
-    "Your unsent messages could not be read and were set aside." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gönderilmemiş mesajlarınız okunamadı ve kenara alındı."
+    "Your session has ended. Sign in again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturumunuz sona erdi. Yeniden oturum açın."
+          }
+        }
+      }
+    },
+    "Your session has expired. Sign in again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturumunuzun süresi doldu. Yeniden oturum açın."
+          }
+        }
+      }
+    },
+    "Your unsent messages could not be read and were set aside.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gönderilmemiş mesajlarınız okunamadı ve kenara alındı."
+          }
+        }
+      }
+    },
+    "closed": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kapalı"
+          }
+        }
+      }
+    },
+    "created": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "oluşturuldu"
+          }
+        }
+      }
+    },
+    "deleted": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "silindi"
+          }
+        }
+      }
+    },
+    "edited": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "düzenlendi"
+          }
+        }
+      }
+    },
+    "force-pushed": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zorla gönderildi"
+          }
+        }
+      }
+    },
+    "merged": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "birleştirildi"
+          }
+        }
+      }
+    },
+    "opened": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "açıldı"
+          }
+        }
+      }
+    },
+    "pushed": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gönderildi"
+          }
+        }
+      }
+    },
+    "ready for review": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "incelemeye hazır"
+          }
+        }
+      }
+    },
+    "reopened": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "yeniden açıldı"
           }
         }
       }
     }
   },
-  "version" : "1.0"
+  "version": "1.0"
 }

@@ -29,7 +29,7 @@ struct UnresolvedPageView: View {
                         set: { filter in Task { await model.setUnresolvedFilter(filter) } })
                 ) {
                     switch $0 {
-                    case .all: Text("All")
+                    case .all: Text(SharedWords.all)
                     case .unanswered: Text("Unanswered")
                     case .assignedToMe: Text("Assigned to Me")
                     }

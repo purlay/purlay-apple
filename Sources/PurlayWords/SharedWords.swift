@@ -7,6 +7,9 @@ public enum SharedWords {
     public static let cancel = LocalizedStringResource("Cancel", bundle: .module)
     public static let refresh = LocalizedStringResource("Refresh", bundle: .module)
     public static let workspace = LocalizedStringResource("Workspace", bundle: .module)
+    public static let workspaces = LocalizedStringResource("Workspaces", bundle: .module)
+    /// Product term shared verbatim in both English and Turkish per the server glossary.
+    public static let deepWork = LocalizedStringResource("Deep Work", bundle: .module)
     public static let starred = LocalizedStringResource("Starred", bundle: .module)
     public static let channels = LocalizedStringResource("Channels", bundle: .module)
     public static let jumpToLatest = LocalizedStringResource("Jump to Latest", bundle: .module)
@@ -31,6 +34,45 @@ public enum SharedWords {
     /// The mark beside a message that was changed after it was sent.
     public static let edited = LocalizedStringResource("edited", bundle: .module)
     public static let severalTyping = LocalizedStringResource("Several people are typing…", bundle: .module)
+    /// Where a channel is shown beside the list while none is open yet.
+    public static let noChannelOpen = LocalizedStringResource("Room for Your Next Idea", bundle: .module)
+    public static let noChannelOpenDetail = LocalizedStringResource(
+        "Open a channel, or start a conversation with your team.", bundle: .module)
+    /// Where an open incident stands, after its severity.
+    public static let incidentInvestigating = LocalizedStringResource("Investigating", bundle: .module)
+    public static let incidentMitigating = LocalizedStringResource("Mitigating", bundle: .module)
+    /// One message's replies, named as a page's or a panel's title.
+    public static let thread = LocalizedStringResource("Thread", bundle: .module)
+    /// What happened on GitHub, as a card's small state: a pull request's or an issue's, then a push's.
+    public static let gitHubOpened = LocalizedStringResource("opened", bundle: .module)
+    public static let gitHubClosed = LocalizedStringResource("closed", bundle: .module)
+    public static let gitHubMerged = LocalizedStringResource("merged", bundle: .module)
+    public static let gitHubReopened = LocalizedStringResource("reopened", bundle: .module)
+    public static let gitHubReadyForReview = LocalizedStringResource("ready for review", bundle: .module)
+    public static let gitHubPushed = LocalizedStringResource("pushed", bundle: .module)
+    public static let gitHubCreated = LocalizedStringResource("created", bundle: .module)
+    public static let gitHubDeleted = LocalizedStringResource("deleted", bundle: .module)
+    public static let gitHubForcePushed = LocalizedStringResource("force-pushed", bundle: .module)
+
+    public static func gitHubCommits(_ count: Int) -> LocalizedStringResource {
+        LocalizedStringResource("\(count) commits", bundle: .module)
+    }
+
+    public static let inbox = LocalizedStringResource("Inbox", bundle: .module)
+    public static let search = LocalizedStringResource("Search", bundle: .module)
+    public static let saved = LocalizedStringResource("Saved", bundle: .module)
+    public static let all = LocalizedStringResource("All", bundle: .module)
+    /// What has something unread: a filter's name, and what VoiceOver says of an unread row.
+    public static let unreadLabel = LocalizedStringResource("Unread", bundle: .module)
+    public static let mentions = LocalizedStringResource("Mentions", bundle: .module)
+    public static let dms = LocalizedStringResource("DMs", bundle: .module)
+    public static let threads = LocalizedStringResource("Threads", bundle: .module)
+    public static let done = LocalizedStringResource("Done", bundle: .module)
+    public static let archived = LocalizedStringResource("Archived", bundle: .module)
+    public static let newChannel = LocalizedStringResource("New Channel", bundle: .module)
+    public static let createChannel = LocalizedStringResource("Create Channel", bundle: .module)
+    public static let browseChannels = LocalizedStringResource("Browse Channels", bundle: .module)
+    public static let join = LocalizedStringResource("Join", bundle: .module)
 
     /// Who is writing in a channel now.
     public static func typing(_ name: String) -> LocalizedStringResource {
@@ -49,8 +91,11 @@ public enum SharedWords {
 
     /// The fixed sentences, so a test can look at each in every language.
     public static let fixed: [LocalizedStringResource] = [
-        cancel, refresh, workspace, starred, channels, jumpToLatest, loadEarlier, sending, sent, messageNotSent,
+        cancel, refresh, workspace, workspaces, starred, channels, jumpToLatest, loadEarlier, sending, sent,
+        messageNotSent,
         signOutEverywhere, signOutEverywhereMenu, twoStepVerificationRequired, markAllRead, star, muted, online, edited,
-        severalTyping,
+        severalTyping, inbox, search, saved, all, unreadLabel, mentions, dms, threads, done, archived, newChannel,
+        createChannel,
+        browseChannels, join,
     ]
 }

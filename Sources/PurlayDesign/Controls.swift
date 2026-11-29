@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// How much a button matters on its screen. One today: the action the screen exists for.
+/// How much a button matters on its screen.
 public enum ButtonRank: Sendable {
     case primary
+    case secondary
 }
 
 extension View {
-    /// A button of the given rank. From iOS 26 the system's prominent glass; before, the bordered prominent style.
+    /// A button of the given rank. From iOS 26 the system's prominent or regular glass; before, bordered prominent or bordered.
     @ViewBuilder
     public func purlayButton(_ rank: ButtonRank) -> some View {
         switch rank {
@@ -16,7 +17,32 @@ extension View {
             } else {
                 buttonStyle(.borderedProminent).controlSize(.large).tint(Brand.accent)
             }
+        case .secondary:
+            if #available(iOS 26, macOS 26, *) {
+                buttonStyle(.glass).controlSize(.large)
+            } else {
+                buttonStyle(.bordered).controlSize(.large)
+            }
         }
+    }
+
+    /// Adaptive tab shell: the tabs in the bar on top on iPad (the person can open them as a sidebar), the system's floating
+    /// tab bar on iPhone. The bar is not minimized on scroll: minimized, it hid three of the five tabs and stayed so at the top
+    /// of a list.
+    public func purlayAdaptiveTabShell() -> some View {
+        #if os(iOS)
+        // On iPad the tabs start in the bar on top: Chat already shows its list beside the channel, and a sidebar of five
+        // tabs beside both takes the room the conversation needs. The person can still open the sidebar.
+        tabViewStyle(.sidebarAdaptable)
+            .defaultAdaptableTabBarPlacement(.tabBar)
+        #else
+        tabViewStyle(.sidebarAdaptable)
+        #endif
+    }
+
+    /// Gently softens inactive multi-window chrome on iPadOS / macOS while keeping content legible.
+    public func purlayDimWhenInactive() -> some View {
+        modifier(DimWhenInactiveModifier())
     }
 
     /// A text field with the system's rounded border. From the 27 releases the bordered style with a rounded-rectangle border,
@@ -25,12 +51,24 @@ extension View {
         modifier(PurlayTextFieldModifier())
     }
 
+    /// A list that scrolls under a bar holding a search field and over the tab bar: from iOS 26 both edges are firm, so
+    /// rows passing under them are not read through the field or the tabs.
+    @ViewBuilder
+    public func purlayFirmEdges() -> some View {
+        if #available(iOS 26, macOS 26, *) {
+            scrollEdgeEffectStyle(.hard, for: [.top, .bottom])
+        } else {
+            self
+        }
+    }
+
     /// A bar pinned to the bottom edge, over content that scrolls beneath it. From iOS 26 the system's scroll edge effect
     /// softens the content under it; before, the bar sits on a material.
     @ViewBuilder
     public func purlayBottomBar<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
         if #available(iOS 26, macOS 26, *) {
             safeAreaBar(edge: .bottom) { bar() }
+                .scrollEdgeEffectStyle(.soft, for: .bottom)
         } else {
             safeAreaInset(edge: .bottom) { bar().background(.bar) }
         }
@@ -94,6 +132,58 @@ private struct PurlayTextFieldModifier: ViewModifier {
             content.textFieldStyle(.bordered).textInputBorderShape(.roundedRectangle)
         } else {
             content.textFieldStyle(.roundedBorder)
+        }
+    }
+}
+
+private struct DimWhenInactiveModifier: ViewModifier {
+    @Environment(\.appearsActive) private var appearsActive
+
+    func body(content: Content) -> some View {
+        content.opacity(appearsActive ? 1.0 : 0.65)
+    }
+}
+
+extension ToolbarContent {
+    /// Removes the shared glass background pill behind a custom avatar button on iOS 26 and tightens margins on iOS 27+.
+    @ToolbarContentBuilder
+    public func purlayToolbarAvatarChrome() -> some ToolbarContent {
+        if #available(iOS 27, macOS 27, *) {
+            sharedBackgroundVisibility(.hidden)
+                .contentMarginsRemoved()
+        } else if #available(iOS 26, macOS 26, *) {
+            sharedBackgroundVisibility(.hidden)
+        } else {
+            self
+        }
+    }
+}
+
+extension View {
+    /// A fixed filter header above scrolled lists with breathable spacing and iOS 26+ glass edge transition.
+    @ViewBuilder
+    public func purlayTopFilterBar<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
+        if #available(iOS 26, macOS 26, *) {
+            safeAreaBar(edge: .top, spacing: 0) { bar() }
+        } else {
+            safeAreaInset(edge: .top, spacing: 0) {
+                bar().background(Brand.surface000)
+            }
+        }
+    }
+
+    /// A floating round button, or a menu that opens from one, in the accent: the system's own prominent glass from
+    /// iOS 26, so a menu grows out of the circle and returns to it in the system's motion; a filled circle before.
+    @ViewBuilder
+    public func purlayFloatingAction() -> some View {
+        if #available(iOS 26, macOS 26, *) {
+            buttonStyle(.glassProminent)
+                .buttonBorderShape(.circle)
+                .tint(Brand.accent)
+        } else {
+            buttonStyle(.borderedProminent)
+                .buttonBorderShape(.circle)
+                .tint(Brand.accent)
         }
     }
 }

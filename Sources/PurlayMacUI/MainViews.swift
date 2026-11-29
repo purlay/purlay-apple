@@ -156,11 +156,20 @@ struct MainView: View {
                     }
             } else {
                 ContentUnavailableView {
-                    Label("Room for Your Next Idea", systemImage: "bubble.left.and.bubble.right")
+                    Label {
+                        Text(SharedWords.noChannelOpen)
+                    } icon: {
+                        Image(systemName: "bubble.left.and.bubble.right")
+                    }
                 } description: {
-                    Text("Open a channel, or start a conversation with your team.")
+                    Text(SharedWords.noChannelOpenDetail)
                 } actions: {
-                    Button("Browse Channels") { sheet = .browse }.glassButton()
+                    Button {
+                        sheet = .browse
+                    } label: {
+                        Text(SharedWords.browseChannels)
+                    }
+                    .glassButton()
                     Button("New Conversation") { sheet = .conversation }.glassButton(prominent: true)
                 }
             }
@@ -265,14 +274,22 @@ private struct ChannelToolbar: ToolbarContent {
             Button {
                 Task { await model.openInbox() }
             } label: {
-                Label("Inbox", systemImage: model.attentionCount > 0 ? "tray.full" : "tray")
+                Label {
+                    Text(SharedWords.inbox)
+                } icon: {
+                    Image(systemName: model.attentionCount > 0 ? "tray.full" : "tray")
+                }
             }
             .badge(model.attentionCount)
             .help("Inbox  ⇧⌘I")
             Button {
                 model.openChannelSearch(channel.id)
             } label: {
-                Label("Search", systemImage: "magnifyingglass")
+                Label {
+                    Text(SharedWords.search)
+                } icon: {
+                    Image(systemName: "magnifyingglass")
+                }
             }
             .help("Search this conversation")
             Button {

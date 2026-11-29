@@ -129,8 +129,10 @@ struct NewChannelSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SheetHeading(title: "New Channel", subtitle: "Give your next conversation a home.", image: "number")
-                .padding(Spacing.space5)
+            SheetHeading(
+                title: SharedWords.newChannel, subtitle: "Give your next conversation a home.", image: "number"
+            )
+            .padding(Spacing.space5)
             Divider()
             Form {
                 Section {
@@ -177,7 +179,11 @@ struct NewChannelSheet: View {
                     Button(action: create) {
                         HStack {
                             if busy { ProgressView().controlSize(.small) }
-                            Text(busy ? "Creating…" : "Create Channel")
+                            if busy {
+                                Text("Creating…")
+                            } else {
+                                Text(SharedWords.createChannel)
+                            }
                         }
                     }
                     .keyboardShortcut(.defaultAction).glassButton(prominent: true).disabled(made == nil || busy)
@@ -223,7 +229,7 @@ struct BrowseChannelsSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SheetHeader(
-                title: "Browse Channels", subtitle: "Find the conversations that matter to you.",
+                title: SharedWords.browseChannels, subtitle: "Find the conversations that matter to you.",
                 image: "rectangle.stack"
             ) {
                 dismiss()
@@ -250,8 +256,16 @@ struct BrowseChannelsSheet: View {
                                 Text("\(channel.memberCount) people").font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Button(joining == channel.id ? "Joining…" : "Join") { join(channel) }
-                                .glassButton().disabled(joining != nil)
+                            Button {
+                                join(channel)
+                            } label: {
+                                if joining == channel.id {
+                                    Text("Joining…")
+                                } else {
+                                    Text(SharedWords.join)
+                                }
+                            }
+                            .glassButton().disabled(joining != nil)
                         }
                         .padding(.vertical, Spacing.space2)
                     }

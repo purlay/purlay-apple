@@ -3,6 +3,7 @@ import AppKit
 import PurlayContract
 import PurlayKit
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 
 /// A workspace's mark: its picture when it has one, otherwise its initials on a colour its id always gives, so each workspace
@@ -101,7 +102,7 @@ struct WorkspaceChoice: View {
     var body: some View {
         if let memberships = model.me?.memberships, memberships.count > 1 {
             Picker(
-                "Workspaces",
+                SharedWords.workspaces,
                 selection: Binding(
                     get: { model.workspace?.id },
                     set: { id in

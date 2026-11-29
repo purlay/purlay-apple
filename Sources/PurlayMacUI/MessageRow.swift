@@ -159,10 +159,14 @@ struct MessageRow: View {
                     .foregroundStyle(NativePalette.warning.style)
             }
             if model.isSaved(message) {
-                Label("Saved", systemImage: "bookmark.fill")
-                    .labelStyle(.iconOnly)
-                    .imageScale(.small)
-                    .foregroundStyle(Colors.accentText.style)
+                Label {
+                    Text(SharedWords.saved)
+                } icon: {
+                    Image(systemName: "bookmark.fill")
+                }
+                .labelStyle(.iconOnly)
+                .imageScale(.small)
+                .foregroundStyle(Colors.accentText.style)
             }
             if inThread && !deleted && model.isAcceptedAnswer(message) {
                 Label("Accepted Answer", systemImage: "checkmark.seal.fill")

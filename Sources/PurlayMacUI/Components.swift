@@ -6,7 +6,7 @@ import PurlayWords
 import SwiftUI
 
 struct SheetHeading: View {
-    let title: LocalizedStringKey
+    let title: LocalizedStringResource
     let subtitle: LocalizedStringKey
     let image: String
 
@@ -53,10 +53,10 @@ struct ModalFrame: ViewModifier {
 
 /// Sheets keep their heading at the top, independently of the height of a list, loading state or empty state below it.
 struct SheetHeader: View {
-    let title: LocalizedStringKey
+    let title: LocalizedStringResource
     let subtitle: LocalizedStringKey
     let image: String
-    var closeTitle: LocalizedStringResource = "Done"
+    var closeTitle: LocalizedStringResource = SharedWords.done
     /// A list that can be read again offers it beside Done.
     var refresh: (() -> Void)?
     var refreshing = false

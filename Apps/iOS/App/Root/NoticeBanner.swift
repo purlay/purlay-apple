@@ -50,7 +50,7 @@ struct NoticeBanner: View {
         }
         .padding(.leading, 20)
         .padding(.trailing, 8)
-        .purlaySurface(.panel, in: .rect(cornerRadius: Self.cornerRadius, style: .continuous))
+        .purlaySurface(.notice, in: .rect(cornerRadius: Self.cornerRadius, style: .continuous))
         .accessibilityElement(children: .contain)
         .sheet(isPresented: $reading) { WholeNotice(words: words) }
     }

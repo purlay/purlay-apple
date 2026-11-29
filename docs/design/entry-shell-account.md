@@ -161,6 +161,32 @@ differs from the shell above in these ways, each kept until the shell is built t
   launch connected, as the Mac does. On an iPhone that costs memory, battery and a socket per workspace; whether iOS should
   stop the workspaces not in front is open (TD-029).
 
+
+#### Visual direction as built (2026-11-29)
+
+What the signed-in screens look like on the `design/ios-visual-direction` work, where it differs from the list above:
+
+- **Canvas, not a banner.** Every signed-in root rests on `purlayCanvas()` (`PurlayDesign/Chrome.swift`): the surface with a
+  soft wash of the accent falling from the top edge, behind the system's navigation bar. There is no coloured bar and no clipped
+  sheet: content scrolls under the system's bar and its scroll edge effect, and the status bar keeps the system's ink. Rows are
+  drawn on the canvas (clear row backgrounds), never on a card of their own. With Increase Contrast the wash is off.
+- **Toolbar.** The workspace's own tile (its initials on the accent) at the leading edge opens the drawer; the account avatar
+  is at the trailing edge. Chat's root has an inline title, so its search field is always visible under it; Inbox, Topics, Saved
+  and Search have large titles.
+- **Channel list.** The system's `searchable` field (always shown) narrows the list by title or topic, whatever the case or the
+  accents. Under it a row of filters (All, Unread, Mentions, DMs, Channels) chooses among the rows; they never navigate, because
+  the tab bar already goes to Inbox, Topics and Saved (`ChannelListFilter`, pure and tested). Create New is a toolbar menu, not
+  a floating button over the rows. Section headers are rows that scroll with their channels.
+- **Search.** Asks as the person types (after a 300 ms rest), with filters for the channel, the sender and how far back
+  (`AppModel`'s own `setSearchFilters`), the searched words marked on `Brand.match` in each result, and the next page read when
+  the end comes into view.
+- **Drawer.** One view that stays in the hierarchy and moves between closed and open, so it is interruptible and follows a
+  drag; the panel is the modal accessibility container.
+- **Notices.** `SurfaceRole.notice`: glass that carries the surface's colour, so a bar's title does not read through the
+  sentence. The same notice said again is one banner.
+- **Not done here:** a result opened from Inbox, Topics, Saved or Search still opens in the Chat tab (Back returns to the
+  channel list, not to where the person was).
+
 ### Account sheet (FR-023, part of FR-032)
 
 A `NavigationStack` with a grouped `Form`, `.large` detent, the close button (`Button(role: .close)` on iOS 26).

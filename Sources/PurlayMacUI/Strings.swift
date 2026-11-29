@@ -29,6 +29,7 @@ enum Words {
 public enum AttentionWords {
     /// A channel's name as the app shows it, for the Dock menu.
     public static func place(_ channel: Channel) -> String { Words.channelLabel(channel) }
+    public static let inbox = String(localized: SharedWords.inbox)
 
     public static func title(_ notice: AttentionNotice) -> String {
         switch notice.content {

@@ -52,4 +52,16 @@ struct ChannelNameTests {
     func rule(name: String, valid: Bool) {
         #expect(ChannelName.isValid(name) == valid)
     }
+
+    @Test("a taken name is said before it is sent; one that differs only by its Turkish letters is pointed out")
+    func standingNames() {
+        let existing = ["genel", "ürün-geliştirme", "İstanbul-ofisi", "ios-beta"]
+        #expect(ChannelName.standing("Genel", among: existing) == .taken)
+        #expect(ChannelName.standing("Ürün Geliştirme", among: existing) == .lookalike("ürün-geliştirme"))
+        #expect(ChannelName.standing("urun gelistirme", among: existing) == .lookalike("ürün-geliştirme"))
+        #expect(ChannelName.standing("istanbul ofisi", among: existing) == .lookalike("İstanbul-ofisi"))
+        #expect(ChannelName.standing("ios beta 2", among: existing) == .free)
+        #expect(ChannelName.standing("!!!", among: existing) == .free)
+        #expect(ChannelName.standing("anything", among: []) == .free)
+    }
 }

@@ -23,8 +23,12 @@ struct BrandTests {
     @MainActor
     func colorsAreTheTokens() {
         let pairs: [(Color, TokenColor)] = [
-            (Brand.accent, Colors.accent), (Brand.onAccent, Colors.onAccent), (Brand.ink, Colors.ink),
-            (Brand.inkMuted, Colors.inkMuted),
+            (Brand.accent, Colors.accent), (Brand.onAccent, Colors.onAccent),
+            (Brand.accentText, Colors.accentText), (Brand.accentSubtle, Colors.accentSubtle),
+            (Brand.ink, Colors.ink), (Brand.inkMuted, Colors.inkMuted), (Brand.inkSubtle, Colors.inkSubtle),
+            (Brand.surface000, Colors.surface000), (Brand.surface100, Colors.surface100),
+            (Brand.codeBg, Colors.codeBg), (Brand.danger, Colors.danger),
+            (Brand.warningText, Colors.warningText), (Brand.successText, Colors.successText),
         ]
         for (colour, token) in pairs {
             for (scheme, appearance) in [(ColorScheme.light, Appearance.light), (.dark, .dark)] {
@@ -94,4 +98,34 @@ struct BrandTests {
         return Array(UnsafeBufferPointer(start: data.assumingMemoryBound(to: UInt8.self), count: side * side * 4))
     }
     #endif
+
+    @Test("avatar colors are deterministic for the same seed and non-crashing for empty seeds")
+    @MainActor
+    func avatarDeterminism() {
+        var env = EnvironmentValues()
+        env.colorScheme = .light
+        let first = Brand.avatar(for: "user-1").resolve(in: env)
+        let second = Brand.avatar(for: "user-1").resolve(in: env)
+        #expect(first == second)
+        _ = Brand.avatar(for: "").resolve(in: env)
+        _ = Brand.avatar(for: "Türkçe-öçşiğü").resolve(in: env)
+    }
+
+    @Test("accessibility contrast helpers sharpen ink and hairline in increased contrast")
+    @MainActor
+    func increasedContrastHelpers() {
+        var env = EnvironmentValues()
+        env.colorScheme = .light
+
+        #expect(Brand.quietInk(.increased).resolve(in: env) == Brand.ink.resolve(in: env))
+        #expect(Brand.subtleInk(.increased).resolve(in: env) == Brand.ink.resolve(in: env))
+        #expect(Brand.hairline(.increased).resolve(in: env) == Brand.borderStrong.resolve(in: env))
+        #expect(Brand.quietInk(.standard).resolve(in: env) == Brand.inkMuted.resolve(in: env))
+    }
+
+    @Test("the crimson danger fill meets the contrast its white ink needs")
+    func dangerFillContrast() {
+        // Danger badges use flat deep crimson (Colors.dangerText.light) against white onAccent >= 4.5 AA.
+        #expect(RGBA.contrast(Colors.onAccent.value(in: .light), Colors.dangerText.value(in: .light)) >= 4.5)
+    }
 }

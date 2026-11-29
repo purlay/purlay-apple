@@ -145,6 +145,7 @@ extension AppModel {
                 try await api.markNotificationsRead(body: ReadNotificationsRequest(ids: chunk))
                 confirmed += chunk.count
             }
+            _ = await reloadChannels()
         } catch {
             guard context == contextGeneration, generation == inboxGeneration else { return }
             let cancelled = TransportError.isCancellation(error)
