@@ -829,6 +829,16 @@
         }
       }
     },
+    "Reply": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yanıtla"
+          }
+        }
+      }
+    },
     "Room for Your Next Idea": {
       "localizations": {
         "tr": {
@@ -855,6 +865,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ara"
+          }
+        }
+      }
+    },
+    "Send": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gönder"
           }
         }
       }

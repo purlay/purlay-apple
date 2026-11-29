@@ -58,6 +58,9 @@ public enum SharedWords {
         LocalizedStringResource("\(count) commits", bundle: .module)
     }
 
+    /// Answering a message where it was said: a notice's action, a menu's item.
+    public static let reply = LocalizedStringResource("Reply", bundle: .module)
+    public static let send = LocalizedStringResource("Send", bundle: .module)
     public static let inbox = LocalizedStringResource("Inbox", bundle: .module)
     public static let search = LocalizedStringResource("Search", bundle: .module)
     public static let saved = LocalizedStringResource("Saved", bundle: .module)

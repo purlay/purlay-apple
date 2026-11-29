@@ -11,5 +11,7 @@ INFOPLIST_FILE = iOS/Info.plist
 LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks
 CODE_SIGN_IDENTITY = iPhone Developer
 CODE_SIGN_STYLE = Automatic
+// Push notices (their Reply is what an Apple Watch mirrors). The test bundles below clear it: it is the app's.
+CODE_SIGN_ENTITLEMENTS = iOS/App/Resources/Purlay.entitlements
 // A development team or signing identity of this machine, when there is one; absent on CI and other machines.
 #include? "Local.xcconfig"

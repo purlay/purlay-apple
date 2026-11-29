@@ -6709,16 +6709,6 @@
         }
       }
     },
-    "Reply": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yanıtla"
-          }
-        }
-      }
-    },
     "Reply in Thread": {
       "localizations": {
         "tr": {
@@ -7255,16 +7245,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aranıyor…"
-          }
-        }
-      }
-    },
-    "Send": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gönder"
           }
         }
       }

@@ -1,5 +1,6 @@
 // The iOS app's UI tests (target PurlayUITests): sign-in through the system browser against a real server.
 #include "iOS.xcconfig"
+CODE_SIGN_ENTITLEMENTS =
 PRODUCT_NAME = PurlayUITests
 PRODUCT_BUNDLE_IDENTIFIER = dev.purlay.ios.uitests
 GENERATE_INFOPLIST_FILE = YES

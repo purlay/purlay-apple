@@ -1,5 +1,6 @@
 // The iOS app's unit tests (target PurlayTests), hosted by the app.
 #include "iOS.xcconfig"
+CODE_SIGN_ENTITLEMENTS =
 PRODUCT_NAME = PurlayTests
 PRODUCT_BUNDLE_IDENTIFIER = dev.purlay.ios.tests
 GENERATE_INFOPLIST_FILE = YES

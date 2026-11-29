@@ -3,6 +3,7 @@ import OSLog
 import PurlayContract
 import PurlayKit
 import PurlayMacUI
+import PurlayWords
 import UserNotifications
 
 /// Tells the person what needs them where they are not looking: the Dock badge, and a notice of the system for what is new while the
@@ -34,8 +35,9 @@ final class SystemAttention: NSObject, AttentionPresenter, UNUserNotificationCen
         super.init()
         center.delegate = self
         let reply = UNTextInputNotificationAction(
-            identifier: Self.replyAction, title: String(localized: "Reply"), options: [],
-            textInputButtonTitle: String(localized: "Send"), textInputPlaceholder: String(localized: "Message"))
+            identifier: Self.replyAction, title: String(localized: SharedWords.reply), options: [],
+            textInputButtonTitle: String(localized: SharedWords.send),
+            textInputPlaceholder: String(localized: "Message"))
         center.setNotificationCategories([
             UNNotificationCategory(identifier: Self.conversation, actions: [reply], intentIdentifiers: [])
         ])

@@ -24,6 +24,11 @@ final class WorkspaceSessions {
         await sessions.launch()
     }
 
+    /// A reply typed into a push notice, sent where the notice points (a draft there when it cannot be sent).
+    func reply(_ text: String, toPush path: String) async -> Bool {
+        await sessions.reply(text, toPush: path)
+    }
+
     var choices: [Workspace] {
         guard active.phase == .ready, let me = active.me, !me.mustEnrolTwoFactor else { return [] }
         return me.memberships.map(\.workspace).sorted {
@@ -51,6 +56,8 @@ final class WorkspaceSessions {
         guard !isChangingSession, source.phase == .ready else { return }
         isSigningOut = true
         defer { isSigningOut = false }
+        // A signed-out phone is told nothing more: its registration goes before the session does.
+        await source.removePushDevice(token: PushNotices.shared.deviceToken)
         switch await RootActions.signOut(source, everywhere: scope == .everywhere) {
         case .done?, .serverNotTold?:
             previous = nil

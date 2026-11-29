@@ -848,7 +848,7 @@ private actor DemoBackend {
                 auth: AuthMethods(
                     email: true, github: true, google: true, oidc: nil, password: true, signUp: .open),
                 capabilities: ClientInfo.Capabilities(
-                    apnsNotifications: false, messageReminders: false, nativeFreshSignIn: true,
+                    apnsNotifications: true, messageReminders: false, nativeFreshSignIn: true,
                     notificationTypeFilters: true, personalExportDownload: false, personalMessageDeletion: true,
                     scheduledMessages: false),
                 contractVersion: ContractConstants.contractVersion,
@@ -867,6 +867,11 @@ private actor DemoBackend {
             return jsonResponse(200, instance)
         }
 
+        // This device's push registration: taken and forgotten, as the server's does (nothing is sent from the demo).
+        if method == "POST" && (path == "/api/push/apns/subscriptions" || path == "/api/push/apns/subscriptions/remove")
+        {
+            return HTTPResponse(status: 204)
+        }
         if method == "POST" && path == "/api/native/token" {
             let cookie =
                 "__Host-purlay_session=demo-session-0001; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax"

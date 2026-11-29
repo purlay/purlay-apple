@@ -58,7 +58,7 @@ struct ShortcutsSheet: View {
             title: "Writing",
             rows: [
                 Row(keys: "⌘L", what: "Go to the message box"),
-                Row(keys: "↩  ⌘↩", what: "Send"),
+                Row(keys: "↩  ⌘↩", what: SharedWords.send),
                 Row(keys: "⇧↩", what: "New line, carrying a list on"),
                 Row(keys: "⌥↩", what: "New line"),
                 Row(keys: "↑", what: "Edit your last message, in an empty box"),

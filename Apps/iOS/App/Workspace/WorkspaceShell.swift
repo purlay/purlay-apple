@@ -149,6 +149,8 @@ struct WorkspaceShell: View {
             if scope == .everywhere { Text(Words.signOutEverywhereDetail) }
         }
         .purlayDimWhenInactive()
+        // Notices from this server, asked for once the person is in a workspace (and registered again on each one).
+        .task(id: ObjectIdentifier(model)) { await PushNotices.shared.start(for: model) }
     }
 
     private func openChannelInChat(_ channelID: Uuid) {

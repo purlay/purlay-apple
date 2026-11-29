@@ -213,7 +213,7 @@ struct ComposerView: View {
             .tint(NativePalette.brand.color)
             .buttonBorderShape(.circle)
             .disabled(!canSend || over || state.isRewriting)
-            .accessibilityLabel("Send")
+            .accessibilityLabel(Text(SharedWords.send))
             .help("Send  ↩")
         }
         .buttonStyle(.borderless)

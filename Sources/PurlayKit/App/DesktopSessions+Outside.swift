@@ -69,4 +69,23 @@ extension DesktopSessions {
         model.setDraft(written.isEmpty ? words : written + "\n" + words, for: channel)
         return false
     }
+
+    /// Sends what the person typed into a push notice (on the iPhone or the Apple Watch that mirrors it) to where the notice
+    /// points: the workspace its path names, the channel, and the thread when it is about one. As a Mac notice's reply,
+    /// words that could not be sent wait in that conversation's box. Returns whether they were sent.
+    @discardableResult
+    public func reply(_ text: String, toPush path: String) async -> Bool {
+        guard let place = PushPlace.parse(path) else { return false }
+        await launch()
+        guard
+            let model = sessions.first(where: { $0.model.workspace?.slug == place.workspaceSlug })?.model
+                ?? (active.workspace?.slug == place.workspaceSlug ? active : nil)
+        else { return false }
+        if model.post(text, to: place.channel, parent: place.thread) { return true }
+        let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !words.isEmpty else { return false }
+        let written = model.draft(for: place.channel, parent: place.thread)
+        model.setDraft(written.isEmpty ? words : written + "\n" + words, for: place.channel, parent: place.thread)
+        return false
+    }
 }
