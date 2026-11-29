@@ -38,12 +38,36 @@ public struct ChatFeature: FeatureModule {
                 onNewWorkspace: onNewWorkspace))
     }
 
-    /// The channel list beside a detail column: a row chooses the channel the column shows instead of pushing it.
-    public func makeRoot(selection: Binding<Uuid?>) -> AnyView {
+    /// The workspace's channels as the sidebar groups them (starred, channels, conversations and the person's own groups),
+    /// for an iPad's sidebar, which lists them beside Inbox and the other pages.
+    public var channelSections: [ChannelSection] {
+        scope.sections.map { section in
+            ChannelSection(
+                id: section.id, title: Self.title(of: section.kind, words: words), channels: section.channels)
+        }
+    }
+
+    /// The count a channel's row carries: its mentions, else what is unread, and nothing in Deep Work but mentions.
+    public func badge(for channel: Channel) -> Int {
+        channel.mentionBadge(deepWork: scope.model.deepWorkEnds != nil) ?? (channel.state?.unreadCount ?? 0)
+    }
+
+    /// Message, channel, joining one and a workspace, as a button for a bar.
+    public func makeComposeMenu() -> AnyView {
         AnyView(
-            ChannelListView(
-                scope: scope, words: words, onOpenChannel: onOpenChannel,
-                onNewWorkspace: onNewWorkspace, selection: selection))
+            ComposeMenu(
+                scope: scope, words: words, look: .toolbar, onOpenChannel: onOpenChannel, onNewWorkspace: onNewWorkspace
+            ))
+    }
+
+    /// A section's name as the person reads it: the app's words for its own groups, a group's name as it was given.
+    private static func title(of kind: SidebarSection.Kind, words: ChatStrings) -> String {
+        switch kind {
+        case .starred: String(localized: words.starred)
+        case .channels: String(localized: words.channels)
+        case .conversations: String(localized: words.conversations)
+        case .custom(_, let name): name
+        }
     }
 
     /// One channel's feed, for a navigation container outside the channel list: a message opened from the inbox, a search,
@@ -54,6 +78,13 @@ public struct ChatFeature: FeatureModule {
             ChannelFeedView(scope: scope, channelID: channel, words: words, opensAtFound: opensAtFound)
                 .id(channel))
     }
+}
+
+/// A group of the sidebar's channels, under its name.
+public struct ChannelSection: Identifiable, Sendable {
+    public let id: String
+    public let title: String
+    public let channels: [Channel]
 }
 
 /// All the routes in this feature take the workspace scope from the shell. A cached channel never supplies authority.

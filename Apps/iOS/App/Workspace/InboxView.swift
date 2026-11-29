@@ -7,9 +7,6 @@ import SwiftUI
 
 struct InboxView: View {
     @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.purlayListBesideDetail) private var besideDetail
-    /// The message this list last opened: beside it on iPad, its row is marked as the one shown.
-    @State private var opened: Uuid?
     let model: AppModel
     let onOpenMessage: (Uuid) -> Void
 
@@ -60,7 +57,6 @@ struct InboxView: View {
                             Section {
                                 ForEach(group.rows) { row in
                                     Button {
-                                        opened = row.message.id
                                         Task {
                                             await model.openInboxRow(row)
                                             onOpenMessage(row.channel)
@@ -73,7 +69,7 @@ struct InboxView: View {
                                     .accessibilityValue(
                                         row.isUnread ? Text(SharedWords.unreadLabel) : Text(verbatim: "")
                                     )
-                                    .purlaySelectableRow(besideDetail && opened == row.message.id)
+                                    .listRowBackground(Color.clear)
                                     .swipeActions(edge: .trailing) {
                                         if row.isUnread {
                                             Button {

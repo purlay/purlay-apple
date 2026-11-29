@@ -9,11 +9,8 @@ import SwiftUI
 /// the words it found in each result.
 struct SearchView: View {
     @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.purlayListBesideDetail) private var besideDetail
     /// The person's text size, before the search bar's cap: the page's content keeps it.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    /// The message this list last opened: beside it on iPad, its row is marked as the one shown.
-    @State private var opened: Uuid?
     let model: AppModel
     let onOpenMessage: (Uuid) -> Void
 
@@ -351,7 +348,6 @@ struct SearchView: View {
             ForEach(model.searchResults, id: \.id) { message in
                 Button {
                     model.rememberSearch()
-                    opened = message.id
                     Task {
                         await model.openMessage(message)
                         onOpenMessage(message.channelId)
@@ -360,7 +356,7 @@ struct SearchView: View {
                     resultRow(message)
                 }
                 .buttonStyle(.plain)
-                .purlaySelectableRow(besideDetail && opened == message.id)
+                .listRowBackground(Color.clear)
             }
             if model.searchHasMore {
                 // The next page is read when the end of this one comes into view.

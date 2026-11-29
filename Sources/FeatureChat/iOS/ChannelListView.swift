@@ -13,8 +13,6 @@ struct ChannelListView: View {
     let words: ChatStrings
     var onOpenChannel: (@MainActor (Uuid) -> Void)?
     var onNewWorkspace: (@MainActor () -> Void)?
-    /// Beside a detail column (a regular width), the channel shown there: a row chooses it instead of pushing a feed.
-    var selection: Binding<Uuid?>?
 
     @State private var filterText = ""
     @State private var filter = ChannelListFilter.all
@@ -94,7 +92,7 @@ struct ChannelListView: View {
                 .scrollContentBackground(.hidden)
                 .scrollDismissesKeyboard(.interactively)
                 // Room under the last row, so it can be read clear of the button in the corner.
-                .contentMargins(.bottom, Self.createButtonSide + Spacing.space4, for: .scrollContent)
+                .contentMargins(.bottom, ComposeMenu.floatingSide + Spacing.space4, for: .scrollContent)
                 .purlayFirmEdges()
                 .refreshable { await model.reloadChannels() }
                 .purlayAnimation(.snappy, value: collapsedSections)
@@ -119,12 +117,17 @@ struct ChannelListView: View {
         // What is made here (a message, a channel) is started from the corner the thumb rests in.
         .overlay(alignment: .bottomTrailing) {
             if scope.allowed {
-                createMenu
-                    .padding(.trailing, Spacing.space4)
-                    .padding(.bottom, Spacing.space3)
+                ComposeMenu(
+                    scope: scope, words: words, look: .floating, onOpenChannel: onOpenChannel,
+                    onNewWorkspace: onNewWorkspace
+                )
+                .padding(.trailing, Spacing.space4)
+                .padding(.bottom, Spacing.space3)
             }
         }
-        .modifier(PushesChannel(scope: scope, words: words, enabled: selection == nil))
+        .navigationDestination(for: Uuid.self) { channel in
+            ChannelFeedView(scope: scope, channelID: channel, words: words)
+        }
         .sheet(isPresented: $showingNewMessage) {
             NewMessageSheet(scope: scope, words: words) { id in
                 onOpenChannel?(id)
@@ -142,28 +145,13 @@ struct ChannelListView: View {
         }
     }
 
-    @ViewBuilder
     private func channelLink(_ channel: Channel) -> some View {
-        if let selection {
-            let isSelected = selection.wrappedValue == channel.id
-            Button {
-                selection.wrappedValue = channel.id
-            } label: {
-                row(channel)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("chat.channel.\(channel.id.value)")
-            .purlaySelectableRow(isSelected)
-            .modifier(StarSwipe(channel: channel, model: model, words: words))
-        } else {
-            NavigationLink(value: channel.id) {
-                row(channel)
-            }
-            .accessibilityIdentifier("chat.channel.\(channel.id.value)")
-            .listRowBackground(Color.clear)
-            .modifier(StarSwipe(channel: channel, model: model, words: words))
+        NavigationLink(value: channel.id) {
+            row(channel)
         }
+        .accessibilityIdentifier("chat.channel.\(channel.id.value)")
+        .listRowBackground(Color.clear)
+        .modifier(StarSwipe(channel: channel, model: model, words: words))
     }
 
     /// Nothing is left by the words or the filter: said in place, with the way back to everything when a filter is why.
@@ -329,65 +317,6 @@ struct ChannelListView: View {
         }
         .textCase(nil)
     }
-
-    private var createMenu: some View {
-        Menu {
-            Button {
-                showingNewMessage = true
-            } label: {
-                Label {
-                    Text(words.newMessage)
-                } icon: {
-                    Image(systemName: "square.and.pencil")
-                }
-            }
-
-            Button {
-                showingNewChannel = true
-            } label: {
-                Label {
-                    Text(words.newChannel)
-                } icon: {
-                    Image(systemName: "number")
-                }
-            }
-
-            Button {
-                showingBrowseChannels = true
-            } label: {
-                Label {
-                    Text(words.browseChannels)
-                } icon: {
-                    Image(systemName: "rectangle.stack")
-                }
-            }
-
-            if let onNewWorkspace {
-                Divider()
-                Button {
-                    onNewWorkspace()
-                } label: {
-                    Label {
-                        Text(words.newWorkspace)
-                    } icon: {
-                        Image(systemName: "plus.circle")
-                    }
-                }
-            }
-        } label: {
-            // The glyph alone, inset from the circle the system draws around it, so nothing of it reaches the edge.
-            Image(systemName: "square.and.pencil")
-                .font(.title3.weight(.semibold))
-                .frame(width: Self.createGlyphSide, height: Self.createGlyphSide)
-        }
-        .purlayFloatingAction()
-        .accessibilityLabel(Text(words.createNew))
-        .accessibilityIdentifier("chat.createMenu")
-    }
-
-    /// The button's circle, and the room its glyph has inside it.
-    private static let createButtonSide: CGFloat = 56
-    private static let createGlyphSide: CGFloat = 40
 
     private func sectionLabel(_ kind: SidebarSection.Kind) -> Text {
         switch kind {
@@ -566,22 +495,5 @@ private struct StarSwipe: ViewModifier {
                     .tint(Brand.warning)
                 }
             }
-    }
-}
-
-/// Where the list stands alone, a row pushes its feed; beside a detail column the column shows it, so nothing is pushed.
-private struct PushesChannel: ViewModifier {
-    let scope: ChatScope
-    let words: ChatStrings
-    let enabled: Bool
-
-    func body(content: Content) -> some View {
-        if enabled {
-            content.navigationDestination(for: Uuid.self) { channel in
-                ChannelFeedView(scope: scope, channelID: channel, words: words)
-            }
-        } else {
-            content
-        }
     }
 }

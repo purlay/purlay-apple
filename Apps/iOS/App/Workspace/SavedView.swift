@@ -7,9 +7,6 @@ import SwiftUI
 
 struct SavedView: View {
     @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.purlayListBesideDetail) private var besideDetail
-    /// The message this list last opened: beside it on iPad, its row is marked as the one shown.
-    @State private var opened: Uuid?
     let model: AppModel
     let onOpenMessage: (Uuid) -> Void
 
@@ -80,7 +77,7 @@ struct SavedView: View {
                 List {
                     ForEach(model.savedItems, id: \.id) { item in
                         savedRow(item)
-                            .purlaySelectableRow(besideDetail && opened == item.message.id)
+                            .listRowBackground(Color.clear)
                             .contextMenu {
                                 if item.state != .inProgress {
                                     Button {
@@ -182,7 +179,6 @@ struct SavedView: View {
         let sender = item.message.sender?.displayName ?? String(localized: Words.unknownSender)
         let channel = model.chat.channels[item.message.channelId]
         return Button {
-            opened = item.message.id
             Task {
                 await model.openMessage(item.message)
                 onOpenMessage(item.message.channelId)

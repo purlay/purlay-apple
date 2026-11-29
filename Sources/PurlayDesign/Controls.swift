@@ -40,6 +40,17 @@ extension View {
         #endif
     }
 
+    /// An iPad's shell: the system's sidebar, open by default, which the person can collapse to the bar on top. Its glass,
+    /// its sections and their arrangement are the system's own.
+    public func purlaySidebarTabShell() -> some View {
+        #if os(iOS)
+        tabViewStyle(.sidebarAdaptable)
+            .defaultAdaptableTabBarPlacement(.sidebar)
+        #else
+        tabViewStyle(.sidebarAdaptable)
+        #endif
+    }
+
     /// Gently softens inactive multi-window chrome on iPadOS / macOS while keeping content legible.
     public func purlayDimWhenInactive() -> some View {
         modifier(DimWhenInactiveModifier())

@@ -7,9 +7,6 @@ import SwiftUI
 
 struct OpenTopicsView: View {
     @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.purlayListBesideDetail) private var besideDetail
-    /// The message this list last opened: beside it on iPad, its row is marked as the one shown.
-    @State private var opened: Uuid?
     let model: AppModel
     let onOpenThread: (Uuid) -> Void
 
@@ -45,7 +42,7 @@ struct OpenTopicsView: View {
                 List {
                     ForEach(model.unresolvedItems, id: \.id) { message in
                         topicRow(message)
-                            .purlaySelectableRow(besideDetail && opened == message.id)
+                            .listRowBackground(Color.clear)
                             .contextMenu {
                                 Button {
                                     Task { await model.resolveUnresolved(message) }
@@ -100,7 +97,6 @@ struct OpenTopicsView: View {
         let channel = model.chat.channels[message.channelId]
         let replies = message.thread?.replyCount ?? 0
         return Button {
-            opened = message.id
             Task {
                 await model.openUnresolvedThread(message)
                 onOpenThread(message.channelId)

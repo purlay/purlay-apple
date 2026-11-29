@@ -33,6 +33,8 @@ struct WorkspaceShell: View {
         case topics
         case saved
         case search
+        /// A channel picked in an iPad's sidebar; on a phone the same channel is pushed in Chat.
+        case channel(Uuid)
     }
 
     @Environment(\.scenePhase) private var scenePhase
@@ -40,11 +42,11 @@ struct WorkspaceShell: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var selectedTab: ShellTab? = .feature(.chat)
-    /// The channel open in Chat: pushed on the list where the width is compact, in the detail column beside it where it is
-    /// regular, so it stays open when the width changes.
+    /// The channel pushed in Chat on a phone. On iPad the channel is the sidebar's selection instead, and either becomes the
+    /// other when the width changes, so a channel stays open.
     @State private var chatPath: [Uuid] = []
-    /// Whether the list column shows beside the detail at a regular width, the same for every tab.
-    @State private var columns = NavigationSplitViewVisibility.all
+    /// What the person arranged in the iPad sidebar (sections hidden from the bar, order), kept on this device.
+    @AppStorage("workspace.sidebar") private var sidebarCustomization = TabViewCustomization()
     /// The channel a page (inbox, topics, saved, search) has opened on top of itself, so Back returns to that page.
     @State private var pagePaths: [ShellTab: [Uuid]] = [:]
     @State private var showingDrawer = false
@@ -72,7 +74,7 @@ struct WorkspaceShell: View {
             .simultaneousGesture(
                 DragGesture(minimumDistance: 20)
                     .onEnded { value in
-                        if !showingDrawer,
+                        if !showingDrawer, sizeClass != .regular,
                             value.startLocation.x < 28,
                             value.translation.width > 56,
                             abs(value.translation.height) < 60,
@@ -100,7 +102,21 @@ struct WorkspaceShell: View {
             // Reset navigation before the workspace's tabs change (iOS 27 TabView stability).
             chatPath = []
             pagePaths = [:]
-            selectedTab = features.first.map { .feature($0.id) }
+            selectedTab = sizeClass == .regular ? .inbox : features.first.map { .feature($0.id) }
+        }
+        // A channel stays open across a width change: the sidebar's selection on iPad, pushed in Chat on a phone.
+        .onChange(of: sizeClass, initial: true) { _, width in
+            switch (width, selectedTab) {
+            case (.regular, .feature(.chat)?):
+                selectedTab = chatPath.last.map { .channel($0) } ?? .inbox
+            case (.regular, nil):
+                selectedTab = .inbox
+            case (_, .channel(let channel)?) where width != .regular:
+                selectedTab = .feature(.chat)
+                chatPath = [channel]
+            default:
+                break
+            }
         }
         .onChange(of: features.map(\.id), initial: true) { _, ids in
             if case .feature(let activeID) = selectedTab, ids.contains(activeID) { return }
@@ -161,15 +177,19 @@ struct WorkspaceShell: View {
     }
 
     private func openChannelInChat(_ channelID: Uuid) {
-        selectedTab = .feature(.chat)
-        chatPath = [channelID]
+        if sizeClass == .regular {
+            selectedTab = .channel(channelID)
+        } else {
+            selectedTab = .feature(.chat)
+            chatPath = [channelID]
+        }
     }
 
     /// Whether the tab in front shows its root: the edge swipe opens the drawer only there, and is Back anywhere deeper.
     private var currentPathIsEmpty: Bool {
         switch selectedTab {
-        case .feature(.chat): sizeClass == .regular || chatPath.isEmpty
-        case .some(let tab): sizeClass == .regular || pagePaths[tab, default: []].isEmpty
+        case .feature(.chat): chatPath.isEmpty
+        case .some(let tab): pagePaths[tab, default: []].isEmpty
         case nil: true
         }
     }
@@ -178,47 +198,21 @@ struct WorkspaceShell: View {
         Binding(get: { pagePaths[tab, default: []] }, set: { pagePaths[tab] = $0 })
     }
 
-    /// A page of the workspace in its own navigation container. Where the width is compact, a channel it opens is pushed
-    /// on it; where it is regular, the channel opens beside it at the message chosen, as the Chat tab shows its channels.
+    /// A page of the workspace in its own navigation container, where a channel it opens is pushed, so Back returns to the
+    /// page. On a phone its bar holds the workspaces and the account; on iPad the sidebar does.
     private func page(
-        _ tab: ShellTab, chat: ChatFeature?, model: AppModel, @ViewBuilder root: @escaping () -> some View
+        _ tab: ShellTab, chat: ChatFeature?, model: AppModel, @ViewBuilder root: () -> some View
     )
         -> some View
     {
-        WidthAdaptive {
-            NavigationStack(path: pagePath(tab)) {
-                root()
-                    .toolbar { rootToolbar }
-                    .navigationDestination(for: Uuid.self) { channelID in
-                        chat?.makeChannel(channelID)
-                    }
-            }
-        } regular: {
-            NavigationSplitView(columnVisibility: $columns) {
-                root()
-                    .toolbar { rootToolbar }
-                    .environment(\.purlayListBesideDetail, true)
-                    .navigationSplitViewColumnWidth(min: 320, ideal: 380, max: 460)
-            } detail: {
-                NavigationStack {
-                    if let channelID = pagePaths[tab]?.last, let chat {
-                        chat.makeChannel(channelID)
-                    } else {
-                        ContentUnavailableView {
-                            Label {
-                                Text(Words.noMessageOpen)
-                            } icon: {
-                                Image(systemName: "text.bubble")
-                            }
-                        } description: {
-                            Text(Words.noMessageOpenDetail)
-                        }
-                        .purlayCanvas()
-                    }
+        NavigationStack(path: pagePath(tab)) {
+            root()
+                .toolbar {
+                    if sizeClass != .regular { rootToolbar }
                 }
-            }
-            .navigationSplitViewStyle(.balanced)
-            .background(Brand.surface100.ignoresSafeArea())
+                .navigationDestination(for: Uuid.self) { channelID in
+                    chat?.makeChannel(channelID)
+                }
         }
         .id(ObjectIdentifier(model))
     }
@@ -237,25 +231,24 @@ struct WorkspaceShell: View {
     /// Whether a sign-out must first say that unsent messages will be deleted.
     nonisolated static func asksBeforeSigningOut(unsent: Int) -> Bool { unsent > 0 }
 
+    @ViewBuilder
     private func adaptiveShell(_ features: [any FeatureModule], model: AppModel) -> some View {
+        if sizeClass == .regular, let chat = features.lazy.compactMap({ $0 as? ChatFeature }).first {
+            sidebarShell(chat, model: model)
+        } else {
+            phoneShell(features, model: model)
+        }
+    }
+
+    /// A phone, or an iPad window as narrow as one: the tab bar, with Chat's channel list as its first tab.
+    private func phoneShell(_ features: [any FeatureModule], model: AppModel) -> some View {
         let chat = features.lazy.compactMap { $0 as? ChatFeature }.first
         return TabView(selection: $selectedTab) {
             ForEach(features, id: \.id) { feature in
                 Tab(value: Optional(ShellTab.feature(feature.id))) {
-                    WidthAdaptive {
-                        NavigationStack(path: $chatPath) {
-                            feature.makeRoot()
-                                .toolbar { rootToolbar }
-                        }
-                    } regular: {
-                        if let chat = feature as? ChatFeature {
-                            chatColumns(chat)
-                        } else {
-                            NavigationStack {
-                                feature.makeRoot()
-                                    .toolbar { rootToolbar }
-                            }
-                        }
+                    NavigationStack(path: $chatPath) {
+                        feature.makeRoot()
+                            .toolbar { rootToolbar }
                     }
                     .id(ObjectIdentifier(model))
                 } label: {
@@ -264,103 +257,191 @@ struct WorkspaceShell: View {
                 }
             }
 
-            if features.contains(where: { $0.id == .chat }) {
-                Tab(value: Optional(ShellTab.inbox)) {
-                    page(.inbox, chat: chat, model: model) {
-                        InboxView(model: model) { channelID in
-                            pagePaths[.inbox] = [channelID]
-                        }
-                    }
-                } label: {
-                    Label {
-                        Text(SharedWords.inbox)
-                    } icon: {
-                        Image(systemName: "tray")
-                            .environment(\.symbolVariants, .none)
-                    }
-                }
-                .badge(model.attentionCount)
-
-                Tab(value: Optional(ShellTab.topics)) {
-                    page(.topics, chat: chat, model: model) {
-                        OpenTopicsView(model: model) { channelID in
-                            pagePaths[.topics] = [channelID]
-                        }
-                    }
-                } label: {
-                    Label {
-                        Text(Words.topics)
-                    } icon: {
-                        Image(systemName: "text.bubble")
-                            .environment(\.symbolVariants, .none)
-                    }
-                }
-
-                Tab(value: Optional(ShellTab.saved)) {
-                    page(.saved, chat: chat, model: model) {
-                        SavedView(model: model) { channelID in
-                            pagePaths[.saved] = [channelID]
-                        }
-                    }
-                } label: {
-                    Label {
-                        Text(SharedWords.saved)
-                    } icon: {
-                        Image(systemName: "bookmark")
-                            .environment(\.symbolVariants, .none)
-                    }
-                }
-
-                Tab(value: Optional(ShellTab.search), role: .search) {
-                    page(.search, chat: chat, model: model) {
-                        SearchView(model: model) { channelID in
-                            pagePaths[.search] = [channelID]
-                        }
-                    }
-                } label: {
-                    Label {
-                        Text(SharedWords.search)
-                    } icon: {
-                        Image(systemName: "magnifyingglass")
-                            .environment(\.symbolVariants, .none)
-                    }
-                }
+            if chat != nil {
+                pageTabs(chat: chat, model: model)
             }
         }
         .purlayAdaptiveTabShell()
     }
 
-    /// Chat at a regular width: the list and, beside it, the channel chosen in it, as Mail and Messages are on iPad.
-    private func chatColumns(_ chat: ChatFeature) -> some View {
-        let selection = Binding<Uuid?>(
-            get: { chatPath.last },
-            set: { chatPath = $0.map { [$0] } ?? [] })
-        return NavigationSplitView(columnVisibility: $columns) {
-            chat.makeRoot(selection: selection)
-                .toolbar { rootToolbar }
-                .navigationSplitViewColumnWidth(min: 300, ideal: 340, max: 420)
-        } detail: {
-            NavigationStack {
-                if let channelID = chatPath.last {
-                    chat.makeChannel(channelID, opensAtFound: false)
-                } else {
-                    ContentUnavailableView {
-                        Label {
-                            Text(SharedWords.noChannelOpen)
-                        } icon: {
-                            Image(systemName: "bubble.left.and.bubble.right")
+    /// iPad: the system's sidebar, with the pages on top and the channels under them in the sidebar's own sections, and the
+    /// chosen one beside it at full width. Collapsed to the bar on top, the bar keeps the pages; the channels stay in the
+    /// sidebar, and the person can arrange both.
+    private func sidebarShell(_ chat: ChatFeature, model: AppModel) -> some View {
+        TabView(selection: $selectedTab) {
+            pageTabs(chat: chat, model: model)
+
+            ForEach(chat.channelSections) { section in
+                TabSection {
+                    ForEach(section.channels, id: \.id) { channel in
+                        Tab(value: Optional(ShellTab.channel(channel.id))) {
+                            NavigationStack {
+                                chat.makeChannel(channel.id, opensAtFound: false)
+                            }
+                            .id(ObjectIdentifier(model))
+                        } label: {
+                            Label {
+                                Text(verbatim: channel.title)
+                            } icon: {
+                                Image(systemName: Self.symbol(of: channel))
+                            }
+                            .accessibilityIdentifier("chat.channel.\(channel.id.value)")
                         }
-                    } description: {
-                        Text(SharedWords.noChannelOpenDetail)
+                        .badge(chat.badge(for: channel))
+                        .customizationID("channel.\(channel.id.value)")
+                        .defaultVisibility(.hidden, for: .tabBar)
                     }
-                    .purlayCanvas()
+                } header: {
+                    Text(verbatim: section.title)
                 }
+                .customizationID("section.\(section.id)")
+                .defaultVisibility(.hidden, for: .tabBar)
             }
         }
-        .navigationSplitViewStyle(.balanced)
-        // Under the tabs on iPad, where the columns start below the bar: the app's own ground, not the system's black
-        // (or white) strip.
-        .background(Brand.surface100.ignoresSafeArea())
+        .purlaySidebarTabShell()
+        .tabViewCustomization($sidebarCustomization)
+        .tabViewSidebarHeader { sidebarHeader(chat) }
+        .tabViewSidebarBottomBar { sidebarAccount }
+    }
+
+    /// Inbox, Topics, Saved and Search: a phone's tabs after Chat, an iPad sidebar's first rows.
+    @TabContentBuilder<ShellTab?>
+    private func pageTabs(chat: ChatFeature?, model: AppModel) -> some TabContent<ShellTab?> {
+        Tab(value: Optional(ShellTab.inbox)) {
+            page(.inbox, chat: chat, model: model) {
+                InboxView(model: model) { channelID in
+                    pagePaths[.inbox] = [channelID]
+                }
+            }
+        } label: {
+            Label {
+                Text(SharedWords.inbox)
+            } icon: {
+                Image(systemName: "tray")
+                    .environment(\.symbolVariants, .none)
+            }
+        }
+        .badge(model.attentionCount)
+        .customizationID("page.inbox")
+
+        Tab(value: Optional(ShellTab.topics)) {
+            page(.topics, chat: chat, model: model) {
+                OpenTopicsView(model: model) { channelID in
+                    pagePaths[.topics] = [channelID]
+                }
+            }
+        } label: {
+            Label {
+                Text(Words.topics)
+            } icon: {
+                Image(systemName: "text.bubble")
+                    .environment(\.symbolVariants, .none)
+            }
+        }
+        .customizationID("page.topics")
+
+        Tab(value: Optional(ShellTab.saved)) {
+            page(.saved, chat: chat, model: model) {
+                SavedView(model: model) { channelID in
+                    pagePaths[.saved] = [channelID]
+                }
+            }
+        } label: {
+            Label {
+                Text(SharedWords.saved)
+            } icon: {
+                Image(systemName: "bookmark")
+                    .environment(\.symbolVariants, .none)
+            }
+        }
+        .customizationID("page.saved")
+
+        Tab(value: Optional(ShellTab.search), role: .search) {
+            page(.search, chat: chat, model: model) {
+                SearchView(model: model) { channelID in
+                    pagePaths[.search] = [channelID]
+                }
+            }
+        } label: {
+            Label {
+                Text(SharedWords.search)
+            } icon: {
+                Image(systemName: "magnifyingglass")
+                    .environment(\.symbolVariants, .none)
+            }
+        }
+        .customizationID("page.search")
+    }
+
+    /// The sidebar's head: the workspace, which opens the workspaces, and what can be started in it.
+    private func sidebarHeader(_ chat: ChatFeature) -> some View {
+        HStack(spacing: Spacing.space2) {
+            if let workspace = sessions.active.workspace {
+                Button {
+                    showingDrawer = true
+                } label: {
+                    HStack(spacing: Spacing.space1) {
+                        Text(verbatim: workspace.name)
+                            .font(.title3.weight(.bold))
+                            .foregroundStyle(Brand.ink)
+                            .lineLimit(1)
+                        Image(systemName: "chevron.down")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Brand.quietInk(contrast))
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(Words.switchWorkspace(workspace.name)))
+                .accessibilityIdentifier("workspace.switcher")
+                .disabled(sessions.isChangingSession)
+            }
+            Spacer(minLength: 0)
+            chat.makeComposeMenu()
+                .labelStyle(.iconOnly)
+                .font(.title3)
+                .frame(minWidth: Size.sizeTouch, minHeight: Size.sizeTouch)
+        }
+        .padding(.horizontal, Spacing.space2)
+    }
+
+    /// The person, at the sidebar's foot: their account, and whether Deep Work is on.
+    private var sidebarAccount: some View {
+        Button {
+            showingAccount = true
+        } label: {
+            HStack(spacing: Spacing.space3) {
+                accountAvatarLabel
+                    .frame(width: 32, height: 32)
+                    .background(Brand.surface200, in: Circle())
+                Text(verbatim: sessions.active.me?.user.displayName ?? "")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Brand.ink)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, Spacing.space4)
+            .padding(.vertical, Spacing.space3)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        // The sidebar's own ground under it, so the channels scrolling by do not show through the person's name.
+        .background(Brand.navSurface.ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) {
+            Divider().overlay(Brand.hairline(contrast))
+        }
+        .accessibilityLabel(Text(Words.account))
+        .accessibilityIdentifier("account.menu")
+        .disabled(sessions.isChangingSession)
+    }
+
+    /// A channel's symbol in the sidebar: a lock for a private one, a person for a direct message, a number sign otherwise.
+    private static func symbol(of channel: Channel) -> String {
+        switch channel.type {
+        case .private: "lock"
+        case .directMessage: "person"
+        default: "number"
+        }
     }
 
     /// With no destination to show, what stands in its place is the screen `RootScreen` decides for the account: two-step
@@ -521,22 +602,6 @@ struct WorkspaceShell: View {
         } else {
             Image(systemName: "person.crop.circle")
                 .foregroundStyle(Brand.quietInk(contrast))
-        }
-    }
-}
-
-/// One layout where the width is compact and another where it is regular, read where the content is drawn: a split view on
-/// iPad, which narrows to the compact one in Slide Over or a narrow Split View.
-private struct WidthAdaptive<Compact: View, Regular: View>: View {
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    @ViewBuilder let compact: () -> Compact
-    @ViewBuilder let regular: () -> Regular
-
-    var body: some View {
-        if sizeClass == .regular {
-            regular()
-        } else {
-            compact()
         }
     }
 }

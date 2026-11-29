@@ -245,16 +245,6 @@
         }
       }
     },
-    "Choose a Message": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bir Mesaj Seçin"
-          }
-        }
-      }
-    },
     "Clear Recent Queries": {
       "localizations": {
         "tr": {
@@ -1495,16 +1485,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu kanal adı zaten kullanılıyor."
-          }
-        }
-      }
-    },
-    "The message you choose opens here, in its channel.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seçtiğiniz mesaj burada, kendi kanalında açılır."
           }
         }
       }

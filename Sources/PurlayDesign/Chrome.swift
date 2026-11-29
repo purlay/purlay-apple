@@ -42,22 +42,3 @@ private struct PurlayCanvasModifier: ViewModifier {
             }
     }
 }
-
-extension View {
-    /// A list row that opens something beside its list (an iPad's detail column): the one open now wears a soft accent, as a
-    /// sidebar's chosen row does, and VoiceOver says it is selected. Unselected, the row has no ground of its own.
-    public func purlaySelectableRow(_ isSelected: Bool) -> some View {
-        listRowBackground(
-            RoundedRectangle(cornerRadius: Radius.radiusLg, style: .continuous)
-                .fill(isSelected ? Brand.accentSubtle : Color.clear)
-                .padding(.horizontal, Spacing.space2)
-        )
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-}
-
-extension EnvironmentValues {
-    /// Whether a list stands beside a detail column that shows what it opens (an iPad's split view). A column of a split view
-    /// is compact even on iPad, so the size class cannot tell.
-    @Entry public var purlayListBesideDetail = false
-}

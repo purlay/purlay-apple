@@ -39,16 +39,15 @@ land, headed "Unreleased" until it ships (`scripts/ci/changelog-versions` requir
 - Previews in Inbox, Topics and Saved read as plain words, without a list's dashes and boxes.
 - New Channel, New Message and New Workspace are read against their own ground, not through to the list under them.
 - A new workspace's address keeps Turkish letters ("Çağ Üretim" gives "cag-uretim").
-- On iPad, Chat shows the channel list and the open channel side by side, and Inbox, Topics, Saved and Search open the
-  message you choose beside their list; the tabs sit in the bar on top and stay there while a channel is open. In a narrow
-  window it is the iPhone's layout.
+- On iPad the app uses the system's sidebar: Inbox, Topics, Saved and Search on top, the channels under them in their
+  sections with their counts, the workspace and New Message at its head and your account at its foot, and the chosen
+  channel or page beside it at full width. Collapsed, the sidebar becomes the bar on top; you can arrange it, and a
+  narrow window is the iPhone's layout.
 - Turkish names a thread "Konu" and Deep Work "Odak Modu", on iPhone, iPad and the Mac; a channel's topic is its
   "Açıklama".
 - A reply sent in a thread shows as sent while the thread is open, and its count in the channel goes up at once; it used to
   stay "Sending…" until the thread was opened again.
 - A thread's title says "Thread" over its channel and the day it was started.
-- On iPad, the row whose message is open beside Inbox, Topics, Saved or Search is marked, as the open channel is in Chat;
-  the strip behind the tabs is the app's own ground in light and dark.
 - New Channel says at once when a name is taken, and points out a channel whose name differs only by Turkish letters
   ("urun-gelistirme" next to "ürün-geliştirme").
 - Inbox keeps Unread Only and Mark All as Read on one line, so the first message sits higher.

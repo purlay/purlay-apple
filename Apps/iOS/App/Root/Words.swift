@@ -134,9 +134,6 @@ enum Words {
 
     // Shell tabs & screens
     static let topics = LocalizedStringResource("Topics")
-    /// Beside the inbox, the topics, what is saved or a search on iPad, before a message is chosen.
-    static let noMessageOpen = LocalizedStringResource("Choose a Message")
-    static let noMessageOpenDetail = LocalizedStringResource("The message you choose opens here, in its channel.")
     static let jumpToPlaceholder = LocalizedStringResource("Jump to channel or person…")
     static let noMatchingChannels = LocalizedStringResource("No Matching Channels")
     /// What VoiceOver says of a section of the channel list, after its name.
