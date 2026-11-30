@@ -129,7 +129,7 @@ struct ThreadPanel: View {
             .background(NativePalette.canvas.style)
             .onExitCommand { model.closeThread() }
             .accessibilityElement(children: .contain)
-            .accessibilityLabel("Thread")
+            .accessibilityLabel(Text(SharedWords.thread))
         }
     }
 }
@@ -141,7 +141,7 @@ private struct Header: View {
     var body: some View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Thread").typeStyle(Typography.heading).foregroundStyle(NativePalette.ink.style)
+                Text(SharedWords.thread).typeStyle(Typography.heading).foregroundStyle(NativePalette.ink.style)
                 Text(channelName).typeStyle(Typography.caption).foregroundStyle(NativePalette.secondary.style)
                     .lineLimit(1)
             }
@@ -235,7 +235,7 @@ private struct Status: View {
             .font(.callout)
             HStack {
                 VStack { Divider() }
-                Text("\(replies) replies")
+                Text(SharedWords.replies(replies))
                     .font(.caption).foregroundStyle(NativePalette.secondary.style).fixedSize()
                 VStack { Divider() }
             }

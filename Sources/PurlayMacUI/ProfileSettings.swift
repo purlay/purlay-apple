@@ -108,7 +108,7 @@ struct ProfileForm: View {
                     HStack {
                         if saving { ProgressView().controlSize(.small) }
                         if saved && !changed {
-                            Label("Saved", systemImage: "checkmark").foregroundStyle(.secondary)
+                            Label("Changes Saved", systemImage: "checkmark").foregroundStyle(.secondary)
                         }
                         Spacer()
                         Button("Revert") {

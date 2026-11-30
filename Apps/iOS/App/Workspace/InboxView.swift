@@ -1,0 +1,244 @@
+import PurlayContract
+import PurlayDesign
+import PurlayKit
+import PurlayTokens
+import PurlayWords
+import SwiftUI
+
+struct InboxView: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+    let model: AppModel
+    let onOpenMessage: (Uuid) -> Void
+
+    private var isUnreadOnly: Bool { model.inboxFilter == .unread }
+
+    private var category: Binding<Inbox.Category> {
+        Binding(
+            get: { model.inboxCategory },
+            set: { next in
+                Task { await model.setInboxCategory(next) }
+            })
+    }
+
+    var body: some View {
+        Group {
+            switch model.inboxStatus {
+            case .idle, .loading:
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .failed:
+                ContentUnavailableView {
+                    Label {
+                        Text(Words.inboxLoadFailed)
+                    } icon: {
+                        Image(systemName: "tray")
+                    }
+                } actions: {
+                    Button {
+                        Task { await model.openInbox() }
+                    } label: {
+                        Text(EngineWords.tryAgain)
+                    }
+                    .purlayButton(.primary)
+                }
+            case .loaded:
+                if model.inboxRows.isEmpty {
+                    ContentUnavailableView {
+                        Label {
+                            Text(Words.allCaughtUp)
+                        } icon: {
+                            Image(systemName: "checkmark.circle")
+                        }
+                    }
+                } else {
+                    let groups = Inbox.sections(model.inboxRows, calendar: .current, now: Date())
+                    List {
+                        ForEach(groups, id: \.section) { group in
+                            Section {
+                                ForEach(group.rows) { row in
+                                    Button {
+                                        Task {
+                                            await model.openInboxRow(row)
+                                            onOpenMessage(row.channel)
+                                        }
+                                    } label: {
+                                        inboxRowView(row)
+                                    }
+                                    .buttonStyle(.plain)
+                                    // The dot says it to the eye; this says it to VoiceOver.
+                                    .accessibilityValue(
+                                        row.isUnread ? Text(SharedWords.unreadLabel) : Text(verbatim: "")
+                                    )
+                                    .listRowBackground(Color.clear)
+                                    .swipeActions(edge: .trailing) {
+                                        if row.isUnread {
+                                            Button {
+                                                Task { await model.markInboxRead(row) }
+                                            } label: {
+                                                Label {
+                                                    Text(Words.markAsRead)
+                                                } icon: {
+                                                    Image(systemName: "envelope.open")
+                                                }
+                                            }
+                                            .tint(Brand.accent)
+                                        }
+                                    }
+                                }
+                            } header: {
+                                Text(group.section == .today ? Words.todayMessages : Words.earlierMessages)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(Brand.quietInk(contrast))
+                                    .textCase(nil)
+                            }
+                        }
+                        if model.inboxHasMore {
+                            Button {
+                                Task { await model.loadMoreInbox() }
+                            } label: {
+                                Text(SharedWords.loadEarlier)
+                                    .frame(maxWidth: .infinity, minHeight: Size.sizeTouch)
+                            }
+                            .listRowBackground(Color.clear)
+                        }
+                    }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                    .refreshable { await model.openInbox() }
+                }
+            }
+        }
+        .purlayTopFilterBar { filterHeader }
+        .purlayCanvas()
+        .navigationTitle(Text(SharedWords.inbox))
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.large)
+        #endif
+        .task { await model.openInbox() }
+    }
+
+    private var filterHeader: some View {
+        VStack(alignment: .leading, spacing: Spacing.space2) {
+            Picker(selection: category) {
+                Text(SharedWords.all).tag(Inbox.Category.all)
+                Text(SharedWords.mentions).tag(Inbox.Category.mentions)
+                Text(SharedWords.dms).tag(Inbox.Category.directMessages)
+                Text(SharedWords.threads).tag(Inbox.Category.threads)
+            } label: {
+                Text(SharedWords.inbox)
+            }
+            .pickerStyle(.segmented)
+
+            // One row under the categories: the action in words where they fit, else as its symbol (still named for
+            // VoiceOver), and the two stacked only when even that does not fit, at the accessibility sizes.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.space3) {
+                    unreadOnlyToggle
+                    Spacer(minLength: 0)
+                    markAllRead
+                }
+                HStack(spacing: Spacing.space3) {
+                    unreadOnlyToggle
+                    Spacer(minLength: 0)
+                    markAllRead(compact: true)
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    unreadOnlyToggle
+                    markAllRead
+                }
+            }
+        }
+        .padding(.horizontal, Spacing.space4)
+        .padding(.top, Spacing.space2)
+    }
+
+    private var unreadOnlyToggle: some View {
+        Button {
+            Task { await model.setInboxFilter(isUnreadOnly ? .all : .unread) }
+        } label: {
+            HStack(spacing: 6) {
+                Image(
+                    systemName: isUnreadOnly
+                        ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease"
+                )
+                .font(.caption.weight(.semibold))
+                .accessibilityHidden(true)
+                Text(Words.unreadOnly)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(isUnreadOnly ? Brand.onAccent : Brand.ink)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 36)
+            .background(isUnreadOnly ? Brand.accent : Brand.surface000, in: Capsule())
+            .overlay {
+                Capsule()
+                    .strokeBorder(
+                        isUnreadOnly ? Color.clear : Brand.hairline(contrast), lineWidth: Stroke.strokeHairline)
+            }
+            .frame(minHeight: Size.sizeTouch)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isUnreadOnly ? .isSelected : [])
+        .accessibilityIdentifier("inbox.filterMenu")
+    }
+
+    private var markAllRead: some View { markAllRead(compact: false) }
+
+    @ViewBuilder
+    private func markAllRead(compact: Bool) -> some View {
+        if model.inboxRows.contains(where: \.isUnread) {
+            Button {
+                Task { await model.markAllInboxRead() }
+            } label: {
+                Group {
+                    if compact {
+                        // The symbol a row's own swipe uses to mark it read.
+                        Image(systemName: "envelope.open")
+                            .font(.title3)
+                            .frame(minWidth: Size.sizeTouch)
+                    } else {
+                        Text(SharedWords.markAllRead)
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                    }
+                }
+                .foregroundStyle(Brand.accentText)
+                .frame(minHeight: Size.sizeTouch)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(SharedWords.markAllRead))
+        }
+    }
+
+    private func inboxRowView(_ row: InboxRow) -> some View {
+        let sender = row.senders.first?.displayName ?? String(localized: Words.unknownSender)
+        let channel = model.chat.channels[row.channel]
+        return HStack(alignment: .top, spacing: Spacing.space3) {
+            Circle()
+                .fill(row.isUnread ? Brand.accent : Color.clear)
+                .frame(width: 8, height: 8)
+                .padding(.top, 6)
+
+            VStack(alignment: .leading, spacing: 4) {
+                MessageMetaLine(
+                    sender: sender, isQuiet: !row.isUnread, channel: channel, date: row.at.date)
+
+                MessagePreview.text(row.message.content)
+                    .font(.body)
+                    .foregroundStyle(row.isUnread ? Brand.ink : Brand.quietInk(contrast))
+                    .lineLimit(2)
+
+                if row.replyCount > 1 {
+                    Text(SharedWords.replies(row.replyCount))
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Brand.accentText)
+                }
+            }
+        }
+        .frame(minHeight: Size.sizeTouch, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+}

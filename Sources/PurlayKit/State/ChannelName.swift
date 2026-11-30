@@ -49,4 +49,22 @@ public enum ChannelName {
         while name.hasSuffix("-") { name.removeLast() }
         return isValid(name) ? name : nil
     }
+
+    /// How a name being typed stands against the workspace's channels, before anything is sent.
+    public enum Standing: Equatable, Sendable {
+        /// Nothing the person can see is called so.
+        case free
+        /// A channel already has exactly this name: the server would refuse it.
+        case taken
+        /// A channel's name folds to this one without being it, as an older "ürün-geliştirme" does to "urun-gelistirme": both
+        /// can exist, and the person is told before they make a near twin.
+        case lookalike(String)
+    }
+
+    public static func standing(_ text: String, among existing: [String]) -> Standing {
+        guard let name = finished(text) else { return .free }
+        if existing.contains(name) { return .taken }
+        if let twin = existing.first(where: { finished($0) == name }) { return .lookalike(twin) }
+        return .free
+    }
 }

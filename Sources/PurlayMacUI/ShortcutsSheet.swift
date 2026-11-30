@@ -1,5 +1,6 @@
 #if os(macOS)
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 
 /// The keys the app answers to, as they are now: only what works is listed, so the sheet is never ahead of the app.
@@ -8,7 +9,7 @@ struct ShortcutsSheet: View {
 
     private struct Row: Identifiable {
         let keys: String
-        let what: LocalizedStringKey
+        let what: LocalizedStringResource
         var id: String { keys }
     }
 
@@ -25,7 +26,7 @@ struct ShortcutsSheet: View {
                 Row(keys: "⌘K", what: "Jump to a channel, person or search"),
                 Row(keys: "⇧⌘F", what: "Search messages"),
                 Row(keys: "⌥⌘F", what: "Search in this channel"),
-                Row(keys: "⇧⌘I", what: "Inbox"),
+                Row(keys: "⇧⌘I", what: SharedWords.inbox),
                 Row(keys: "⌥⌘U", what: "Open Topics"),
                 Row(keys: "⌥⇧⌘D", what: "Drafts"),
                 Row(keys: "⌥↑  ⌥↓", what: "Previous or next channel"),
@@ -57,7 +58,7 @@ struct ShortcutsSheet: View {
             title: "Writing",
             rows: [
                 Row(keys: "⌘L", what: "Go to the message box"),
-                Row(keys: "↩  ⌘↩", what: "Send"),
+                Row(keys: "↩  ⌘↩", what: SharedWords.send),
                 Row(keys: "⇧↩", what: "New line, carrying a list on"),
                 Row(keys: "⌥↩", what: "New line"),
                 Row(keys: "↑", what: "Edit your last message, in an empty box"),

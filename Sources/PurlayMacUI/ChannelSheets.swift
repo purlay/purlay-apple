@@ -23,13 +23,19 @@ struct ChannelMenu: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Button(channel.starred ? "Unstar" : "Star", systemImage: channel.starred ? "star.slash" : "star") {
+        Button {
             Task { await model.setStarred(!channel.starred, channel) }
+        } label: {
+            Label {
+                channel.starred ? Text("Unstar") : Text(SharedWords.star)
+            } icon: {
+                Image(systemName: channel.starred ? "star.slash" : "star")
+            }
         }
         Picker(selection: notificationLevel) {
             Text("All Messages").tag(NotificationLevel.all)
             Text("Mentions and Replies").tag(NotificationLevel.mentions)
-            Text("Muted").tag(NotificationLevel.none)
+            Text(SharedWords.muted).tag(NotificationLevel.none)
         } label: {
             Label("Notifications", systemImage: channel.isMuted ? "bell.slash" : "bell")
         }
@@ -123,8 +129,10 @@ struct NewChannelSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SheetHeading(title: "New Channel", subtitle: "Give your next conversation a home.", image: "number")
-                .padding(Spacing.space5)
+            SheetHeading(
+                title: SharedWords.newChannel, subtitle: "Give your next conversation a home.", image: "number"
+            )
+            .padding(Spacing.space5)
             Divider()
             Form {
                 Section {
@@ -171,7 +179,11 @@ struct NewChannelSheet: View {
                     Button(action: create) {
                         HStack {
                             if busy { ProgressView().controlSize(.small) }
-                            Text(busy ? "Creating…" : "Create Channel")
+                            if busy {
+                                Text("Creating…")
+                            } else {
+                                Text(SharedWords.createChannel)
+                            }
                         }
                     }
                     .keyboardShortcut(.defaultAction).glassButton(prominent: true).disabled(made == nil || busy)
@@ -217,7 +229,7 @@ struct BrowseChannelsSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SheetHeader(
-                title: "Browse Channels", subtitle: "Find the conversations that matter to you.",
+                title: SharedWords.browseChannels, subtitle: "Find the conversations that matter to you.",
                 image: "rectangle.stack"
             ) {
                 dismiss()
@@ -244,8 +256,16 @@ struct BrowseChannelsSheet: View {
                                 Text("\(channel.memberCount) people").font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Button(joining == channel.id ? "Joining…" : "Join") { join(channel) }
-                                .glassButton().disabled(joining != nil)
+                            Button {
+                                join(channel)
+                            } label: {
+                                if joining == channel.id {
+                                    Text("Joining…")
+                                } else {
+                                    Text(SharedWords.join)
+                                }
+                            }
+                            .glassButton().disabled(joining != nil)
                         }
                         .padding(.vertical, Spacing.space2)
                     }

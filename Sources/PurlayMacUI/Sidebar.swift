@@ -46,7 +46,7 @@ struct SidebarView: View {
             Section {
                 VStack(spacing: 0) {
                     DestinationRow(
-                        title: "Inbox",
+                        title: SharedWords.inbox,
                         systemImage: model.attentionCount > 0 ? "tray.full.fill" : "tray",
                         nativeSelection: true,
                         selected: model.inboxOpen && !model.savedOpen && !model.draftsOpen,
@@ -98,7 +98,7 @@ struct SidebarView: View {
                             .symbolRenderingMode(.hierarchical)
                             .frame(width: Size.sizeIconLg, height: Size.sizeIconLg)
                             .foregroundStyle(NativePalette.secondary.style)
-                        Text("Browse Channels")
+                        Text(SharedWords.browseChannels)
                         Spacer(minLength: Spacing.space1)
                         Image(systemName: "chevron.right")
                             .font(.caption2.weight(.semibold)).foregroundStyle(.tertiary)
@@ -302,7 +302,7 @@ struct SidebarView: View {
 
 /// Clear, single-line destinations. The selected row uses white ink on the accent; inactive rows retain full reading contrast.
 private struct DestinationRow: View {
-    let title: LocalizedStringKey
+    let title: LocalizedStringResource
     let systemImage: String
     /// The List's selected row includes its own insets; the custom surface covers that same footprint.
     var nativeSelection = false
@@ -439,14 +439,14 @@ struct SidebarChannelRow: View {
                     Image(systemName: "bell.slash")
                         .imageScale(.small)
                         .foregroundStyle(.secondary)
-                        .accessibilityLabel("Muted")
+                        .accessibilityLabel(Text(SharedWords.muted))
                 }
             }
         } icon: {
             mark
         }
         .badge(channel.mentionBadge(deepWork: quiet) ?? 0)
-        .accessibilityValue(channel.isUnread ? Text("Unread") : Text(""))
+        .accessibilityValue(channel.isUnread ? Text(SharedWords.unreadLabel) : Text(""))
     }
 
     /// Words left half written here, unless this is the channel being written in, where the box already shows them.

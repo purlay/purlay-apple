@@ -2,6 +2,7 @@
 import AppKit
 import PurlayContract
 import PurlayKit
+import PurlayWords
 import SwiftUI
 
 /// What the window in front can be asked to do from the menu bar: the sheets and the inspector are the window's own state, so
@@ -108,7 +109,7 @@ public struct PurlayCommands: Commands {
             }
             CommandMenu("Message") { messageItems }
             CommandMenu("Channel") { channelItems }
-            CommandMenu("Deep Work") {
+            CommandMenu(SharedWords.deepWork) {
                 Button(model.deepWorkEnds == nil ? "Start Deep Work for an Hour" : "End Deep Work") {
                     Task { await model.toggleDeepWork() }
                 }
@@ -228,9 +229,13 @@ public struct PurlayCommands: Commands {
     }
 
     @ViewBuilder private var goItems: some View {
-        Button("Inbox") { Task { await model.openInbox() } }
-            .keyboardShortcut("i", modifiers: [.command, .shift])
-            .disabled(!chatReady)
+        Button {
+            Task { await model.openInbox() }
+        } label: {
+            Text(SharedWords.inbox)
+        }
+        .keyboardShortcut("i", modifiers: [.command, .shift])
+        .disabled(!chatReady)
         if model.supportsReminders { Button("Reminders") { model.remindersOpen = true }.disabled(!chatReady) }
         if model.supportsScheduling { Button("Scheduled Messages") { model.scheduledOpen = true }.disabled(!chatReady) }
         Button("Saved Messages") { model.savedOpen = true }.disabled(!chatReady)

@@ -191,7 +191,11 @@ struct ScheduledSheet: View {
                             Text(model.chat.channels[message.channelId].map(Words.channelLabel) ?? "Conversation").font(
                                 .headline)
                             if message.parentId != nil {
-                                Label("Reply", systemImage: "arrowshape.turn.up.left").font(.caption)
+                                Label {
+                                    Text(SharedWords.reply)
+                                } icon: {
+                                    Image(systemName: "arrowshape.turn.up.left")
+                                }.font(.caption)
                             }
                             Spacer()
                             Menu {

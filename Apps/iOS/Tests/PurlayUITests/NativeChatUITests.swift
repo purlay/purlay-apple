@@ -57,7 +57,8 @@ final class NativeChatUITests: XCTestCase {
             switcher.tap()
             app.buttons[original].firstMatch.tap()
         } else {
-            app.navigationBars.buttons["Chat"].firstMatch.tap()
+            // The Back button: named after the root's title, which is the workspace's name, so it is found by its place.
+            app.navigationBars.buttons.firstMatch.tap()
         }
         let quiet = app.descendants(matching: .any)["chat.channel.00000000-0000-4000-8000-000000000012"].firstMatch
         XCTAssertTrue(quiet.waitForExistence(timeout: 5))

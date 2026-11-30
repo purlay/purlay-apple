@@ -55,7 +55,7 @@ extension AppModel {
     }
 
     @discardableResult
-    func reloadChannels() async -> Bool {
+    public func reloadChannels() async -> Bool {
         guard let api, let engine, let workspace else { return true }
         let channels: ChannelList
         do {

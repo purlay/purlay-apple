@@ -166,4 +166,38 @@ struct OutsideRequestsTests {
         #expect(await desktop.reply("ok", to: Uuid(channel(1))!, sourceID: nil))
         #expect(sends(h.last).map { $0["channelId"] as? String } == [channel(1)])
     }
+
+    @Test("a reply typed into a push notice goes to the channel its path names, or to the thread, in that workspace")
+    func replyToPush() async throws {
+        let (h, desktop) = try await launched()
+        let slug = try #require(desktop.active.workspace?.slug)
+        #expect(await desktop.reply("on it", toPush: "/w/\(slug)/c/\(channel(1))"))
+        let root = channel(7)
+        #expect(await desktop.reply("in the thread", toPush: "/w/\(slug)/c/\(channel(1))?thread=\(root)"))
+        let sent = sends(h.last)
+        #expect(sent.map { $0["content"] as? String } == ["on it", "in the thread"])
+        #expect(sent.map { $0["channelId"] as? String } == [channel(1), channel(1)])
+        #expect(sent.map { $0["parentId"] as? String } == [nil, root])
+    }
+
+    @Test("a push reply for another workspace or a path that is not a conversation sends and keeps nothing")
+    func replyToPushRefused() async throws {
+        let (h, desktop) = try await launched()
+        let slug = try #require(desktop.active.workspace?.slug)
+        #expect(!(await desktop.reply("hello", toPush: "/w/somewhere-else/c/\(channel(1))")))
+        #expect(!(await desktop.reply("hello", toPush: "/w/\(slug)")))
+        #expect(desktop.active.draft(for: Uuid(channel(1))!).isEmpty)
+        #expect(sends(h.last).isEmpty)
+    }
+
+    @Test("a push reply that cannot be sent waits in the box of the channel or the thread it answered")
+    func replyToPushKeptAsDraft() async throws {
+        let (_, desktop) = try await launched()
+        let slug = try #require(desktop.active.workspace?.slug)
+        let tooLong = String(repeating: "a", count: ContractConstants.messageContentMax + 1)
+        let root = Uuid(channel(7))!
+        #expect(!(await desktop.reply(tooLong, toPush: "/w/\(slug)/c/\(channel(2))?thread=\(root.value)")))
+        #expect(desktop.active.draft(for: Uuid(channel(2))!, parent: root) == tooLong)
+        #expect(desktop.active.draft(for: Uuid(channel(2))!).isEmpty)
+    }
 }

@@ -1,20 +1,50 @@
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import SwiftUI
 
 struct ChannelFeedView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
     @State private var visible = false
     @State private var endVisible = false
     @State private var opening = false
     @State private var earlierFailed = false
     @State private var showOwnSend = false
-    @State private var position = ScrollPosition(idType: Uuid.self)
+    @State private var scrollRequest: ScrollRequest?
+    @State private var showingPins = false
+    @State private var showingDetails = false
+    @State private var newAfterAnchor: Uuid?
 
     let scope: ChatScope
     let channelID: Uuid
     let words: ChatStrings
+    /// Opened on a message gone to (a search result, a saved one): the messages around it are kept as they were read.
+    /// Opened from the channel list, a feed that stops short of the present is read again at its newest.
+    var opensAtFound = false
+
+    /// A place in the feed to show: a row's id, and where in the screen it should come to rest. Asking twice for the same
+    /// place is two requests.
+    private struct ScrollRequest: Equatable {
+        /// The row's identity in its `ForEach` (a message's id as text, a waiting one's too), which a lazy stack can find
+        /// before the row is on screen.
+        let id: String
+        let anchor: UnitPoint
+        let sequence: Int
+    }
+
+    private func scroll(to id: String, anchor: UnitPoint) {
+        scrollRequest = ScrollRequest(id: id, anchor: anchor, sequence: (scrollRequest?.sequence ?? 0) + 1)
+    }
+
+    /// How long the feed is given to lay its rows out before a found message is shown a second time: the first pass lands
+    /// by the rows' estimated heights, the second by their real ones.
+    private static let settlePause = Duration.milliseconds(120)
 
     private var model: AppModel { scope.model }
     private var channel: Channel? { scope.channel(channelID) }
@@ -26,7 +56,6 @@ struct ChannelFeedView: View {
     }
 
     var body: some View {
-        // Loading and error transitions must not restart the channel screen's visibility task.
         ZStack {
             if channel == nil {
                 ContentUnavailableView {
@@ -56,7 +85,7 @@ struct ChannelFeedView: View {
                                 .frame(minWidth: Size.sizeTouch, minHeight: Size.sizeTouch)
                                 .contentShape(Rectangle())
                         }
-                        .buttonStyle(.borderedProminent)
+                        .purlayButton(.primary)
                         .accessibilityIdentifier("chat.retry")
                         pendingRows(pending)
                     }
@@ -70,28 +99,129 @@ struct ChannelFeedView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .background(Brand.surface100)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let incident = channel?.incident {
+                incidentBanner(incident)
+                    .padding(.horizontal, Spacing.space4)
+                    .padding(.vertical, Spacing.space2)
+                    .background(Brand.surface100)
+            }
+        }
+        .purlayBottomBar {
             if channel != nil, window != nil, model.selectedChannel == channelID {
-                ChannelComposer(scope: scope, channelID: channelID, words: words) {
-                    showOwnSend = true
+                VStack(spacing: Spacing.space1) {
+                    let typists = model.typingNames(in: channelID)
+                    if !typists.isEmpty {
+                        Text(typists.count == 1 ? words.typingSingle(typists[0]) : words.typingMultiple)
+                            .font(.caption)
+                            .foregroundStyle(Brand.subtleInk(contrast))
+                            .frame(maxWidth: ChatLayout.readableWidth, alignment: .leading)
+                            .padding(.horizontal, Spacing.space4)
+                    }
+                    ChannelComposer(scope: scope, channelID: channelID, words: words) {
+                        showOwnSend = true
+                        // Sent while reading older messages around a found one: the feed comes back to the present.
+                        if window?.reachesNewest == false {
+                            Task { await model.showChannel(channelID) }
+                        }
+                    }
                 }
             }
         }
         .onChange(of: pending.last?.id) { _, id in
             if showOwnSend, let id {
                 showOwnSend = false
-                position.scrollTo(id: id, anchor: .bottom)
+                scroll(to: PendingHistoryRow.rowID(id), anchor: .bottom)
             }
         }
-        .navigationTitle(Text(verbatim: channel?.title ?? ""))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
+        // The bar at the bottom of a phone gives its room to the message box; on iPad the tabs sit on top, out of its way.
+        .toolbar(sizeClass == .regular ? .automatic : .hidden, for: .tabBar)
         #endif
+        .toolbar {
+            if let channel {
+                ToolbarItem(placement: .principal) {
+                    Button {
+                        showingDetails = true
+                    } label: {
+                        VStack(spacing: 1) {
+                            HStack(spacing: 4) {
+                                Image(
+                                    systemName: channel.type == .private
+                                        ? "lock.fill" : (channel.type == .directMessage ? "person.fill" : "number")
+                                )
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(Brand.quietInk(contrast))
+                                Text(verbatim: channel.title)
+                                    .font(.headline)
+                                    .foregroundStyle(Brand.ink)
+                                    .lineLimit(1)
+                            }
+                            if let topic = channel.topic, !topic.isEmpty, !dynamicTypeSize.isAccessibilitySize {
+                                Text(verbatim: topic)
+                                    .font(.caption2)
+                                    .foregroundStyle(Brand.quietInk(contrast))
+                                    .lineLimit(1)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            ToolbarItemGroup(placement: toolbarPlacement) {
+                Button {
+                    showingPins = true
+                    Task { _ = await model.refreshPins() }
+                } label: {
+                    Label {
+                        Text(words.pinsTitle)
+                    } icon: {
+                        Image(systemName: "pin")
+                    }
+                }
+                .disabled(channel == nil)
+
+                Button {
+                    showingDetails = true
+                } label: {
+                    Label {
+                        Text(words.channelDetails)
+                    } icon: {
+                        Image(systemName: "info.circle")
+                    }
+                }
+                .disabled(channel == nil)
+            }
+        }
+        .sheet(isPresented: $showingPins) {
+            PinnedMessagesSheet(model: model, words: words) { message in
+                showingPins = false
+                Task { await model.openMessage(message) }
+            }
+        }
+        .sheet(isPresented: $showingDetails) {
+            ChannelDetailsSheet(scope: scope, channelID: channelID, words: words)
+        }
+        .sheet(
+            isPresented: Binding(
+                get: { model.thread?.channel == channelID },
+                set: { if !$0 { model.closeThread() } }
+            )
+        ) {
+            ThreadSheetView(scope: scope, channelID: channelID, words: words)
+        }
         .task { await open() }
         .onChange(of: scenePhase) { _, _ in updateReadVisibility() }
         .onChange(of: channel != nil) { _, _ in updateReadVisibility() }
         .onAppear {
             visible = true
+            // Come back to from another tab's channel: the model shows one channel at a time, so this one is opened again.
+            if model.selectedChannel != channelID {
+                Task { await open() }
+            }
             updateReadVisibility()
         }
         .onDisappear {
@@ -100,8 +230,17 @@ struct ChannelFeedView: View {
         }
     }
 
+    private var toolbarPlacement: ToolbarItemPlacement {
+        #if os(iOS)
+        .topBarTrailing
+        #else
+        .automatic
+        #endif
+    }
+
     @ViewBuilder
     private func history(_ window: ChannelWindow, pending: [PendingMessage]) -> some View {
+        let items = FeedLayout.items(window.messages, newAfter: newAfterAnchor, me: model.me?.user.id)
         if window.isEmpty && window.reachesOldest && pending.isEmpty {
             ContentUnavailableView {
                 Label {
@@ -112,88 +251,201 @@ struct ChannelFeedView: View {
             }
             .onAppear { updateEndVisibility(true) }
         } else {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    if !window.reachesOldest {
-                        earlierControl
-                    }
-                    ForEach(window.messages.map(HistoryItem.delivered) + pending.map(HistoryItem.pending)) { item in
-                        historyRow(item)
-                            .id(item.id)
-                    }
-                    if model.channelLoadFailed.contains(channelID), !opening {
-                        newerFailedControl
-                    }
-                }
-                .scrollTargetLayout()
-                .padding(.horizontal)
-                .padding(.vertical, Spacing.space3)
-                .frame(maxWidth: ChatLayout.readableWidth)
-                .frame(maxWidth: .infinity)
-            }
-            .defaultScrollAnchor(.bottom, for: .initialOffset)
-            .defaultScrollAnchor(.top, for: .alignment)
-            .scrollPosition($position)
-            .onScrollGeometryChange(for: Bool.self) { geometry in
-                geometry.visibleRect.maxY >= geometry.contentSize.height - 2
-            } action: { _, atEnd in
-                updateEndVisibility(atEnd)
-            }
-            .onChange(of: window.messages.last?.id) { _, id in
-                if endVisible, let tail = pending.last?.id ?? id {
-                    position.scrollTo(id: tail, anchor: .bottom)
-                }
-            }
-            .toolbar {
-                if !endVisible {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button {
-                            if window.reachesNewest {
-                                position.scrollTo(edge: .bottom)
-                            } else {
-                                Task {
-                                    await open(force: true)
-                                    position.scrollTo(edge: .bottom)
-                                }
-                            }
-                        } label: {
-                            Label {
-                                Text(words.jumpToLatest)
-                            } icon: {
-                                Image(systemName: "arrow.down")
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        if !window.reachesOldest {
+                            earlierControl
+                        } else if let channel {
+                            channelIntroHeader(channel)
+                        }
+                        ForEach(items) { item in
+                            switch item {
+                            case .day(let date):
+                                dayDivider(date)
+                            case .new:
+                                newDivider
+                            case .message(let message, let continuation):
+                                MessageHistoryRow(
+                                    message: message,
+                                    model: model,
+                                    words: words,
+                                    continuation: continuation,
+                                    onOpenThread: { root in
+                                        Task { await model.openThread(root) }
+                                    }
+                                )
                             }
                         }
+                        pendingRows(pending)
+                        if model.channelLoadFailed.contains(channelID) {
+                            newerFailedControl
+                        }
+                        Color.clear
+                            .frame(height: 1)
+                            .id("feed-end")
+                            .onAppear { updateEndVisibility(true) }
+                            .onDisappear { updateEndVisibility(false) }
                     }
+                    .padding(.horizontal, Spacing.space4)
+                    .padding(.vertical, Spacing.space2)
+                    .frame(maxWidth: ChatLayout.readableWidth)
+                    .frame(maxWidth: .infinity)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .defaultScrollAnchor(.top, for: .alignment)
+                .defaultScrollAnchor(.bottom, for: .initialOffset)
+                .defaultScrollAnchor(.bottom, for: .sizeChanges)
+                .overlay(alignment: .bottom) {
+                    // Over the messages and clear of the composer's bar, where it does not make the bar taller.
+                    if model.selectedChannel == channelID, !endVisible || !window.reachesNewest, !window.isEmpty {
+                        jumpToLatestButton(window)
+                            .padding(.bottom, Spacing.space3)
+                    }
+                }
+                .onChange(of: scrollRequest) { _, request in
+                    if let request { proxy.scrollTo(request.id, anchor: request.anchor) }
+                }
+                // A message gone to (a search result, a saved one, a pin): shown once the feed is on screen, and again once its
+                // rows have their sizes.
+                .task(id: model.focus) {
+                    guard let focus = model.focus, window.message(focus.message) != nil else { return }
+                    let row = focus.message.value
+                    proxy.scrollTo(row, anchor: .center)
+                    try? await Task.sleep(for: Self.settlePause)
+                    guard !Task.isCancelled else { return }
+                    proxy.scrollTo(row, anchor: .center)
                 }
             }
         }
     }
 
-    private enum HistoryItem: Identifiable {
-        case delivered(Message)
-        case pending(PendingMessage)
+    private func channelIntroHeader(_ channel: Channel) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.space2) {
+            HStack(spacing: Spacing.space2) {
+                Image(
+                    systemName: channel.type == .private
+                        ? "lock.fill" : (channel.type == .directMessage ? "person.fill" : "number")
+                )
+                .font(.title3.weight(.bold))
+                .foregroundStyle(channel.incident != nil ? Brand.dangerText : Brand.accentText)
+                .frame(width: 36, height: 36)
+                .background(
+                    channel.incident != nil ? Brand.dangerSubtle : Brand.accentSubtle,
+                    in: RoundedRectangle(cornerRadius: Radius.radiusLg))
 
-        var id: Uuid {
-            switch self {
-            case .delivered(let message): message.id
-            case .pending(let message): message.id
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: channel.title)
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(Brand.ink)
+                    if let repo = channel.codeRepository {
+                        Text(verbatim: repo)
+                            .font(.caption.monospaced())
+                            .foregroundStyle(Brand.subtleInk(contrast))
+                    }
+                }
+            }
+
+            if let topic = channel.topic, !topic.isEmpty {
+                Text(verbatim: topic)
+                    .font(.subheadline)
+                    .foregroundStyle(Brand.quietInk(contrast))
             }
         }
+        .padding(Spacing.space3)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Brand.surface050, in: RoundedRectangle(cornerRadius: Radius.radiusXl))
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.radiusXl)
+                .strokeBorder(Brand.hairline(contrast), lineWidth: Stroke.strokeHairline)
+        }
+        .padding(.top, Spacing.space2)
+        .padding(.bottom, Spacing.space3)
     }
 
-    @ViewBuilder
-    private func historyRow(_ item: HistoryItem) -> some View {
-        switch item {
-        case .delivered(let message):
-            MessageHistoryRow(message: message, words: words)
-        case .pending(let message):
-            PendingHistoryRow(message: message, words: words, retry: canPost ? { retry(message.id) } : nil)
+    /// "SEV2 · İnceleniyor": the severity as the channel names it and where the incident stands, in the person's language. A
+    /// state this build does not know is left out rather than shown in the server's English.
+    static func incidentTitle(_ incident: ChannelIncident, words: ChatStrings) -> String {
+        let severity = "SEV\(incident.severity.rawValue)"
+        let status: LocalizedStringResource? =
+            switch incident.status {
+            case .investigating: words.incidentInvestigating
+            case .mitigating: words.incidentMitigating
+            case .unknown: nil
+            }
+        return status.map { "\(severity) · \(String(localized: $0))" } ?? severity
+    }
+
+    private func incidentBanner(_ incident: ChannelIncident) -> some View {
+        Button {
+            showingDetails = true
+        } label: {
+            HStack(spacing: Spacing.space2) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(Brand.onAccent)
+                Text(Self.incidentTitle(incident, words: words))
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(Brand.onAccent)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Brand.onAccent.opacity(0.85))
+            }
+            .padding(.horizontal, Spacing.space3)
+            .padding(.vertical, Spacing.space2)
+            .background(Brand.dangerFill, in: RoundedRectangle(cornerRadius: Radius.radiusLg))
+            .contentShape(RoundedRectangle(cornerRadius: Radius.radiusLg))
         }
+        .buttonStyle(.plain)
+        // A status line over the feed: at the largest sizes it broke "İnceleniyor" mid-word and took a fifth of the
+        // screen; capped as the Jump to Latest pill is, it stays one line and the details stay a tap away.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    }
+
+    private func dayDivider(_ date: Date) -> some View {
+        let label: Text =
+            if Calendar.current.isDateInToday(date) {
+                Text(words.today)
+            } else if Calendar.current.isDateInYesterday(date) {
+                Text(words.yesterday)
+            } else {
+                Text(date, format: .dateTime.day().month(.wide).year())
+            }
+        return HStack(spacing: Spacing.space3) {
+            VStack { Divider().overlay(Brand.hairline(contrast)) }
+            label
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Brand.subtleInk(contrast))
+                .multilineTextAlignment(.center)
+                // Its own width while that fits the row; at the largest text sizes it wraps instead of running off the edge.
+                .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
+                .layoutPriority(1)
+            VStack { Divider().overlay(Brand.hairline(contrast)) }
+        }
+        .padding(.vertical, Spacing.space3)
+    }
+
+    private var newDivider: some View {
+        HStack(spacing: Spacing.space2) {
+            VStack { Divider().overlay(Brand.danger) }
+            Text(words.newMessages)
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(Brand.dangerText)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 2)
+                .background(Brand.dangerSubtle, in: Capsule())
+            VStack { Divider().overlay(Brand.danger) }
+        }
+        .padding(.vertical, Spacing.space2)
     }
 
     private func pendingRows(_ messages: [PendingMessage]) -> some View {
-        ForEach(messages) { message in
-            historyRow(.pending(message))
+        ForEach(messages, id: \.rowID) { message in
+            PendingHistoryRow(
+                message: message,
+                words: words,
+                retry: canPost ? { retry(message.id) } : nil
+            )
         }
     }
 
@@ -202,12 +454,10 @@ struct ChannelFeedView: View {
         model.retry(id)
     }
 
-    /// A read of a channel already shown failed: the messages it had stay, and this says beside them that newer ones did not
-    /// load, with Try Again. iOS shows no notice for it (`NoticeList.words`), so this is where it is said.
     private var newerFailedControl: some View {
         VStack(alignment: .leading, spacing: Spacing.space1) {
             Text(words.newerFailed)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Brand.quietInk(contrast))
             Button {
                 Task { await open(force: true) }
             } label: {
@@ -224,7 +474,7 @@ struct ChannelFeedView: View {
         VStack(alignment: .leading, spacing: Spacing.space1) {
             if earlierFailed {
                 Text(words.earlierFailed)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Brand.quietInk(contrast))
             }
             if model.loadingOlder {
                 ProgressView { Text(words.loadingEarlier) }
@@ -233,6 +483,8 @@ struct ChannelFeedView: View {
                     Task { await loadEarlier() }
                 } label: {
                     Text(earlierFailed ? words.tryAgain : words.loadEarlier)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(Brand.accentText)
                         .frame(minHeight: Size.sizeTouch, alignment: .leading)
                         .contentShape(Rectangle())
                 }
@@ -241,9 +493,56 @@ struct ChannelFeedView: View {
         }
     }
 
+    private func jumpToLatestButton(_ window: ChannelWindow) -> some View {
+        Button {
+            jumpToLatest(window)
+        } label: {
+            Label {
+                Text(words.jumpToLatest)
+            } icon: {
+                Image(systemName: "arrow.down")
+            }
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Brand.ink)
+            // A control floating over the messages: it grows with the text, but not until it hides them.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+            .padding(.horizontal, Spacing.space4)
+            .padding(.vertical, Spacing.space2)
+            .purlayInteractiveSurface(.floatingControl, in: Capsule())
+            .frame(minHeight: Size.sizeTouch)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .purlayAnimation(.snappy, value: endVisible)
+    }
+
+    /// To the newest message. A feed read around an older message stops short of it, and is first read again at its newest.
+    private func jumpToLatest(_ window: ChannelWindow) {
+        guard window.reachesNewest else {
+            Task {
+                await model.showChannel(channelID)
+                scrollToEnd()
+            }
+            return
+        }
+        scrollToEnd()
+    }
+
+    private func scrollToEnd() {
+        if let lastPending = pending.last?.id {
+            scroll(to: PendingHistoryRow.rowID(lastPending), anchor: .bottom)
+        } else if let lastMessage = window?.messages.last?.id {
+            scroll(to: lastMessage.value, anchor: .bottom)
+        }
+    }
+
     private func open(force: Bool = false) async {
         guard !Task.isCancelled, channel != nil, !opening else { return }
-        let alreadyOpen = model.selectedChannel == channelID && window != nil
+        if newAfterAnchor == nil {
+            newAfterAnchor = channel?.state?.lastReadMessageId
+        }
+        let alreadyOpen =
+            model.selectedChannel == channelID && window.map { opensAtFound || $0.reachesNewest } == true
         if !force && alreadyOpen {
             updateReadVisibility()
             return
@@ -264,7 +563,7 @@ struct ChannelFeedView: View {
         guard visible, channel != nil, model.selectedChannel == channelID, let updated = self.window else { return }
         earlierFailed = !updated.reachesOldest && updated.messages.first?.id == first
         if updated.messages.first?.id != first {
-            position.scrollTo(id: first, anchor: .top)
+            scroll(to: first.value, anchor: .top)
         }
     }
 
@@ -278,5 +577,200 @@ struct ChannelFeedView: View {
         let inFront = visible && channel != nil && scenePhase == .active
         model.setAtBottom(inFront && endVisible)
         model.setActive(inFront)
+    }
+}
+
+private struct ThreadSheetView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let scope: ChatScope
+    let channelID: Uuid
+    let words: ChatStrings
+
+    private var model: AppModel { scope.model }
+
+    /// "#engineering · 29 Kas": the channel the thread is in and the day it was started, which the root's own line, a time,
+    /// does not say.
+    static func place(of channel: Channel, root: Message?) -> String {
+        let name = channel.type == .directMessage ? channel.title : "#\(channel.title)"
+        guard let root else { return name }
+        return "\(name) · \(root.createdAt.date.formatted(.dateTime.day().month()))"
+    }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let root = model.threadRoot {
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: Spacing.space2) {
+                            MessageHistoryRow(message: root, model: model, words: words, inThread: true)
+                            // Said in words under the question it settles: an icon in the bar read as "done" and was
+                            // tapped to close the sheet.
+                            let resolved = root.thread?.resolvedAt != nil
+                            Button {
+                                Task {
+                                    if resolved {
+                                        _ = await model.reopenThread()
+                                    } else {
+                                        _ = await model.resolveThread()
+                                    }
+                                }
+                            } label: {
+                                Label {
+                                    Text(resolved ? words.reopenThread : words.markResolved)
+                                } icon: {
+                                    Image(systemName: resolved ? "arrow.uturn.backward.circle" : "checkmark.circle")
+                                }
+                                .font(.subheadline.weight(.medium))
+                                .frame(minHeight: Size.sizeTouch)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(Brand.accentText)
+                            Divider().overlay(Brand.hairline(contrast)).padding(.vertical, Spacing.space1)
+
+                            if model.threadLoadFailed {
+                                ContentUnavailableView {
+                                    Label {
+                                        Text(words.threadFailed)
+                                    } icon: {
+                                        Image(systemName: "exclamationmark.bubble")
+                                    }
+                                } actions: {
+                                    Button {
+                                        Task { await model.reloadThread() }
+                                    } label: {
+                                        Text(words.tryAgain)
+                                    }
+                                    .purlayButton(.primary)
+                                }
+                            } else if let thread = model.thread, !thread.isLoaded {
+                                ProgressView { Text(words.loadingThread) }
+                                    .frame(maxWidth: .infinity)
+                                    .padding()
+                            } else if let thread = model.thread, thread.replies.isEmpty && model.threadPending.isEmpty {
+                                Text(words.noRepliesYet)
+                                    .font(.subheadline)
+                                    .foregroundStyle(Brand.subtleInk(contrast))
+                                    .padding(.vertical, Spacing.space2)
+                            } else if let thread = model.thread {
+                                ForEach(thread.replies, id: \.id.value) { reply in
+                                    MessageHistoryRow(message: reply, model: model, words: words, inThread: true)
+                                }
+                            }
+
+                            ForEach(model.threadPending, id: \.rowID) { pending in
+                                PendingHistoryRow(message: pending, words: words) {
+                                    model.retry(pending.id)
+                                }
+                            }
+                        }
+                        .padding()
+                        .frame(maxWidth: ChatLayout.readableWidth)
+                        .frame(maxWidth: .infinity)
+                    }
+                    .scrollDismissesKeyboard(.interactively)
+                    .background(Brand.surface000)
+                    .purlayBottomBar {
+                        ChannelComposer(scope: scope, channelID: channelID, parentID: root.id, words: words) {}
+                    }
+                } else {
+                    ProgressView()
+                }
+            }
+            // What it is, and where: "Thread" over the channel it is in, as the feed names its channel over its topic.
+            .navigationTitle(Text(words.threadTitle))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    PurlayCloseButton(Text(words.dismiss)) { dismiss() }
+                }
+                if let channel = scope.channel(channelID) {
+                    ToolbarItem(placement: .principal) {
+                        VStack(spacing: 1) {
+                            Text(words.threadTitle)
+                                .font(.headline)
+                                .foregroundStyle(Brand.ink)
+                            if !dynamicTypeSize.isAccessibilitySize {
+                                Text(verbatim: Self.place(of: channel, root: model.threadRoot))
+                                    .font(.caption2)
+                                    .foregroundStyle(Brand.quietInk(contrast))
+                                    .lineLimit(1)
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isHeader)
+                    }
+                }
+            }
+        }
+        .presentationDetents([.large])
+    }
+}
+
+private struct PinnedMessagesSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorSchemeContrast) private var contrast
+    let model: AppModel
+    let words: ChatStrings
+    let onSelect: (Message) -> Void
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                let items = model.pinnedMessages
+                if items.isEmpty {
+                    ContentUnavailableView {
+                        Label {
+                            Text(words.noPins)
+                        } icon: {
+                            Image(systemName: "pin.slash")
+                        }
+                    }
+                } else {
+                    List(items, id: \.message.id) { item in
+                        Button {
+                            onSelect(item.message)
+                        } label: {
+                            VStack(alignment: .leading, spacing: Spacing.space1) {
+                                HStack {
+                                    Text(
+                                        verbatim: item.message.sender?.displayName
+                                            ?? String(localized: words.unknownSender)
+                                    )
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(Brand.ink)
+                                    Spacer()
+                                    // When it was said, as the feed and the saved list date it: the same message reads as one.
+                                    Text(item.message.createdAt.date, format: .dateTime.day().month().hour().minute())
+                                        .font(.caption.monospacedDigit())
+                                        .foregroundStyle(Brand.subtleInk(contrast))
+                                }
+                                Text(verbatim: item.message.content)
+                                    .font(.body)
+                                    .foregroundStyle(Brand.quietInk(contrast))
+                                    .lineLimit(3)
+                            }
+                            .frame(minHeight: Size.sizeTouch, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .navigationTitle(Text(words.pinsTitle))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    PurlayCloseButton(Text(words.dismiss)) { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }

@@ -19,7 +19,7 @@ struct IssuesPage: View {
                     selection: Binding(
                         get: { model.issueFilter },
                         set: { filter in Task { await model.setIssueFilter(filter) } })
-                ) { $0 == .open ? Text("Open") : Text("Done") }
+                ) { $0 == .open ? Text("Open") : Text(SharedWords.done) }
                 .fixedSize()
                 Spacer()
                 Button("New Issue", systemImage: "plus") { creating = true }
@@ -31,7 +31,9 @@ struct IssuesPage: View {
         }
         .background(NativePalette.canvas.style)
         .navigationTitle("Issues")
-        .navigationSubtitle(model.issueFilter == .open ? String(localized: "Open") : String(localized: "Done"))
+        .navigationSubtitle(
+            model.issueFilter == .open ? String(localized: "Open") : String(localized: SharedWords.done)
+        )
         .sheet(isPresented: $creating) { NewIssueSheet(model: model) }
     }
 

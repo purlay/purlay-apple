@@ -31,6 +31,8 @@ User-facing changes to Purlay for macOS. Releases require macOS 26 or later.
 - Pictures in conversations are decoded at the size they are shown, off the main thread, and a picture that scrolled away
   loads again instead of showing as a file.
 - Quick Look opens the file you chose at once, without waiting for the message's other files.
+- Turkish names a thread "Konu" and Deep Work "Odak Modu", as the iPhone and iPad app does; a channel's topic is its
+  "Açıklama".
 
 ### Fixed
 

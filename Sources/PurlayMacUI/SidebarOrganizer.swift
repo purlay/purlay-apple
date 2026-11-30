@@ -2,6 +2,7 @@
 import PurlayDesign
 import PurlayKit
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 
 struct SidebarOrganizer: View {
@@ -82,7 +83,12 @@ struct SidebarOrganizer: View {
             .font(.callout).foregroundStyle(.secondary)
             HStack {
                 Spacer()
-                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button {
+                    dismiss()
+                } label: {
+                    Text(SharedWords.done)
+                }
+                .keyboardShortcut(.defaultAction)
             }
         }
         .padding(Spacing.space5)

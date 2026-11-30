@@ -92,7 +92,7 @@ struct SavedSheet: View {
                 switch $0 {
                 case .inProgress: Text("In Progress")
                 case .completed: Text("Completed")
-                case .archived: Text("Archived")
+                case .archived: Text(SharedWords.archived)
                 case .unknown: Text("Other")
                 }
             }

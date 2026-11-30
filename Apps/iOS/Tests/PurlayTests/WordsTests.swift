@@ -33,7 +33,10 @@ struct WordsTests {
                 .storageProblem, .storedSessionUnreadable, .originMismatch, .loadFailed, .readFailed,
             ]
         return Words.fixed + EngineWords.fixed + [Words.continuesInBrowser("purlay.app")]
-            + [Words.backToWorkspace("Acme"), Words.switchWorkspace("Acme"), Words.unsentWillBeDeleted(2)]
+            + [
+                Words.backToWorkspace("Acme"), Words.switchWorkspace("Acme"), Words.unsentWillBeDeleted(2),
+                Words.deepWorkMinutesActive(5), Words.channelNameLookalike("genel"), SharedWords.gitHubCommits(3),
+            ]
             + problems.flatMap { [EngineWords.problem($0).title, EngineWords.problem($0).detail] }
             + signIns.compactMap(EngineWords.signIn) + notices.compactMap(EngineWords.notice)
     }
@@ -81,6 +84,8 @@ struct WordsTests {
         #expect(text(Words.unsentWillBeDeleted(1), in: "en") == "1 unsent message will be deleted.")
         #expect(text(Words.unsentWillBeDeleted(3), in: "en") == "3 unsent messages will be deleted.")
         #expect(text(Words.unsentWillBeDeleted(3), in: "tr") == "3 gönderilmemiş mesaj silinecek.")
+        #expect(text(Words.deepWorkMinutesActive(1), in: "en") == "Deep Work active · 1 minute left")
+        #expect(text(Words.deepWorkMinutesActive(5), in: "en") == "Deep Work active · 5 minutes left")
     }
 
     @Test("two-step verification is named as the web names it, never two-factor authentication")

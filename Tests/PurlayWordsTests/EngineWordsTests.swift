@@ -74,10 +74,12 @@ struct EngineWordsTests {
     }
 
     /// The server's product glossary (purlay/purlay `docs/GLOSSARY.md`, D-359) owns the product's words; the terms it says are
-    /// never used, in Turkish. "konu" is a channel's topic there, never a thread; no engine sentence speaks of a topic.
+    /// never used, in Turkish. The apps name a thread "Konu" and Deep Work "Odak Modu" (the product owner's choice of
+    /// 2026-11-29, `docs/architecture/conventions.md`), so neither English name is left in a Turkish sentence.
     private static let glossaryNever: [(pattern: String, glossary: String)] = [
-        ("derin çalışma", "Deep Work is \"Deep Work\" in both languages, never \"Derin Çalışma\" (D-348)"),
-        (#"(?<!\p{L})konu(?!ş)"#, "a thread is \"Thread\", never \"konu\", which is a channel's topic (D-348)"),
+        ("derin çalışma", "Deep Work is \"Odak Modu\" in Turkish, never \"Derin Çalışma\""),
+        ("deep work", "Deep Work is \"Odak Modu\" in Turkish"),
+        ("thread", "a thread is \"Konu\" in Turkish"),
         (#"(?<!\p{L})biten(?!\p{L})"#, "a finished issue is \"Bitti\", never \"Biten\" (D-348)"),
         (#"(?<!\p{L})konuk"#, "a guest is \"Misafir\""),
         ("iki faktörlü", "two-step verification is \"İki adımlı doğrulama\""),
@@ -96,11 +98,11 @@ struct EngineWordsTests {
         }
     }
 
-    @Test("Deep Work keeps its name in Turkish")
+    @Test("Deep Work is \"Odak Modu\" in Turkish")
     func deepWorkName() {
         #expect(
             EngineWords.notice(.deepWorkFailed).map { text($0, in: "tr") }
-                == "Deep Work değiştirilemedi. Yeniden deneyin.")
+                == "Odak Modu değiştirilemedi. Yeniden deneyin.")
     }
 
     @Test("the words the two apps used to say differently are one: connecting is \"Bağlanıyor…\"")

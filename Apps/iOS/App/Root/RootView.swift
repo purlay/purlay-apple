@@ -1,14 +1,16 @@
 import PurlayDesign
 import PurlayKit
+import PurlayTokens
 import PurlayWords
 import SwiftUI
 
 /// One screen per phase of the app's model, with what the model said to the person above it. Only system components: navigation
-/// chrome and materials are the system's, and any OS-version branching would live in `PurlayDesign`, never here.
+/// chrome and materials are the system's, and any OS-version branching lives in `PurlayDesign`, never here.
 struct RootView: View {
     let sessions: WorkspaceSessions
     /// The mark the entry screens share, drawn once over them: it travels from the launch screen's place to Welcome and back.
     @Namespace private var brand
+    @AppStorage("app.appearance") private var appearance = "system"
 
     private var model: AppModel { sessions.active }
 
@@ -19,6 +21,15 @@ struct RootView: View {
             .entryMark(in: brand, shown: screen.showsMark)
             .purlayAnimation(.smooth, value: screen)
             .safeAreaInset(edge: .top, spacing: 0) { NoticeList(model: model) }
+            .preferredColorScheme(preferredScheme)
+    }
+
+    private var preferredScheme: ColorScheme? {
+        switch appearance {
+        case "light": .light
+        case "dark": .dark
+        default: nil
+        }
     }
 
     @ViewBuilder
@@ -37,36 +48,73 @@ struct RootView: View {
     }
 }
 
-/// The server cannot be used, and the one thing that can be done about it.
+/// The server cannot be used, and the clear action to recover.
 private struct ProblemView: View {
+    @Environment(\.openURL) private var openURL
     let problem: ServerProblem
     let retry: () async -> Void
     let returnWorkspace: String?
     let returnToWorkspace: () async -> Void
 
+    private var symbol: String {
+        switch problem {
+        case .unreachable: "wifi.exclamationmark"
+        case .notAPurlayServer: "network.slash"
+        case .rateLimited: "clock.badge.exclamationmark"
+        case .appTooOld: "arrow.down.app"
+        case .serverTooOld: "server.rack"
+        case .unusableOrigin: "exclamationmark.triangle"
+        }
+    }
+
+    private var downloadURL: URL? {
+        guard case .appTooOld(let minimum) = problem,
+            let raw = minimum.downloadUrl,
+            let url = URL(string: raw),
+            url.scheme == "https"
+        else { return nil }
+        return url
+    }
+
     var body: some View {
         let words = EngineWords.problem(problem)
         Scrolling {
             ContentUnavailableView {
-                Label(words.title, systemImage: "wifi.exclamationmark")
+                Label(words.title, systemImage: symbol)
             } description: {
                 Text(words.detail)
-            } actions: {
-                Button {
-                    Task { await retry() }
-                } label: {
-                    Text(EngineWords.tryAgain)
+            }
+        }
+        .purlayBottomBar {
+            VStack(spacing: Spacing.space2) {
+                if let downloadURL {
+                    Button {
+                        openURL(downloadURL)
+                    } label: {
+                        Text(Words.updatePurlay).frame(maxWidth: .infinity)
+                    }
+                    .purlayButton(.primary)
+                } else {
+                    Button {
+                        Task { await retry() }
+                    } label: {
+                        Text(EngineWords.tryAgain).frame(maxWidth: .infinity)
+                    }
+                    .purlayButton(.primary)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+
                 if let returnWorkspace {
                     Button {
                         Task { await returnToWorkspace() }
                     } label: {
-                        Text(Words.backToWorkspace(returnWorkspace))
+                        Text(Words.backToWorkspace(returnWorkspace)).frame(maxWidth: .infinity)
                     }
+                    .purlayButton(.secondary)
                 }
             }
+            .frame(maxWidth: 480)
+            .padding(.horizontal)
+            .padding(.bottom, 8)
         }
     }
 }
@@ -93,10 +141,13 @@ struct NoticeList: View {
 
     var body: some View {
         PurlayNoticeStack {
-            ForEach(model.notices) { notice in
+            ForEach(Self.distinct(model.notices, by: \.kind)) { notice in
                 if let words = Self.words(notice.kind) {
-                    NoticeBanner(words: words) { model.dismiss(notice) }
-                        .purlayNoticeTransition()
+                    NoticeBanner(words: words) {
+                        // The one banner stands for every time the same thing was said.
+                        for said in model.notices where said.kind == notice.kind { model.dismiss(said) }
+                    }
+                    .purlayNoticeTransition()
                 }
             }
         }
@@ -108,11 +159,21 @@ struct NoticeList: View {
             for notice in notices where Self.words(notice.kind) == nil { model.dismiss(notice) }
         }
         .onChange(of: model.notices) { old, new in
-            let sentences = Self.arrivals(from: old, to: new).compactMap { Self.words($0.kind) }
+            // What is already on a banner is not read out again when it is said again.
+            let sentences = Self.arrivals(from: old, to: new)
+                .filter { arrived in !old.contains { $0.kind == arrived.kind } }
+                .compactMap { Self.words($0.kind) }
             guard !sentences.isEmpty else { return }
             AccessibilityNotification.Announcement(sentences.map { String(localized: $0) }.joined(separator: "\n"))
                 .post()
         }
+    }
+
+    /// The first of each thing said, in order: the same sentence said again is one banner, not a stack of them.
+    nonisolated static func distinct<Item, Key: Equatable>(_ items: [Item], by key: (Item) -> Key) -> [Item] {
+        var kept: [Item] = []
+        for item in items where !kept.contains(where: { key($0) == key(item) }) { kept.append(item) }
+        return kept
     }
 
     /// The notices in `new` that were not in `old`, in the order they are shown: each is announced when it arrives, never again.

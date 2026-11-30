@@ -11,6 +11,8 @@ final class WorkspaceSessions {
     private var previous: AppModel?
     private var isSelecting = false
     private(set) var isSigningOut = false
+    /// A channel a tapped notice asked for: the shell opens it in Chat and clears it.
+    var requestedChannel: Uuid?
 
     var isChangingSession: Bool { isSelecting || isSigningOut }
 
@@ -22,6 +24,23 @@ final class WorkspaceSessions {
 
     func launch() async {
         await sessions.launch()
+    }
+
+    /// A tapped push notice: its workspace is brought in front, and its channel is asked of the shell.
+    func open(push path: String) async {
+        guard let place = PushPlace.parse(path) else { return }
+        if active.workspace?.slug != place.workspaceSlug,
+            let workspace = choices.first(where: { $0.slug == place.workspaceSlug })
+        {
+            await select(workspace.id)
+        }
+        guard active.workspace?.slug == place.workspaceSlug else { return }
+        requestedChannel = place.channel
+    }
+
+    /// A reply typed into a push notice, sent where the notice points (a draft there when it cannot be sent).
+    func reply(_ text: String, toPush path: String) async -> Bool {
+        await sessions.reply(text, toPush: path)
     }
 
     var choices: [Workspace] {
@@ -51,6 +70,8 @@ final class WorkspaceSessions {
         guard !isChangingSession, source.phase == .ready else { return }
         isSigningOut = true
         defer { isSigningOut = false }
+        // A signed-out phone is told nothing more: its registration goes before the session does.
+        await source.removePushDevice(token: PushNotices.shared.deviceToken)
         switch await RootActions.signOut(source, everywhere: scope == .everywhere) {
         case .done?, .serverNotTold?:
             previous = nil

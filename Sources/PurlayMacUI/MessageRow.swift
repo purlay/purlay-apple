@@ -143,7 +143,7 @@ struct MessageRow: View {
                 Button {
                     showingHistory = true
                 } label: {
-                    Text("edited").typeStyle(Typography.caption).foregroundStyle(NativePalette.tertiary.style)
+                    Text(SharedWords.edited).typeStyle(Typography.caption).foregroundStyle(NativePalette.tertiary.style)
                 }
                 .buttonStyle(.plain)
                 .help("Show Edit History")
@@ -159,10 +159,14 @@ struct MessageRow: View {
                     .foregroundStyle(NativePalette.warning.style)
             }
             if model.isSaved(message) {
-                Label("Saved", systemImage: "bookmark.fill")
-                    .labelStyle(.iconOnly)
-                    .imageScale(.small)
-                    .foregroundStyle(Colors.accentText.style)
+                Label {
+                    Text(SharedWords.saved)
+                } icon: {
+                    Image(systemName: "bookmark.fill")
+                }
+                .labelStyle(.iconOnly)
+                .imageScale(.small)
+                .foregroundStyle(Colors.accentText.style)
             }
             if inThread && !deleted && model.isAcceptedAnswer(message) {
                 Label("Accepted Answer", systemImage: "checkmark.seal.fill")
@@ -526,7 +530,7 @@ private struct ThreadAffordance: View {
                     Label("Open", systemImage: "circle")
                 }
                 Text("·")
-                Text("\(summary.replyCount) replies")
+                Text(SharedWords.replies(summary.replyCount))
                 if let last = summary.lastReplyAt {
                     Text("·")
                     // "5 minutes ago", said again each minute: a clock ticking every second in every thread row is noise.

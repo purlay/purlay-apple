@@ -6,6 +6,8 @@ public enum SurfaceRole: Sendable {
     case floatingControl
     /// A transient panel over content: a menu, a popover's body.
     case panel
+    /// A sentence said over whatever is on screen, a bar's title and buttons included: it must read on anything.
+    case notice
 }
 
 extension View {
@@ -16,18 +18,59 @@ extension View {
     @ViewBuilder
     public func purlaySurface(_ role: SurfaceRole, in shape: some Shape = Capsule()) -> some View {
         if #available(iOS 26, macOS 26, *) {
-            glassEffect(.regular, in: shape)
+            glassEffect(role.glass, in: shape)
+        } else {
+            background(role.fallbackMaterial, in: shape)
+        }
+    }
+
+    /// An interactive floating control surface (pills, floating composer clusters, quick actions).
+    /// From iOS 26 it uses interactive Liquid Glass; before, a system material in the same shape.
+    @ViewBuilder
+    public func purlayInteractiveSurface(_ role: SurfaceRole, in shape: some Shape = Capsule()) -> some View {
+        if #available(iOS 26, macOS 26, *) {
+            glassEffect(.regular.interactive(), in: shape)
         } else {
             background(role.fallbackMaterial, in: shape)
         }
     }
 }
 
+/// Groups neighbouring floating glass controls into a single render pass so they blend and morph cleanly on iOS 26+.
+public struct PurlayGlassGroup<Content: View>: View {
+    private let spacing: CGFloat
+    private let content: Content
+
+    public init(spacing: CGFloat = 12, @ViewBuilder content: () -> Content) {
+        self.spacing = spacing
+        self.content = content()
+    }
+
+    public var body: some View {
+        if #available(iOS 26, macOS 26, *) {
+            GlassEffectContainer(spacing: spacing) { content }
+        } else {
+            content
+        }
+    }
+}
+
 extension SurfaceRole {
+    /// A notice's glass carries most of the surface's colour, so what is under it (a title, a row) does not read through
+    /// its sentence; the others are the system's regular glass.
+    @available(iOS 26, macOS 26, *)
+    fileprivate var glass: Glass {
+        switch self {
+        case .floatingControl, .panel: .regular
+        case .notice: .regular.tint(Brand.surface000.opacity(0.94))
+        }
+    }
+
     fileprivate var fallbackMaterial: Material {
         switch self {
         case .floatingControl: .bar
         case .panel: .regularMaterial
+        case .notice: .thickMaterial
         }
     }
 }
