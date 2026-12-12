@@ -42,29 +42,29 @@ struct LiveFeaturesTests {
         #expect(channels.first { $0.id.value == channelID }?.sidebarGroupId == nil, "it returns to its section")
     }
 
-    @Test("an issue is made, given to somebody and to nobody, finished, found, and deleted")
-    func issues() async throws {
+    @Test("a work item is made, given to somebody and to nobody, finished, found, and deleted")
+    func workItems() async throws {
         let (api, world) = try api()
         let ada = try Uuid(world.persona("dogancan").userID)
-        let made = try await api.createIssue(
+        let made = try await api.createWorkItem(
             workspaceId: world.workspaceID,
-            body: CreateIssueRequest(assigneeId: .some(ada), body: "details", title: "Live issue ünïcode"))
-        #expect(made.status == .open && made.assigneeId == ada)
-        let cleared = try await api.updateIssue(
-            workspaceId: world.workspaceID, issueId: made.id.value,
-            body: UpdateIssueRequest(assigneeId: .some(nil)))
+            body: CreateWorkItemRequest(assigneeId: .some(ada), body: "details", title: "Live work item ünïcode"))
+        #expect(made.state == .open && made.assigneeId == ada)
+        let cleared = try await api.updateWorkItem(
+            workspaceId: world.workspaceID, itemId: made.id.value,
+            body: UpdateWorkItemRequest(assigneeId: .some(nil)))
         #expect(cleared.assigneeId == nil, "null is sent, not left out")
-        let done = try await api.updateIssue(
-            workspaceId: world.workspaceID, issueId: made.id.value,
-            body: UpdateIssueRequest(status: UpdateIssueRequest.Status(rawValue: "done")))
-        #expect(done.status == .done)
-        let list = try await api.listIssues(
-            workspaceId: world.workspaceID, query: IssueQuery(status: IssueQuery.Status(rawValue: "done")))
+        let done = try await api.updateWorkItem(
+            workspaceId: world.workspaceID, itemId: made.id.value,
+            body: UpdateWorkItemRequest(state: .done))
+        #expect(done.state == .done)
+        let list = try await api.listWorkItems(
+            workspaceId: world.workspaceID, query: WorkItemQuery(state: .done))
         #expect(list.data.contains { $0.id == made.id })
         let found = try await api.findAcrossSources(
-            workspaceId: world.workspaceID, query: FindQuery(limit: 5, q: "Live issue"))
-        #expect(found.groups.contains { $0.source == "issues" && !$0.hits.isEmpty })
-        try await api.deleteIssue(workspaceId: world.workspaceID, issueId: made.id.value)
+            workspaceId: world.workspaceID, query: FindQuery(limit: 5, q: "Live work item"))
+        #expect(found.groups.contains { $0.source == "projects" && !$0.hits.isEmpty })
+        try await api.deleteWorkItem(workspaceId: world.workspaceID, itemId: made.id.value)
     }
 
     @Test("the modules' inbox is listed, and read as a whole")

@@ -66,7 +66,7 @@ struct BehaviourTests {
         #expect(chat.routes.contains("/api/notifications"))
         #expect(chat.frames.allSatisfy { ModuleOwnership.frameOwners[$0] == .module(.chat) })
         #expect(chat.events.allSatisfy { ModuleOwnership.eventOwners[$0] == .module(.chat) })
-        #expect(ModuleOwnership.modules[.issues]?.notificationTypes.contains("issue_assigned") == true)
+        #expect(ModuleOwnership.modules[.projects]?.notificationTypes.contains("work_item_assigned") == true)
         #expect(ModuleOwnership.modules[.unknown("notes")] == nil)
 
         let id = "0199155c-6200-7b7f-8c11-2a4d3f9e1b70"

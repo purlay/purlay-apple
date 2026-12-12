@@ -25,12 +25,41 @@ struct PurlayTokensTests {
     @Test("every pair that must be readable is, in light and in dark", arguments: ContrastPairs.all.indices)
     func contrast(index: Int) {
         let pair = ContrastPairs.all[index]
-        for appearance in Appearance.allCases {
+        let appearances: [Appearance]
+        switch pair.theme {
+        case "light":
+            appearances = [.light]
+        case "dark":
+            appearances = [.dark]
+        case "midnight":
+            let back = pair.background.midnight
+            let ratio = RGBA.contrast(pair.foreground.midnight.over(back), back)
+            #expect(
+                ratio >= pair.minimum,
+                "\(pair.foreground.name) on \(pair.background.name) in midnight: \(ratio) < \(pair.minimum) (\(pair.why))"
+            )
+            if let maximum = pair.maximum {
+                #expect(
+                    ratio <= maximum,
+                    "\(pair.foreground.name) on \(pair.background.name) in midnight: \(ratio) > \(maximum) (\(pair.why))"
+                )
+            }
+            return
+        default:
+            appearances = Appearance.allCases
+        }
+        for appearance in appearances {
             let ratio = pair.ratio(in: appearance)
             #expect(
                 ratio >= pair.minimum,
                 "\(pair.foreground.name) on \(pair.background.name) in \(appearance): \(ratio) < \(pair.minimum) (\(pair.why))"
             )
+            if let maximum = pair.maximum {
+                #expect(
+                    ratio <= maximum,
+                    "\(pair.foreground.name) on \(pair.background.name) in \(appearance): \(ratio) > \(maximum) (\(pair.why))"
+                )
+            }
         }
     }
 
@@ -57,10 +86,11 @@ struct PurlayTokensTests {
         #expect(Colors.scrim.light.alpha == 0.4)
         #expect(Spacing.space4 == 16)
         #expect(Radius.radiusPill == 9999)
-        #expect(Motion.durationCollapse == .milliseconds(120))
+        #expect(Motion.durationCollapse == .milliseconds(100))
         #expect(Typography.body.size == 14 && Typography.body.weight == 400 && Typography.body.family == .sans)
         #expect(Typography.code.family == .mono)
-        #expect(Typography.display.tracking == -0.01)
+        #expect(Typography.pageTitle.family == .work)
+        #expect(Typography.display.tracking == -0.02)
     }
 
     @Test(
