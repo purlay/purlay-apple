@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import PurlayWords
@@ -45,7 +46,7 @@ struct OnboardingCard<Content: View>: View {
                 Text("Good work.\nBetter together.")
                     .font(.system(size: Spacing.space8, weight: .bold)).tracking(-0.7)
                 Text("A quieter place for your team's conversations, ideas and decisions.")
-                    .typeStyle(Typography.body).foregroundStyle(.secondary)
+                    .typeStyle(Typography.body).foregroundStyle(Brand.inkMuted)
             }
             VStack(alignment: .leading, spacing: Spacing.space4) {
                 identityLine("Conversations that stay in context", image: "bubble.left.and.bubble.right")
@@ -56,16 +57,16 @@ struct OnboardingCard<Content: View>: View {
     }
 
     private func identityLine(_ title: LocalizedStringKey, image: String) -> some View {
-        Label(title, systemImage: image).font(.callout).foregroundStyle(.secondary)
+        Label(title, systemImage: image).font(.callout).foregroundStyle(Brand.inkMuted)
     }
 
     private var form: some View {
         VStack(alignment: .leading, spacing: Spacing.space6) {
             VStack(alignment: .leading, spacing: Spacing.space2) {
-                Text(title).typeStyle(Typography.display).foregroundStyle(NativePalette.ink.style)
+                Text(title).typeStyle(Typography.display).foregroundStyle(Brand.ink)
                     .accessibilityAddTraits(.isHeader)
                 if let subtitle {
-                    Text(subtitle).typeStyle(Typography.body).foregroundStyle(NativePalette.secondary.style)
+                    Text(subtitle).typeStyle(Typography.body).foregroundStyle(Brand.inkMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -73,10 +74,10 @@ struct OnboardingCard<Content: View>: View {
         }
         .padding(Spacing.space8)
         .frame(width: Size.sizeDialog - Spacing.space16)
-        .background(NativePalette.raised.style, in: .rect(cornerRadius: Radius.radius2xl * 2))
+        .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radius2xl * 2))
         .overlay {
             RoundedRectangle(cornerRadius: Radius.radius2xl * 2)
-                .strokeBorder(NativePalette.border.style, lineWidth: Stroke.strokeHairline)
+                .strokeBorder(Brand.borderDefault, lineWidth: Stroke.strokeHairline)
                 .allowsHitTesting(false)
         }
     }
@@ -112,11 +113,11 @@ struct LaunchView: View {
                     .resizable().frame(width: Self.iconSize, height: Self.iconSize)
                     .scaleEffect(arrived ? 1 : 0.86)
                     .opacity(arrived ? 1 : 0)
-                    .shadow(color: .black.opacity(0.18), radius: 18, y: 8)
+                    .purlayTokenShadow(Shadows.shadowRaised, intensity: 0.35)
             }
             .accessibilityHidden(true)
             Text(label)
-                .typeStyle(Typography.body).foregroundStyle(NativePalette.secondary.style)
+                .typeStyle(Typography.body).foregroundStyle(Brand.inkMuted)
                 .opacity(wordsShown ? 1 : 0)
                 .contentTransition(.opacity)
                 .animation(reduceMotion ? nil : Motion.easingStandard.animation(Motion.durationStep), value: label)
@@ -153,8 +154,7 @@ struct ProblemView: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .glassButton(prominent: true)
-                .controlSize(.large)
+                .purlayActionButton(.primary)
                 .keyboardShortcut(.defaultAction)
             }
         }
@@ -187,12 +187,11 @@ struct SignInView: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .glassButton(prominent: true)
-                .controlSize(.large)
+                .purlayActionButton(.primary)
                 .keyboardShortcut(.defaultAction)
                 .disabled(busy)
                 Label("You stay signed in on this Mac until you sign out.", systemImage: "lock")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(Brand.inkMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }

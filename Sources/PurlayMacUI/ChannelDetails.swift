@@ -1,5 +1,6 @@
 #if os(macOS)
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import PurlayWords
@@ -42,6 +43,7 @@ struct ChannelDetails: View {
     @State private var forward = true
     @State private var refreshRevision = 0
     @State private var addingPeople = false
+    @State private var notificationHover = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openURL) private var openURL
 
@@ -58,11 +60,14 @@ struct ChannelDetails: View {
                             Image(systemName: "arrow.clockwise")
                         }
                     }
-                    .labelStyle(.iconOnly).buttonStyle(.borderless).disabled(loading)
+                    .labelStyle(.iconOnly)
+                    .purlayActionButton(.ghost, compact: true, shape: .circle)
+                    .disabled(loading)
                     .help("Refresh channel details")
                 }
                 Button("Close Details", systemImage: "xmark", action: close)
-                    .labelStyle(.iconOnly).buttonStyle(.borderless)
+                    .labelStyle(.iconOnly)
+                    .purlayActionButton(.ghost, compact: true, shape: .circle)
                     .help("Close channel details")
             }
             .padding(Spacing.space4)
@@ -80,7 +85,7 @@ struct ChannelDetails: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
         }
-        .background(NativePalette.canvas.style)
+        .background(Brand.surface100)
         .onExitCommand(perform: close)
         .task(id: "\(tab.rawValue)-\(refreshRevision)") {
             query = ""
@@ -120,19 +125,22 @@ struct ChannelDetails: View {
     private var about: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.space6) {
-                VStack(alignment: .leading, spacing: Spacing.space3) {
-                    ChannelEmblem(channel: channel, size: Size.sizeRail)
-                    Text(Words.channelLabel(channel)).font(.title2.bold()).textSelection(.enabled)
-                    Label(
-                        channel.type == .private
-                            ? "Private channel" : channel.type == .directMessage ? "Conversation" : "Public channel",
-                        systemImage: channel.type == .private
-                            ? "lock" : channel.type == .directMessage ? "person.2" : "globe"
-                    )
-                    .font(.callout).foregroundStyle(NativePalette.secondary.style)
+                HStack(alignment: .center, spacing: Spacing.space3) {
+                    ChannelEmblem(channel: channel, size: Size.sizeAvatarLg)
+                    VStack(alignment: .leading, spacing: Spacing.space0_5) {
+                        Text(Words.channelLabel(channel)).font(.title2.bold()).textSelection(.enabled)
+                        Label(
+                            channel.type == .private
+                                ? "Private channel"
+                                : channel.type == .directMessage ? "Conversation" : "Public channel",
+                            systemImage: channel.type == .private
+                                ? "lock" : channel.type == .directMessage ? "person.2" : "globe"
+                        )
+                        .font(.callout).foregroundStyle(Brand.inkMuted)
+                    }
                 }
                 VStack(alignment: .leading, spacing: Spacing.space2) {
-                    Text("TOPIC").font(.caption.weight(.semibold)).foregroundStyle(NativePalette.secondary.style)
+                    Text("TOPIC").font(.caption.weight(.semibold)).foregroundStyle(Brand.inkMuted)
                     Text(
                         channel.topic.flatMap { $0.isEmpty ? nil : $0 }
                             ?? String(localized: "No topic has been added yet.")
@@ -151,26 +159,61 @@ struct ChannelDetails: View {
                         Task { await model.setStarred(!channel.starred, channel) }
                     }
                 }
-                .background(NativePalette.fill.style, in: .rect(cornerRadius: Radius.radius2xl))
+                .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radius2xl))
+                .clipShape(.rect(cornerRadius: Radius.radius2xl))
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.radius2xl)
+                        .strokeBorder(Brand.workBorder, lineWidth: Stroke.strokeHairline)
+                }
                 BookmarkDetails(model: model, channel: channel)
                 PostingDetails(model: model, channel: channel)
                 VStack(alignment: .leading, spacing: Spacing.space2) {
-                    Text("NOTIFICATIONS").font(.caption.weight(.semibold)).foregroundStyle(
-                        NativePalette.secondary.style)
-                    Menu {
-                        notificationOption("All Messages", level: .all)
-                        notificationOption("Mentions and Replies", level: .mentions)
-                        notificationOption("Mute Channel", level: .none)
-                    } label: {
-                        Label {
-                            Text(notificationTitle)
-                        } icon: {
+                    Text("NOTIFICATIONS").font(.caption.weight(.semibold)).foregroundStyle(Brand.inkMuted)
+                    PurlayDropdownMenu(arrowEdge: .bottom, minWidth: 230, isDisabled: changingNotifications) { isOpen in
+                        HStack(spacing: Spacing.space2) {
                             Image(systemName: channel.isMuted ? "bell.slash" : "bell")
+                                .foregroundStyle(isOpen ? Brand.accentText : Brand.inkMuted)
+                            Text(notificationTitle)
+                                .font(.callout)
+                                .foregroundStyle(Brand.ink)
+                            Spacer(minLength: Spacing.space2)
+                            Image(systemName: "chevron.down")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(Brand.inkMuted)
+                                .rotationEffect(.degrees(isOpen ? 180 : 0))
+                                .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isOpen)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, Spacing.space3)
+                        .frame(maxWidth: .infinity, minHeight: Size.sizeControl)
+                        .background(
+                            isOpen || notificationHover ? Brand.navHover : Brand.surfaceRaised2,
+                            in: .rect(cornerRadius: Radius.radiusControl)
+                        )
+                        .overlay {
+                            RoundedRectangle(cornerRadius: Radius.radiusControl)
+                                .strokeBorder(
+                                    isOpen || notificationHover ? Brand.controlEdgeHover : Brand.borderSubtle,
+                                    lineWidth: Stroke.strokeHairline
+                                )
+                        }
+                        .contentShape(.rect(cornerRadius: Radius.radiusControl))
+                    } content: { dismiss in
+                        notificationDropdownOption("All Messages", systemImage: "bell", level: .all, dismiss: dismiss)
+                        notificationDropdownOption(
+                            "Mentions and Replies",
+                            systemImage: "at",
+                            level: .mentions,
+                            dismiss: dismiss
+                        )
+                        notificationDropdownOption(
+                            "Mute Channel",
+                            systemImage: "bell.slash",
+                            level: .none,
+                            dismiss: dismiss
+                        )
                     }
-                    .controlSize(.large)
-                    .disabled(changingNotifications)
+                    .onHover { notificationHover = $0 }
+                    .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: notificationHover)
                     if notificationFailed {
                         Text("Couldn't change notifications. Try again.")
                             .font(.caption).foregroundStyle(Colors.dangerText.style)
@@ -179,7 +222,7 @@ struct ChannelDetails: View {
                 Button("Open in Browser", systemImage: "safari") {
                     if let url = model.webURL(.channel(channel.id)) { openURL(url) }
                 }
-                .buttonStyle(.bordered).controlSize(.small)
+                .purlayActionButton(.secondary, compact: true)
             }
             .padding(Spacing.space5)
         }
@@ -193,8 +236,14 @@ struct ChannelDetails: View {
         }
     }
 
-    private func notificationOption(_ title: LocalizedStringKey, level: NotificationLevel) -> some View {
-        Button {
+    private func notificationDropdownOption(
+        _ title: LocalizedStringKey,
+        systemImage: String,
+        level: NotificationLevel,
+        dismiss: @escaping () -> Void
+    ) -> some View {
+        PurlayDropdownItem(systemImage: systemImage, isSelected: channel.notificationLevel == level) {
+            dismiss()
             changingNotifications = true
             notificationFailed = false
             Task {
@@ -202,40 +251,35 @@ struct ChannelDetails: View {
                 changingNotifications = false
             }
         } label: {
-            if channel.notificationLevel == level { Label(title, systemImage: "checkmark") } else { Text(title) }
+            Text(title)
         }
     }
 
     private func detailAction(_ title: LocalizedStringKey, image: String, value: String?, action: @escaping () -> Void)
         -> some View
     {
-        Button(action: action) {
-            HStack(spacing: Spacing.space3) {
-                Image(systemName: image).foregroundStyle(Colors.accentText.style).frame(width: Size.sizeIconLg)
-                Text(title)
-                Spacer()
-                if let value { Text(value).foregroundStyle(NativePalette.secondary.style).monospacedDigit() }
-                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
-            }
-            .padding(Spacing.space3).contentShape(.rect)
-        }
-        .buttonStyle(.plain)
+        DetailActionRow(title: title, image: image, value: value, action: action)
     }
 
     private var index: some View {
         VStack(spacing: 0) {
             if !loading && !failed && (tab == .members || !files.isEmpty || cursor != nil) {
                 HStack {
-                    Image(systemName: "magnifyingglass").foregroundStyle(NativePalette.secondary.style)
+                    Image(systemName: "magnifyingglass").foregroundStyle(Brand.inkMuted)
                     TextField(tab == .members ? "Filter members" : "Filter these files", text: $query)
                         .textFieldStyle(.plain)
                     if !query.isEmpty {
                         Button("Clear Filter", systemImage: "xmark.circle.fill") { query = "" }
-                            .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(NativePalette.secondary.style)
+                            .labelStyle(.iconOnly)
+                            .purlayActionButton(.ghost, compact: true, shape: .circle)
                     }
                 }
                 .padding(Spacing.space3)
-                .background(.fill.quaternary, in: .rect(cornerRadius: Radius.radiusLg))
+                .background(Brand.surface050, in: .rect(cornerRadius: Radius.radiusLg))
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.radiusLg)
+                        .strokeBorder(Brand.borderSubtle, lineWidth: Stroke.strokeHairline)
+                }
                 .padding(Spacing.space3)
             }
             if loading {
@@ -248,7 +292,8 @@ struct ChannelDetails: View {
                 } description: {
                     Text("Check your connection and try again.")
                 } actions: {
-                    Button(action: refresh) { Text(EngineWords.tryAgain) }.glassButton()
+                    Button(action: refresh) { Text(EngineWords.tryAgain) }
+                        .purlayActionButton(.primary)
                 }
             } else if tab == .members {
                 memberList
@@ -280,34 +325,21 @@ struct ChannelDetails: View {
                     addingPeople = true
                 } label: {
                     Label("Add People…", systemImage: "person.badge.plus")
-                        .padding(.vertical, Spacing.space1)
                 }
-                .buttonStyle(.borderless)
+                .purlayActionButton(.secondary, compact: true)
+                .padding(.vertical, Spacing.space1)
             }
             ForEach(filteredMembers, id: \.id) { person in
-                Button {
-                    guard person.id != model.me?.user.id else { return }
+                let isSelf = person.id == model.me?.user.id
+                ChannelMemberRow(
+                    person: person,
+                    online: model.isOnline(person.id),
+                    isSelf: isSelf
+                ) {
+                    guard !isSelf else { return }
                     Task { if await model.openConversation(with: [person]) { close() } }
-                } label: {
-                    HStack(spacing: Spacing.space3) {
-                        PresenceAvatar(user: person, online: model.isOnline(person.id), size: Size.sizeAvatarLg)
-                        VStack(alignment: .leading, spacing: Spacing.space1) {
-                            Text(person.displayName).fontWeight(.medium)
-                            (model.isOnline(person.id) ? Text(SharedWords.online) : Text("Offline")).font(.caption)
-                                .foregroundStyle(
-                                    NativePalette.secondary.style)
-                        }
-                        Spacer()
-                        if person.id == model.me?.user.id {
-                            Text("You").font(.caption).foregroundStyle(NativePalette.secondary.style)
-                        }
-                    }
-                    .padding(.vertical, Spacing.space1).contentShape(.rect)
                 }
-                .buttonStyle(.plain)
-                .help(
-                    person.id == model.me?.user.id
-                        ? person.displayName : String(localized: "Message \(person.displayName)"))
+                .listRowBackground(Color.clear)
             }
         }
         .listStyle(.plain).scrollContentBackground(.hidden)
@@ -332,10 +364,12 @@ struct ChannelDetails: View {
                         Text(
                             "\(file.sender.displayName) · \(file.sentAt.date.formatted(date: .abbreviated, time: .omitted))"
                         )
-                        .font(.caption).foregroundStyle(NativePalette.secondary.style)
+                        .font(.caption).foregroundStyle(Brand.inkMuted)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    Divider()
+                    if file.attachment.id != filteredFiles.last?.attachment.id {
+                        Divider()
+                    }
                 }
                 if cursor != nil {
                     if paginationFailed {
@@ -350,7 +384,9 @@ struct ChannelDetails: View {
                     } label: {
                         if fileRequest != nil { ProgressView().controlSize(.small) } else { Text("Load More Files") }
                     }
-                    .glassButton().disabled(fileRequest != nil).frame(maxWidth: .infinity)
+                    .purlayActionButton(.secondary)
+                    .disabled(fileRequest != nil)
+                    .frame(maxWidth: .infinity)
                 }
             }
             .padding(Spacing.space4)
@@ -420,12 +456,75 @@ struct ChannelEmblem: View {
             } else {
                 Image(systemName: channel.type == .private ? "lock.fill" : "number")
                     .font(.system(size: size * 0.45, weight: .semibold))
-                    .foregroundStyle(Colors.accentText.style)
+                    .foregroundStyle(Brand.accentText)
                     .frame(width: size, height: size)
-                    .background(NativePalette.selection.style, in: .rect(cornerRadius: size * 0.28))
+                    .background(Brand.accentSoft, in: .rect(cornerRadius: size * 0.28))
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+private struct ChannelMemberRow: View {
+    let person: User
+    let online: Bool
+    let isSelf: Bool
+    let action: () -> Void
+    @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Spacing.space3) {
+                PresenceAvatar(user: person, online: online, size: Size.sizeAvatarLg)
+                VStack(alignment: .leading, spacing: Spacing.space1) {
+                    Text(person.displayName).fontWeight(.medium).foregroundStyle(Brand.ink)
+                    (online ? Text(SharedWords.online) : Text("Offline"))
+                        .font(.caption)
+                        .foregroundStyle(Brand.inkMuted)
+                }
+                Spacer()
+                if isSelf {
+                    Text("You").font(.caption).foregroundStyle(Brand.inkMuted)
+                }
+            }
+            .padding(.horizontal, Spacing.space2)
+            .padding(.vertical, Spacing.space1)
+            .background(hovering && !isSelf ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusLg))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(isSelf)
+        .onHover { hovering = $0 }
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
+        .help(isSelf ? person.displayName : String(localized: "Message \(person.displayName)"))
+    }
+}
+
+private struct DetailActionRow: View {
+    let title: LocalizedStringKey
+    let image: String
+    let value: String?
+    let action: () -> Void
+    @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Spacing.space3) {
+                Image(systemName: image).foregroundStyle(Brand.accentText).frame(width: Size.sizeIconLg)
+                Text(title).foregroundStyle(Brand.ink)
+                Spacer()
+                if let value { Text(value).foregroundStyle(Brand.inkMuted).monospacedDigit() }
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(Brand.inkSubtle)
+            }
+            .padding(Spacing.space3)
+            .background(hovering ? Brand.workHover : .clear)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
     }
 }
 #endif

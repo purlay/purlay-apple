@@ -124,5 +124,6 @@ struct OpenTopicsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .hoverEffect(.highlight)
     }
 }

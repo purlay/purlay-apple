@@ -1,4 +1,5 @@
 #if os(macOS)
+import PurlayDesign
 import PurlayTokens
 import PurlayWords
 import SwiftUI
@@ -28,6 +29,7 @@ struct ShortcutsSheet: View {
                 Row(keys: "⌥⌘F", what: "Search in this channel"),
                 Row(keys: "⇧⌘I", what: SharedWords.inbox),
                 Row(keys: "⌥⌘U", what: "Open Topics"),
+                Row(keys: "⌥⌘P", what: ProjectsWords.projects),
                 Row(keys: "⌥⇧⌘D", what: "Drafts"),
                 Row(keys: "⌥↑  ⌥↓", what: "Previous or next channel"),
                 Row(keys: "⌥⇧↑  ⌥⇧↓", what: "Previous or next channel with something to read"),
@@ -94,9 +96,17 @@ struct ShortcutsSheet: View {
                                 HStack(alignment: .firstTextBaseline) {
                                     Text(row.what)
                                     Spacer()
-                                    Text(row.keys).font(.caption.monospaced()).foregroundStyle(.secondary).fixedSize()
-                                        .padding(.horizontal, Spacing.space2).padding(.vertical, Spacing.space1)
-                                        .background(NativePalette.fill.style, in: .rect(cornerRadius: Radius.radiusSm))
+                                    Text(row.keys)
+                                        .font(.caption.monospaced())
+                                        .foregroundStyle(Brand.inkMuted)
+                                        .fixedSize()
+                                        .padding(.horizontal, Spacing.space2)
+                                        .padding(.vertical, Spacing.space1)
+                                        .background(Brand.surface200, in: .rect(cornerRadius: Radius.radiusSm))
+                                        .overlay {
+                                            RoundedRectangle(cornerRadius: Radius.radiusSm)
+                                                .strokeBorder(Brand.borderSubtle, lineWidth: Stroke.strokeHairline)
+                                        }
                                 }
                             }
                         }
@@ -108,6 +118,7 @@ struct ShortcutsSheet: View {
             }
         }
         .frame(width: Size.sizePalette, height: Size.sizeDialog + Spacing.space5)
+        .background(Brand.surface100)
     }
 }
 #endif

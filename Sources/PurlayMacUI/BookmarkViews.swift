@@ -1,5 +1,6 @@
 #if os(macOS)
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import PurlayWords
@@ -21,7 +22,7 @@ struct ChannelBar: View {
                     if channel.onlyAdminsPost {
                         Label("Announcements", systemImage: "megaphone")
                             .typeStyle(Typography.caption)
-                            .foregroundStyle(NativePalette.secondary.style)
+                            .foregroundStyle(Brand.inkMuted)
                             .help("Only owners and admins post here")
                             .accessibilityLabel("Announcement channel: only owners and admins post here")
                         if !bookmarks.isEmpty { Divider().frame(height: Size.sizeIconMd) }
@@ -31,7 +32,8 @@ struct ChannelBar: View {
                     }
                     if canChange && !bookmarks.isEmpty {
                         Button("Add Bookmark…", systemImage: "plus") { model.addingBookmark = channel.id }
-                            .labelStyle(.iconOnly).buttonStyle(.borderless)
+                            .labelStyle(.iconOnly)
+                            .purlayActionButton(.ghost, compact: true, shape: .circle)
                             .help("Add a bookmark to this channel")
                     }
                 }
@@ -40,7 +42,12 @@ struct ChannelBar: View {
             }
             .scrollIndicators(.never)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.bar)
+            .background(Brand.surface050)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(Brand.borderSubtle)
+                    .frame(height: Stroke.strokeHairline)
+            }
         }
     }
 }
@@ -50,7 +57,9 @@ struct BookmarkChip: View {
     let model: AppModel
     let bookmark: ChannelBookmark
     let canRemove: Bool
+    @State private var hovering = false
     @Environment(\.openURL) private var openURL
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button {
@@ -58,12 +67,22 @@ struct BookmarkChip: View {
         } label: {
             Label(bookmark.title, systemImage: "link")
                 .typeStyle(Typography.caption)
+                .foregroundStyle(hovering ? Brand.ink : Brand.inkMuted)
                 .lineLimit(1)
                 .padding(.horizontal, Spacing.space2)
                 .padding(.vertical, Spacing.space1)
-                .background(NativePalette.fill.style, in: .capsule)
+                .background(hovering ? Brand.navHover : Brand.surface200.opacity(0.75), in: .capsule)
+                .overlay {
+                    Capsule()
+                        .strokeBorder(
+                            hovering ? Brand.borderDefault : Brand.borderSubtle,
+                            lineWidth: Stroke.strokeHairline
+                        )
+                }
         }
         .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
         .help(bookmark.url)
         .contextMenu { BookmarkMenu(model: model, bookmark: bookmark, canRemove: canRemove) }
         .accessibilityHint(Text("Opens \(bookmark.url) in your browser"))
@@ -132,10 +151,11 @@ struct AddBookmarkSheet: View {
                         .onSubmit(add)
                         .onChange(of: title) { _, _ in outcome = nil }
                     Text("Optional. The site's name is used if left empty.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(Brand.inkMuted)
                 }
             }
             .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
             .frame(height: 180)
             .disabled(busy)
             if let feedback = outcome?.feedback {
@@ -143,27 +163,30 @@ struct AddBookmarkSheet: View {
                     .padding(.horizontal, Spacing.space5).padding(.bottom, Spacing.space3)
             }
             Divider()
-            GlassEffectContainer(spacing: Spacing.space2) {
-                HStack {
-                    Spacer()
-                    Button(role: .cancel) {
-                        dismiss()
-                    } label: {
-                        Text(SharedWords.cancel)
-                    }.keyboardShortcut(.cancelAction).glassButton()
-                        .disabled(busy)
-                    Button(action: add) {
-                        HStack {
-                            if busy { ProgressView().controlSize(.small) }
-                            Text(busy ? "Adding…" : "Add Bookmark")
-                        }
-                    }
-                    .keyboardShortcut(.defaultAction).glassButton(prominent: true).disabled(url == nil || busy)
+            HStack(spacing: Spacing.space2) {
+                Spacer()
+                Button(role: .cancel) {
+                    dismiss()
+                } label: {
+                    Text(SharedWords.cancel)
                 }
+                .keyboardShortcut(.cancelAction)
+                .purlayActionButton(.secondary)
+                .disabled(busy)
+                Button(action: add) {
+                    HStack {
+                        if busy { ProgressView().controlSize(.small) }
+                        Text(busy ? "Adding…" : "Add Bookmark")
+                    }
+                }
+                .keyboardShortcut(.defaultAction)
+                .purlayActionButton(.primary)
+                .disabled(url == nil || busy)
             }
-            .controlSize(.large).padding(Spacing.space4)
+            .padding(Spacing.space4)
         }
         .frame(width: Size.sizeDialog)
+        .background(Brand.surface100)
     }
 
     private func add() {
@@ -206,10 +229,10 @@ struct BookmarkDetails: View {
     var body: some View {
         if canChange || !bookmarks.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.space2) {
-                Text("BOOKMARKS").font(.caption.weight(.semibold)).foregroundStyle(NativePalette.secondary.style)
+                Text("BOOKMARKS").font(.caption.weight(.semibold)).foregroundStyle(Brand.inkMuted)
                 if bookmarks.isEmpty {
                     Text("Links kept at hand appear under the channel's header.")
-                        .font(.callout).foregroundStyle(NativePalette.secondary.style)
+                        .font(.callout).foregroundStyle(Brand.inkMuted)
                 }
                 ForEach(bookmarks, id: \.id) { bookmark in
                     HStack(spacing: Spacing.space2) {
@@ -219,15 +242,15 @@ struct BookmarkDetails: View {
                             Button("Remove \(bookmark.title)", systemImage: "xmark.circle") {
                                 Task { await model.removeBookmark(bookmark) }
                             }
-                            .labelStyle(.iconOnly).buttonStyle(.borderless)
-                            .foregroundStyle(NativePalette.secondary.style)
+                            .labelStyle(.iconOnly)
+                            .purlayActionButton(.ghost, compact: true, shape: .circle)
                             .help("Remove bookmark")
                         }
                     }
                 }
                 if canChange {
                     Button("Add Bookmark…", systemImage: "plus") { model.addingBookmark = channel.id }
-                        .buttonStyle(.bordered).controlSize(.small)
+                        .purlayActionButton(.secondary, compact: true)
                 }
             }
         }
@@ -242,12 +265,20 @@ struct AnnouncementNote: View {
             systemImage: "megaphone"
         )
         .typeStyle(Typography.label)
-        .foregroundStyle(NativePalette.secondary.style)
+        .foregroundStyle(Brand.inkMuted)
         .padding(.horizontal, Spacing.space4)
         .padding(.vertical, Spacing.space3)
-        .frame(maxWidth: Size.sizeFeedMax, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radiusXl))
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.radiusXl)
+                .strokeBorder(Brand.workBorder, lineWidth: Stroke.strokeHairline)
+        }
+        .purlayTokenShadow(Shadows.shadowCard, intensity: 0.22)
+        .frame(maxWidth: Size.sizeFeedMax)
+        .padding(.horizontal, Spacing.space4)
+        .padding(.bottom, Spacing.space3)
         .frame(maxWidth: .infinity)
-        .background(.bar)
         .accessibilityElement(children: .combine)
     }
 }
@@ -264,20 +295,20 @@ struct PostingDetails: View {
     var body: some View {
         if channel.type != .directMessage {
             VStack(alignment: .leading, spacing: Spacing.space2) {
-                Text("POSTING").font(.caption.weight(.semibold)).foregroundStyle(NativePalette.secondary.style)
+                Text("POSTING").font(.caption.weight(.semibold)).foregroundStyle(Brand.inkMuted)
                 Label(
                     channel.onlyAdminsPost ? "Only owners and admins can post" : "Everyone in the channel can post",
                     systemImage: channel.onlyAdminsPost ? "megaphone" : "bubble.left.and.bubble.right"
                 )
                 if channel.onlyAdminsPost {
                     Text("Everyone in the channel can still reply in threads.")
-                        .font(.caption).foregroundStyle(NativePalette.secondary.style)
+                        .font(.caption).foregroundStyle(Brand.inkMuted)
                 }
                 if isAdmin && channel.state != nil {
                     Button("Change in Browser…", systemImage: "safari") {
                         if let url = model.webURL(.channel(channel.id)) { openURL(url) }
                     }
-                    .buttonStyle(.bordered).controlSize(.small)
+                    .purlayActionButton(.secondary, compact: true)
                     .help("Who can post is changed in the channel's settings in the browser")
                 }
             }

@@ -1,5 +1,6 @@
 #if os(macOS)
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import PurlayWords
@@ -13,13 +14,13 @@ struct SheetHeading: View {
     var body: some View {
         HStack(spacing: Spacing.space3) {
             Image(systemName: image)
-                .font(.title3.weight(.medium)).foregroundStyle(Colors.accentText.style)
+                .font(.title3.weight(.medium)).foregroundStyle(Brand.accentText)
                 .frame(width: Size.sizeRailItem, height: Size.sizeRailItem)
-                .background(NativePalette.selection.style, in: .rect(cornerRadius: Radius.radius2xl))
+                .background(Brand.accentSoft, in: .rect(cornerRadius: Radius.radius2xl))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Spacing.space1) {
-                Text(title).font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                Text(subtitle).font(.callout).foregroundStyle(NativePalette.secondary.style)
+                Text(title).font(.title2.bold()).foregroundStyle(Brand.ink).accessibilityAddTraits(.isHeader)
+                Text(subtitle).font(.callout).foregroundStyle(Brand.inkMuted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -36,7 +37,7 @@ extension EnvironmentValues {
     }
 }
 
-/// A sheet's fixed size, or, as a page, the room the window gives it up to a width that reads well.
+/// A sheet's fixed size, or, as a page, full-width so dividers span the pane cleanly while header/content align to 880pt.
 struct ModalFrame: ViewModifier {
     let width: Double
     let height: Double
@@ -44,7 +45,7 @@ struct ModalFrame: ViewModifier {
 
     @ViewBuilder func body(content: Content) -> some View {
         if isPage {
-            content.frame(maxWidth: 880).frame(maxWidth: .infinity, maxHeight: .infinity)
+            content.frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             content.frame(width: width, height: height)
         }
@@ -74,17 +75,20 @@ struct SheetHeader: View {
                         Image(systemName: "arrow.clockwise")
                     }
                 }
-                .labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(NativePalette.secondary.style)
+                .labelStyle(.iconOnly)
+                .purlayActionButton(.ghost, compact: true, shape: .circle)
                 .help(Text(SharedWords.refresh)).fixedSize().disabled(refreshing)
             }
             if !isPage {
                 Button(action: close) { Text(closeTitle) }
                     .keyboardShortcut(.cancelAction)
-                    .glassButton()
+                    .purlayActionButton(.secondary, compact: true)
                     .fixedSize()
             }
         }
         .padding(Spacing.space5)
+        .frame(maxWidth: isPage ? 880 : .infinity)
+        .frame(maxWidth: .infinity)
         .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -104,12 +108,12 @@ struct EmptyState: View {
     var body: some View {
         ContentUnavailableView {
             Label {
-                Text(title).foregroundStyle(NativePalette.ink.style)
+                Text(title).foregroundStyle(Brand.ink)
             } icon: {
-                Image(systemName: systemImage).foregroundStyle(NativePalette.secondary.style)
+                Image(systemName: systemImage).foregroundStyle(Brand.inkMuted)
             }
         } description: {
-            if let description { description.foregroundStyle(NativePalette.secondary.style) }
+            if let description { description.foregroundStyle(Brand.inkMuted) }
         }
     }
 
@@ -128,7 +132,7 @@ struct ActionFeedback: View {
 
     var body: some View {
         Label(message, systemImage: systemImage)
-            .foregroundStyle(isError ? Colors.dangerText.style : NativePalette.secondary.style)
+            .foregroundStyle(isError ? Brand.dangerText : Brand.inkMuted)
     }
 }
 
@@ -163,7 +167,7 @@ struct Avatar: View {
             Circle().fill(background.style)
             Text(initials)
                 .font(.system(size: size * 0.38, weight: .semibold, design: .rounded))
-                .foregroundStyle(NativePalette.ink.style)
+                .foregroundStyle(Brand.ink)
                 .minimumScaleFactor(0.5)
             if let url = pictureURL {
                 AsyncImage(
@@ -229,14 +233,26 @@ struct PresenceAvatar: View {
     private var size: Double { avatar.size }
 
     var body: some View {
-        avatar
-            .overlay(alignment: .bottomTrailing) {
-                Circle()
-                    .fill(online ? Colors.success.style : NativePalette.tertiary.style)
-                    .frame(width: size * 0.36, height: size * 0.36)
-                    .overlay(Circle().stroke(NativePalette.canvas.style, lineWidth: Stroke.strokeFocus))
-                    .offset(x: Stroke.strokeHairline, y: Stroke.strokeHairline)
-            }
+        let dotSize = size * 0.36
+        let cutoutSize = dotSize + Stroke.strokeFocus * 1.5
+        ZStack(alignment: .bottomTrailing) {
+            avatar
+                .overlay(alignment: .bottomTrailing) {
+                    Circle()
+                        .frame(width: dotSize, height: dotSize)
+                        .background {
+                            Circle()
+                                .frame(width: cutoutSize, height: cutoutSize)
+                        }
+                        .offset(x: Stroke.strokeHairline, y: Stroke.strokeHairline)
+                        .blendMode(.destinationOut)
+                }
+                .compositingGroup()
+            Circle()
+                .fill(online ? Brand.success : Brand.inkSubtle)
+                .frame(width: dotSize, height: dotSize)
+                .offset(x: Stroke.strokeHairline, y: Stroke.strokeHairline)
+        }
     }
 }
 
@@ -247,10 +263,10 @@ struct CountBadge: View {
     var body: some View {
         Text(count > 99 ? "99+" : "\(count)")
             .font(Typography.caption.font.weight(.semibold).monospacedDigit())
-            .foregroundStyle(Colors.onAccent.style)
+            .foregroundStyle(Brand.onAccent)
             .padding(.horizontal, Spacing.space1 + Stroke.strokeFocus)
             .frame(minWidth: Size.sizeBadge, minHeight: Size.sizeBadge)
-            .background(Colors.accent.style, in: Capsule())
+            .background(Brand.accent, in: Capsule())
             .accessibilityLabel(Text("\(count)"))
     }
 }
@@ -265,7 +281,7 @@ struct DayDivider: View {
             Text(label)
                 .typeStyle(Typography.caption)
                 .fontWeight(.semibold)
-                .foregroundStyle(NativePalette.secondary.style)
+                .foregroundStyle(Brand.inkMuted)
                 .fixedSize()
             rule
         }
@@ -276,7 +292,7 @@ struct DayDivider: View {
     }
 
     private var rule: some View {
-        Rectangle().fill(NativePalette.divider.style).frame(height: Stroke.strokeHairline)
+        Rectangle().fill(Brand.borderSubtle).frame(height: Stroke.strokeHairline)
     }
 
     private var label: String {
@@ -350,6 +366,29 @@ struct FlowLayout: Layout {
             rows[rows.count - 1] = row
         }
         return rows.filter { !$0.indices.isEmpty }
+    }
+}
+
+/// Compact hardware-style keycap badge (`↩`, `⇧↩`, `⎋`) for macOS keyboard hints.
+struct KeycapPill: View {
+    let symbol: String
+
+    init(_ symbol: String) {
+        self.symbol = symbol
+    }
+
+    var body: some View {
+        Text(verbatim: symbol)
+            .font(.system(size: 11, weight: .medium, design: .rounded))
+            .foregroundStyle(Brand.ink)
+            .padding(.horizontal, Spacing.space1_5)
+            .padding(.vertical, 1)
+            .background(Brand.surfaceRaised2, in: .rect(cornerRadius: Radius.radiusSm))
+            .overlay {
+                RoundedRectangle(cornerRadius: Radius.radiusSm)
+                    .strokeBorder(Brand.borderSubtle, lineWidth: Stroke.strokeHairline)
+            }
+            .accessibilityHidden(true)
     }
 }
 #endif

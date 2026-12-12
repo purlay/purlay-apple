@@ -3,21 +3,13 @@
 The entry point: where things stand, what holds the code in shape, and which document to read when. The repository's own
 [README](../README.md) is the short version for a visitor.
 
-## Where things stand (2026-11-27)
+## Where things stand (2026-12-12)
 
-- **Mac:** released; the versions, shipped and waiting, are in [`Apps/macOS/CHANGELOG.md`](../Apps/macOS/CHANGELOG.md). FR-101 to FR-124 work; followed threads (FR-125) wait for the contract.
+- **Mac:** redesigned with tonal depth, a two-product (`Chat` / `Projects`) Liquid Glass rail, workspace time zone settings, clickable `PRJ-12` work item references, and shared `FeatureProjects` views injected from the Mac composition root ([`Apps/macOS/CHANGELOG.md`](../Apps/macOS/CHANGELOG.md)).
   **No Mac release from this repository until TD-019 is repaid:** installed Macs read the archived purlay-macos's releases, so
   a release made here is never offered to them ([runbook](runbooks/mac-update-feed.md)).
-- **iPhone and iPad:** works against a real server (launch, handshake, sign-in through the system browser, resuming a session),
-  in English and Turkish, with the launch screen, connecting and Welcome of the [entry design](design/entry-shell-account.md),
-  a first shell (tabs or sidebar, the workspace switcher, Sign Out) and native Chat (channels, history, sending), built before
-  their design (TD-027). Nothing is distributed: Q-001 blocks it.
-- **Old repositories:** purlay-swift, purlay-macos and purlay-ios are archived (read-only); this repository is the only home.
-  Their work up to their final commits (purlay-swift `83f32d7`, purlay-macos `b468562`, purlay-ios `c25436e`) is here, except
-  unfinished work, which is carried in the draft pull request `wip/macos-parity`; what only managed the separate repositories
-  (package pins, the Swift package's releases) has no place here and was left out.
-- **The engine:** shared by both apps; speaks the contract of server 0.9.1 and reads servers from 0.5.0
-  ([contract drift](runbooks/contract-drift.md)).
+- **iPhone and iPad:** updated to server `0.10.2` with shared `FeatureProjects`, an adaptive `.sidebarAdaptable` iPadOS experience (sidebar + `.inspector` panel + hardware keyboard shortcuts), full Chat & workspace parity (message edit/versions, forward, share, bookmarks, reminders, scheduled, drafts, full emoji reactions, autocomplete), and `PURLAY_DEMO_PREVIEW=1` debug demo mode ([`Apps/iOS/CHANGELOG.md`](../Apps/iOS/CHANGELOG.md)).
+- **The engine & design system:** shared by all three platforms; speaks the contract of server `0.10.2` (`projects` module replacing legacy `issues`, `work_item_*` inbox updates, `time-zone`), `PurlayTokens` v6 (`.work` typography, multi-layer shadows), and shared `PurlayDesign` primitives (`PurlayCard`, `PurlaySegmentedPill`, `PurlayStatusPill`, `PurlayBadge`, `PurlayNoticeBanner`, `PurlayTone`).
 - **CI and releases:** the lanes run side by side behind one required check; releases run from tags
   ([ci.md](development/ci.md), [releasing.md](development/releasing.md)). Their times on hosted runners are estimates until the
   first week of runs (TD-021).

@@ -1,5 +1,6 @@
 #if os(macOS)
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import SwiftUI
@@ -19,7 +20,7 @@ struct DeviceSessionsSection: View {
                 ForEach(sessions, id: \.id) { session in row(session) }
             } else if failed {
                 HStack {
-                    Text("Could not load your devices.").foregroundStyle(NativePalette.secondary.style)
+                    Text("Could not load your devices.").foregroundStyle(Brand.inkMuted)
                     Spacer()
                     Button("Try Again") { Task { await load() } }
                 }
@@ -45,7 +46,7 @@ struct DeviceSessionsSection: View {
     private func row(_ session: DeviceSession) -> some View {
         HStack(spacing: Spacing.space3) {
             Image(systemName: Self.symbol(for: session))
-                .foregroundStyle(NativePalette.secondary.style)
+                .foregroundStyle(Brand.inkMuted)
                 .frame(width: Size.sizeIconLg)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
@@ -57,7 +58,7 @@ struct DeviceSessionsSection: View {
                             localized:
                                 "Last used \(session.lastUsedAt.date.formatted(.relative(presentation: .named)))")
                 )
-                .font(.caption).foregroundStyle(NativePalette.secondary.style)
+                .font(.caption).foregroundStyle(Brand.inkMuted)
             }
             Spacer()
             if !session.current {

@@ -6,6 +6,10 @@ land, headed "Unreleased" until it ships (`scripts/ci/changelog-versions` requir
 
 ## [0.1.0] — Unreleased
 
+- Upgraded to server contract `0.10.2` and `PurlayTokens` v6: replaced legacy Issues with the shared **Projects** module (Overview KPIs & health breakdown, My Work planning buckets, No Project triage, List & 6-tone Kanban Board detail views, and work item inspector/editor).
+- First-class iPadOS adaptive shell (`.sidebarAdaptable` sidebar covering Chat & Projects, `.inspector` work item & thread side panels, and hardware keyboard shortcuts `⌘K`, `⌘1–5`, `⌘N`).
+- Complete Chat & Workspace parity on iPhone and iPad: edit messages with edit history, forward & share, quick Remind Me presets, full emoji reaction picker, clickable `PRJ-12` work item references, interactive person cards, channel bookmarks bar, add people & leave channel, thread follow toggle, `@mention` / `:emoji:` / `/slash` autocomplete, document file attachments, scheduled messages, Reminders/Scheduled/Drafts screens, connection status bar, `purlay://` deep linking, and Quiet Hours + Workspace Time Zone settings.
+- Expanded Debug Demo mode (`PURLAY_DEMO_PREVIEW=1`) with live Projects & Chat seed data.
 - Sign in through your browser, on the server's own page: the app never asks for your password, and keeps you signed in.
 - English and Turkish for every sentence; the problem screens say what is wrong in words for a person and offer Try Again.
 - A launch screen of the Purlay mark, which stays in place while the app connects and becomes the Welcome screen.

@@ -1,17 +1,27 @@
 #if os(macOS)
 import AppKit
+import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import PurlayWords
 import SwiftUI
 
 /// The window's content: one screen for each phase the model can be in, and no other.
-public struct RootView: View {
+public struct RootView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
     private let model: AppModel
+    private let projectsContent: () -> ProjectsContent
+    private let workItemInspector: (WorkItem) -> WorkItemInspectorContent
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(model: AppModel) {
+    public init(
+        model: AppModel,
+        @ViewBuilder projectsContent: @escaping () -> ProjectsContent,
+        @ViewBuilder workItemInspector: @escaping (WorkItem) -> WorkItemInspectorContent
+    ) {
         self.model = model
+        self.projectsContent = projectsContent
+        self.workItemInspector = workItemInspector
     }
 
     /// The phase as a plain value, without what a problem carries, so a new problem does not replay the fade.
@@ -40,13 +50,16 @@ public struct RootView: View {
         case .signedOut: SignInView(model: model, busy: false)
         case .signingIn: SignInView(model: model, busy: true)
         case .ready:
-            if model.chatAvailable { MainView(model: model) } else { ChatOffView(model: model) }
+            if model.chatAvailable || model.projectsAvailable {
+                MainView(model: model, projectsContent: projectsContent, workItemInspector: workItemInspector)
+            } else {
+                ChatOffView(model: model)
+            }
         }
     }
 
     public var body: some View {
         Group {
-            // Connecting and loading are one wait, so they are one view: the icon keeps breathing and only the words change.
             if let wait = waitingLabel {
                 LaunchView(label: wait)
             } else {
@@ -54,14 +67,18 @@ public struct RootView: View {
             }
         }
         .transition(.opacity)
-        // Each phase fades into the next instead of cutting: connecting, signing in, loading, the workspace.
         .animation(reduceMotion ? nil : Motion.easingStandard.animation(Motion.durationStep), value: phaseKey)
         .frame(minWidth: 640, minHeight: 420)
-        // One accent: the system's prominent buttons, selections and toggles take the brand's blue, as the token views do.
         .tint(Colors.accent.color)
         .modifier(AppearancePreference())
         .modifier(ActivityReporter(model: model))
         .focusedSceneValue(\.purlayModel, model)
+    }
+}
+
+extension RootView where ProjectsContent == EmptyView, WorkItemInspectorContent == EmptyView {
+    public init(model: AppModel) {
+        self.init(model: model, projectsContent: { EmptyView() }, workItemInspector: { _ in EmptyView() })
     }
 }
 
@@ -90,20 +107,18 @@ struct ChatOffView: View {
                         } label: {
                             Label(page.title, systemImage: page.image)
                         }
-                        .glassButton(prominent: page == .workspace)
+                        .purlayActionButton(page == .workspace ? .primary : .secondary)
                     }
                 }
             }
             Button("Sign Out") { Task { await model.signOut(.thisDevice) } }
+                .purlayActionButton(.ghost)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(NativePalette.canvas.style)
+        .background(Brand.surface100)
     }
 }
 
-/// Tells the model when the person uses the app (D-143, D-257): a key, a click, a moving pointer, the wheel. Only this app's events
-/// are seen, and the model listens only while its own window is in front; the engine rations what reaches the server to one word a
-/// minute. A window left open on a desk says nothing, so the person shows as away after `AWAY_AFTER_MS`.
 private struct ActivityReporter: ViewModifier {
     let model: AppModel
     @State private var monitor: Any?

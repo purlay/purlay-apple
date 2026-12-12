@@ -1,5 +1,6 @@
 #if os(macOS)
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import PurlayWords
@@ -21,7 +22,12 @@ struct ConnectionBar: View {
             }
             .padding(.horizontal, Spacing.space3)
             .padding(.vertical, Spacing.space1 + Stroke.strokeFocus)
-            .background(.bar)
+            .background(Brand.surface050)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(Brand.borderSubtle)
+                    .frame(height: Stroke.strokeHairline)
+            }
             .accessibilityElement(children: .combine)
         }
     }
@@ -52,7 +58,12 @@ struct NoticeBanner: View {
         }
         .padding(.horizontal, Spacing.space3)
         .padding(.vertical, Spacing.space2)
-        .background(.bar)
+        .background(Brand.surface050)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(Brand.borderSubtle)
+                .frame(height: Stroke.strokeHairline)
+        }
         .accessibilityElement(children: .combine)
     }
 }

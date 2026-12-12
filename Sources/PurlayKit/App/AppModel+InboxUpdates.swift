@@ -102,17 +102,24 @@ extension AppModel {
         }
     }
 
-    /// Takes the person to what an update is about, and reads it. An issue opens in the issues page; the subject of a module this
+    /// Takes the person to what an update is about, and reads it. A Projects notice opens in Projects; the subject of a module this
     /// app has no screen for is only read: there is no page of it to take the person to.
     public func openUpdate(_ row: InboxUpdateRow) async -> URL? {
         await markUpdateRead(row.id)
         switch row.kind {
-        case .issueAssigned:
-            if hasModule(.issues) {
-                await openIssues()
+        case .workItemAssigned, .workItemMentioned, .workItemCommented, .workItemStatusChanged, .workItemUnblocked:
+            if hasModule(.projects) {
+                await openProjects()
+                await openWorkItem(id: row.subject)
                 return nil
             }
-            return webURL(.issues)
+            return webURL(.workItem(row.subject))
+        case .projectDueChanged:
+            if hasModule(.projects) {
+                await openProjects(section: .project(row.subject))
+                return nil
+            }
+            return webURL(.projects)
         case .other: return nil
         }
     }

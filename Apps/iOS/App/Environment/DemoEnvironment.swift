@@ -34,9 +34,17 @@ enum DemoEnvironment {
             "purlay-demo-preview", isDirectory: true)
         let backend = DemoBackend(appVersion: version)
         activeBackend = backend
+        let sessions = InMemoryDemoSessionStore()
+        if ProcessInfo.processInfo.environment["PURLAY_DEMO_SIGNED_IN"] == "1",
+            let server = try? ServerAddress.parse(ServerAddress.hosted, allowsLocalHTTP: false)
+        {
+            try? sessions.save(
+                StoredSession(cookie: "demo-session-ios", expiresAt: nil, origin: server.description),
+                for: server)
+        }
         return AppEnvironment(
             transport: DemoTransport(backend: backend),
-            sessions: InMemoryDemoSessionStore(),
+            sessions: sessions,
             preferences: InMemoryDemoPreferences(),
             authenticator: DemoAuthenticator(),
             appVersion: version,
@@ -219,6 +227,8 @@ private actor DemoBackend {
     private let elifUser: User
 
     private var profile: Profile
+    private var quietHours: QuietHours?
+    private var workspaceTimeZones: [Uuid: String] = [:]
     private var deepWorkByWorkspace: [Uuid: Timestamp] = [:]
     private var channels: [Channel]
     private var messagesByChannel: [Uuid: [Message]]
@@ -227,6 +237,14 @@ private actor DemoBackend {
     private var notifications: [PurlayContract.Notification]
     private var savedItems: [SavedItem]
     private var pinsByChannel: [Uuid: [PinnedMessage]]
+    private var bookmarksByChannel: [Uuid: [ChannelBookmark]]
+    private var messageVersionsByID: [Uuid: [MessageVersion]]
+    private var reminders: [MessageReminder]
+    private var scheduledMessages: [ScheduledMessage]
+    private var projectsByWorkspace: [Uuid: [Project]]
+    private var projectDetails: [Uuid: ProjectDetail]
+    private var workItems: [WorkItem]
+    private var myWorkPlacements: [String: MyWorkPlacement]
     private var deviceSessions: [DeviceSession]
     private var uploadedBlobs: [Uuid: Data] = [:]
     private var nextSeq = 1100
@@ -296,6 +314,19 @@ private actor DemoBackend {
         self.notifications = seed.notifications
         self.savedItems = seed.savedItems
         self.pinsByChannel = seed.pinsByChannel
+        self.bookmarksByChannel = seed.bookmarksByChannel
+        self.messageVersionsByID = seed.messageVersionsByID
+        self.reminders = seed.reminders
+        self.scheduledMessages = seed.scheduledMessages
+
+        let projectSeed = DemoBackend.makeProjectSeed(
+            acmeLabsID: acmeLabsID, acmeGrowthID: acmeGrowthID,
+            mePublic: mePublic, selin: selinUser, mert: mertUser, elif: elifUser)
+        self.projectsByWorkspace = projectSeed.projectsByWorkspace
+        self.projectDetails = projectSeed.projectDetails
+        self.workItems = projectSeed.workItems
+        self.myWorkPlacements = projectSeed.myWorkPlacements
+        self.workspaceTimeZones = [acmeLabsID: "Europe/Istanbul", acmeGrowthID: "Europe/Istanbul"]
     }
 
     func registerSocket(_ socket: DemoSocketHandle) {
@@ -339,6 +370,10 @@ private actor DemoBackend {
         let notifications: [PurlayContract.Notification]
         let savedItems: [SavedItem]
         let pinsByChannel: [Uuid: [PinnedMessage]]
+        var bookmarksByChannel: [Uuid: [ChannelBookmark]] = [:]
+        var messageVersionsByID: [Uuid: [MessageVersion]] = [:]
+        var reminders: [MessageReminder] = []
+        var scheduledMessages: [ScheduledMessage] = []
     }
 
     private static func makeSeed(
@@ -500,8 +535,9 @@ private actor DemoBackend {
 
         let engPRMsg = Message(
             attachments: [], channelId: engID,
-            content: "PR #418 is green on iOS 27.2 Simulator and `scripts/enforcement` passed every rule.",
-            createdAt: t(18), deletedAt: nil, editedAt: nil,
+            content:
+                "PR #418 is green on iOS 27.2 Simulator (tracks PRJ-101 and DES-12) and `scripts/enforcement` passed every rule.",
+            createdAt: t(18), deletedAt: nil, editedAt: t(16),
             githubEvent: .pullRequest(
                 .init(
                     action: .opened, actor: "mert", number: 418, repository: "acme/purlay-ios",
@@ -601,7 +637,8 @@ private actor DemoBackend {
             sender: elifUser, thread: nil)
         let mktMsg3 = Message(
             attachments: [], channelId: mktID,
-            content: "Day-1 activation funnel target: **+18% trial-to-workspace conversion** on mobile deep links.",
+            content:
+                "Day-1 activation funnel target for DES-12: **+18% trial-to-workspace conversion** on mobile deep links.",
             createdAt: t(14), deletedAt: nil, editedAt: nil, githubEvent: nil, id: mktLast,
             mentions: [], parentId: nil, reactions: [], sender: elifUser, thread: nil)
 
@@ -713,9 +750,60 @@ private actor DemoBackend {
         notifications += extras.notifications
         savedItems += extras.savedItems
 
+        let bookmarksByChannel: [Uuid: [ChannelBookmark]] = [
+            engID: [
+                ChannelBookmark(
+                    addedAt: t(60), addedBy: selinUser, channelId: engID, id: DemoBackend.uuid(901),
+                    title: "iOS Architecture Spec", url: "https://purlay.app/docs/ios-architecture"),
+                ChannelBookmark(
+                    addedAt: t(40), addedBy: mertUser, channelId: engID, id: DemoBackend.uuid(902),
+                    title: "TestFlight Dashboard", url: "https://appstoreconnect.apple.com"),
+            ],
+            mktID: [
+                ChannelBookmark(
+                    addedAt: t(50), addedBy: elifUser, channelId: mktID, id: DemoBackend.uuid(903),
+                    title: "Launch Press Kit", url: "https://purlay.app/press")
+            ],
+        ]
+
+        let messageVersionsByID: [Uuid: [MessageVersion]] = [
+            engPRMsg.id: [
+                MessageVersion(
+                    content: "PR #418 is green on iOS 27.2 Simulator and `scripts/enforcement` passed every rule.",
+                    id: DemoBackend.uuid(911), replacedAt: t(16)),
+                MessageVersion(
+                    content: "PR #418 is queued for iOS 27.2 Simulator verification.",
+                    id: DemoBackend.uuid(912), replacedAt: t(17)),
+            ]
+        ]
+
+        let future1h = Timestamp(now.addingTimeInterval(3_600))
+        let futureTomorrow = Timestamp(now.addingTimeInterval(86_400))
+        let reminders: [MessageReminder] = [
+            MessageReminder(
+                createdAt: t(10), id: DemoBackend.uuid(921), message: engQuestionMsg, remindAt: future1h),
+            MessageReminder(
+                createdAt: t(5), id: DemoBackend.uuid(922), message: mktMsg1, remindAt: futureTomorrow),
+        ]
+
+        let scheduledMessages: [ScheduledMessage] = [
+            ScheduledMessage(
+                attachments: [], channelId: engID,
+                content: "Weekly iOS 27 performance triage starts in 15 minutes — please add PRJ-101 updates.",
+                createdAt: t(12), failureCode: nil, id: DemoBackend.uuid(931), parentId: nil,
+                sendAt: future1h, sentMessageId: nil, state: .pending, updatedAt: t(12)),
+            ScheduledMessage(
+                attachments: [], channelId: relID,
+                content: "Cutting TestFlight build 2.4.0-rc2 for QA sign-off.",
+                createdAt: t(8), failureCode: nil, id: DemoBackend.uuid(932), parentId: nil,
+                sendAt: futureTomorrow, sentMessageId: nil, state: .pending, updatedAt: t(8)),
+        ]
+
         return Seed(
             channels: channels, messagesByChannel: messagesByChannel, threadReplies: threadReplies,
-            notifications: notifications, savedItems: savedItems, pinsByChannel: pinsByChannel)
+            notifications: notifications, savedItems: savedItems, pinsByChannel: pinsByChannel,
+            bookmarksByChannel: bookmarksByChannel, messageVersionsByID: messageVersionsByID,
+            reminders: reminders, scheduledMessages: scheduledMessages)
     }
 
     /// Message ids sort as text in the order of their time, and the app places a message by its id alone. The seed was written
@@ -762,6 +850,15 @@ private actor DemoBackend {
                 return copy
             }
         }
+        let messageVersions = Dictionary(
+            uniqueKeysWithValues: seed.messageVersionsByID.map { id, versions in
+                (new(id), versions)
+            })
+        let reminders = seed.reminders.map { reminder -> MessageReminder in
+            var copy = reminder
+            copy.message = moved(reminder.message)
+            return copy
+        }
         return Seed(
             channels: channels,
             messagesByChannel: seed.messagesByChannel.mapValues { $0.map(moved).sorted { $0.id < $1.id } },
@@ -769,7 +866,9 @@ private actor DemoBackend {
                 uniqueKeysWithValues: seed.threadReplies.map { root, replies in
                     (new(root), replies.map(moved).sorted { $0.id < $1.id })
                 }),
-            notifications: notifications, savedItems: savedItems, pinsByChannel: pins)
+            notifications: notifications, savedItems: savedItems, pinsByChannel: pins,
+            bookmarksByChannel: seed.bookmarksByChannel, messageVersionsByID: messageVersions,
+            reminders: reminders, scheduledMessages: seed.scheduledMessages)
     }
 
     /// The mention badge of a channel is what is still unread among its notifications, as on the server; the seed wrote both by hand.
@@ -786,7 +885,9 @@ private actor DemoBackend {
         }
         return Seed(
             channels: channels, messagesByChannel: seed.messagesByChannel, threadReplies: seed.threadReplies,
-            notifications: seed.notifications, savedItems: seed.savedItems, pinsByChannel: seed.pinsByChannel)
+            notifications: seed.notifications, savedItems: seed.savedItems, pinsByChannel: seed.pinsByChannel,
+            bookmarksByChannel: seed.bookmarksByChannel, messageVersionsByID: seed.messageVersionsByID,
+            reminders: seed.reminders, scheduledMessages: seed.scheduledMessages)
     }
 
     /// Takes in a message the person sent, under the id the app made for it, which the acknowledgement and the echo carry back. A
@@ -848,9 +949,9 @@ private actor DemoBackend {
                 auth: AuthMethods(
                     email: true, github: true, google: true, oidc: nil, password: true, signUp: .open),
                 capabilities: ClientInfo.Capabilities(
-                    apnsNotifications: true, messageReminders: false, nativeFreshSignIn: true,
+                    apnsNotifications: true, messageReminders: true, nativeFreshSignIn: true,
                     notificationTypeFilters: true, personalExportDownload: false, personalMessageDeletion: true,
-                    scheduledMessages: false),
+                    scheduledMessages: true),
                 contractVersion: ContractConstants.contractVersion,
                 minClient: ClientInfo.MinClient(
                     ios: .init(appVersion: nil, contractVersion: nil, downloadUrl: nil),
@@ -918,7 +1019,14 @@ private actor DemoBackend {
         }
 
         if method == "GET" && path == "/api/me/quiet-hours" {
-            return jsonResponse(200, QuietHoursSetting(quietHours: nil, timeZone: profile.timeZone))
+            return jsonResponse(200, QuietHoursSetting(quietHours: quietHours, timeZone: profile.timeZone))
+        }
+
+        if method == "PUT" && path == "/api/me/quiet-hours" {
+            if let body = request.body, let req = try? decoder.decode(SetQuietHoursRequest.self, from: body) {
+                quietHours = req.quietHours
+            }
+            return jsonResponse(200, QuietHoursSetting(quietHours: quietHours, timeZone: profile.timeZone))
         }
 
         if method == "GET" && path == "/api/me/missed-mail" {
@@ -1140,9 +1248,17 @@ private actor DemoBackend {
         case ("GET", "saved-searches"):
             return jsonResponse(200, SavedSearchPage(data: [], nextCursor: nil))
         case ("GET", "reminders"):
-            return jsonResponse(200, MessageReminderList())
+            return jsonResponse(200, reminders)
         case ("GET", "scheduled"):
-            return jsonResponse(200, ScheduledMessageList())
+            return jsonResponse(200, scheduledMessages)
+        case ("PUT", "time-zone"):
+            let req = body.flatMap { try? decoder.decode(SetWorkspaceTimeZoneRequest.self, from: $0) }
+            let tz = req?.timeZone
+            workspaceTimeZones[workspaceID] = tz
+            profile.timeZone = tz
+            return jsonResponse(200, WorkspaceTimeZoneSetting(effectiveTimeZone: tz ?? "UTC", timeZone: tz))
+        case ("GET", "find"):
+            return jsonResponse(200, findAcrossSources(workspaceID: workspaceID, query: query))
         case ("POST", "uploads"):
             guard let idText = query["id"], let uploadID = Uuid(idText) else {
                 return HTTPResponse(status: 400)
@@ -1150,11 +1266,19 @@ private actor DemoBackend {
             let raw = body ?? Data()
             uploadedBlobs[uploadID] = raw
             let name = query["name"] ?? "upload.jpg"
+            let kind: AttachmentKind =
+                name.lowercased().hasSuffix(".pdf") || name.lowercased().hasSuffix(".txt") ? .file : .image
+            let mime = kind == .file ? "application/pdf" : "image/jpeg"
             let attachment = Attachment(
-                fileName: name, height: nil, id: uploadID, kind: .image, mimeType: "image/jpeg",
+                fileName: name, height: nil, id: uploadID, kind: kind, mimeType: mime,
                 sizeBytes: raw.count, width: nil)
             return jsonResponse(201, attachment)
         default:
+            if let projectResponse = handleWorkspaceProjectRoute(
+                method: method, workspaceID: workspaceID, rest: suffix, query: query, body: body)
+            {
+                return projectResponse
+            }
             return HTTPResponse(status: 204)
         }
     }
@@ -1184,12 +1308,27 @@ private actor DemoBackend {
         case ("GET", "pins"):
             return jsonResponse(200, pinsByChannel[channelID] ?? [])
         case ("GET", "bookmarks"):
-            return jsonResponse(200, [ChannelBookmark]())
+            return jsonResponse(200, bookmarksByChannel[channelID] ?? [])
+        case ("POST", "bookmarks"):
+            guard let body, let req = try? decoder.decode(AddBookmarkRequest.self, from: body) else {
+                return HTTPResponse(status: 400)
+            }
+            nextSeq += 1
+            let bookmark = ChannelBookmark(
+                addedAt: Timestamp(Date()), addedBy: currentMePublicUser(), channelId: channelID,
+                id: DemoBackend.uuid(nextSeq), title: req.title, url: req.url)
+            bookmarksByChannel[channelID, default: []].append(bookmark)
+            return jsonResponse(201, bookmark)
         case ("GET", "members"):
-            let members = workspaceUsers().map {
+            let members = ([currentMePublicUser(), selinUser, mertUser, elifUser] + peers.all).map {
                 ChannelMember(joinedAt: Timestamp(Date().addingTimeInterval(-86400 * 14)), user: $0)
             }
             return jsonResponse(200, members)
+        case ("POST", "members"):
+            if let index = channels.firstIndex(where: { $0.id == channelID }) {
+                channels[index].memberCount += 1
+            }
+            return HTTPResponse(status: 204)
         case ("GET", "files"):
             let msgs = messagesByChannel[channelID] ?? []
             let files: [ChannelFile] = msgs.flatMap { message in
@@ -1242,6 +1381,45 @@ private actor DemoBackend {
             }
             return HTTPResponse(status: 204)
         default:
+            let parts = suffix.split(separator: "/").map(String.init)
+            if method == "DELETE", parts.count == 2, parts[0] == "bookmarks", let bookmarkID = Uuid(parts[1]) {
+                bookmarksByChannel[channelID]?.removeAll { $0.id == bookmarkID }
+                return HTTPResponse(status: 204)
+            }
+            if parts.first == "scheduled", parts.count >= 2, let scheduledID = Uuid(parts[1]) {
+                if method == "PUT", parts.count == 2,
+                    let body, let req = try? decoder.decode(ScheduleMessageRequest.self, from: body)
+                {
+                    let now = Timestamp(Date())
+                    if let idx = scheduledMessages.firstIndex(where: { $0.id == scheduledID }) {
+                        scheduledMessages[idx].content = req.content
+                        scheduledMessages[idx].sendAt = req.sendAt
+                        scheduledMessages[idx].updatedAt = now
+                        return jsonResponse(200, scheduledMessages[idx])
+                    }
+                    let created = ScheduledMessage(
+                        attachments: [], channelId: channelID, content: req.content, createdAt: now,
+                        failureCode: nil, id: scheduledID, parentId: req.parentId, sendAt: req.sendAt,
+                        sentMessageId: nil, state: .pending, updatedAt: now)
+                    scheduledMessages.insert(created, at: 0)
+                    return jsonResponse(200, created)
+                }
+                if method == "POST", parts.count == 3, parts[2] == "send" {
+                    if let idx = scheduledMessages.firstIndex(where: { $0.id == scheduledID }) {
+                        let item = scheduledMessages.remove(at: idx)
+                        let (sent, _) = store(
+                            id: DemoBackend.uuid(nextSeq + 1), channelID: item.channelId, content: item.content,
+                            parentID: item.parentId, attachmentIDs: item.attachments.map(\.id))
+                        nextSeq += 1
+                        return jsonResponse(200, sent)
+                    }
+                    return HTTPResponse(status: 404)
+                }
+                if method == "DELETE", parts.count == 2 {
+                    scheduledMessages.removeAll { $0.id == scheduledID }
+                    return HTTPResponse(status: 204)
+                }
+            }
             return HTTPResponse(status: 204)
         }
     }
@@ -1260,6 +1438,7 @@ private actor DemoBackend {
                 return HTTPResponse(status: 400)
             }
             let editedStamp = Timestamp(Date())
+            let priorContent = findMessage(id: messageID)?.content
             if let updated = updateMessage(
                 id: messageID,
                 { msg in
@@ -1267,6 +1446,12 @@ private actor DemoBackend {
                     msg.editedAt = editedStamp
                 })
             {
+                if let priorContent, priorContent != req.content {
+                    nextSeq += 1
+                    messageVersionsByID[messageID, default: []].insert(
+                        MessageVersion(content: priorContent, id: DemoBackend.uuid(nextSeq), replacedAt: editedStamp),
+                        at: 0)
+                }
                 let socket = activeSocket
                 let payload = MessageRevisedFrame.Payload(
                     channelId: updated.channelId, content: updated.content, deletedAt: updated.deletedAt,
@@ -1278,6 +1463,27 @@ private actor DemoBackend {
                 return jsonResponse(200, updated)
             }
             return HTTPResponse(status: 404)
+        }
+
+        if method == "GET" && suffix == "versions" {
+            return jsonResponse(200, MessageVersionPage(data: messageVersionsByID[messageID] ?? [], nextCursor: nil))
+        }
+
+        if suffix == "reminder" {
+            if method == "PUT", let msg = findMessage(id: messageID),
+                let body, let req = try? decoder.decode(SetMessageReminderRequest.self, from: body)
+            {
+                reminders.removeAll { $0.message.id == messageID }
+                nextSeq += 1
+                let created = MessageReminder(
+                    createdAt: Timestamp(Date()), id: DemoBackend.uuid(nextSeq), message: msg, remindAt: req.remindAt)
+                reminders.insert(created, at: 0)
+                return jsonResponse(200, created)
+            }
+            if method == "DELETE" {
+                reminders.removeAll { $0.message.id == messageID }
+                return HTTPResponse(status: 204)
+            }
         }
 
         if method == "DELETE" && suffix.isEmpty {
@@ -1571,13 +1777,13 @@ private actor DemoBackend {
         let joined = Timestamp(Date().addingTimeInterval(-86400 * 90))
         let memberships = workspaces.map { pair in
             Membership(
-                deepWorkUntil: deepWorkByWorkspace[pair.workspace.id], joinedAt: joined, modules: [.chat],
-                role: pair.role, workspace: pair.workspace)
+                deepWorkUntil: deepWorkByWorkspace[pair.workspace.id], joinedAt: joined,
+                modules: [.chat, .projects], role: pair.role, workspace: pair.workspace)
         }
         return MeResponse(
             awayChosen: false, isServerAdmin: true, mayCreateWorkspace: true,
             memberships: memberships,
-            modules: [.chat], mustEnrolTwoFactor: false, nameFromGitHub: false, profile: profile,
+            modules: [.chat, .projects], mustEnrolTwoFactor: false, nameFromGitHub: false, profile: profile,
             scheduledDeletions: [], user: meUser)
     }
 
@@ -1615,6 +1821,473 @@ private actor DemoBackend {
             }
         }
         return nil
+    }
+
+    private func handleWorkspaceProjectRoute(
+        method: String, workspaceID: Uuid, rest: String, query: [String: String], body: Data?
+    ) -> HTTPResponse? {
+        let parts = rest.split(separator: "/").map(String.init)
+        guard let head = parts.first else { return nil }
+        let now = Timestamp(Date())
+        let wsProjects = projectsByWorkspace[workspaceID] ?? []
+        let wsProjectIDs = Set(wsProjects.map(\.id))
+
+        switch head {
+        case "project-overview":
+            let rows = wsProjects.filter { $0.archivedAt == nil }.map { project in
+                let items = workItems.filter { $0.projectId == project.id }
+                let done = items.count { $0.state == .done }
+                let open = items.count { $0.state == .open }
+                return OverviewRow(
+                    cause: nil, containerItems: 0, date: project.dueOn, daysOver: nil, doneItems: done,
+                    dueOn: project.dueOn, finishedAt: nil, health: .onTrack, leadId: project.leadId,
+                    name: project.name, openItems: open, overdueItems: 0, projectId: project.id,
+                    reason: nil, stage: "Active", stageDueOn: project.dueOn, totalItems: items.count)
+            }
+            let mine = workItems.count {
+                $0.assigneeId == meUser.id && $0.state == .open
+                    && ($0.projectId == nil || wsProjectIDs.contains($0.projectId ?? workspaceID))
+            }
+            let noProject = workItems.count { $0.projectId == nil && $0.state == .open }
+            let people = [currentMePublicUser(), selinUser, mertUser, elifUser]
+            let overview = ProjectOverview(
+                myOpenCount: mine, noProjectCount: noProject, people: people, rows: rows,
+                takenKeys: wsProjects.map(\.key))
+            return jsonResponse(200, overview)
+
+        case "project-dashboard":
+            let zone = workspaceTimeZones[workspaceID] ?? profile.timeZone ?? "UTC"
+            let today = ProjectDateKey.todayString(timeZoneIdentifier: zone)
+            if parts.count == 2 && parts[1] == "items" {
+                let items = workItems.filter { $0.state == .open && $0.projectId != nil }
+                    .compactMap { item -> DashboardItem? in
+                        guard let pid = item.projectId,
+                            let proj = wsProjects.first(where: { $0.id == pid })
+                        else { return nil }
+                        let key = item.number.map { "\(proj.key)-\($0)" } ?? proj.key
+                        return DashboardItem(
+                            assigneeId: item.assigneeId, completedOn: nil, dueOn: item.dueOn, id: item.id,
+                            key: key, kind: .doing, projectId: pid, status: "In Progress", title: item.title)
+                    }
+                return jsonResponse(
+                    200,
+                    DashboardItemPage(
+                        data: items, nextCursor: nil,
+                        people: [currentMePublicUser(), selinUser, mertUser, elifUser]))
+            }
+            let dashboardProjects = wsProjects.filter { $0.archivedAt == nil }.map { proj in
+                let items = workItems.filter { $0.projectId == proj.id && $0.state == .open }
+                let detail = projectDetails[proj.id]
+                let doingID = detail?.statuses.first { $0.name == "In Progress" }?.id
+                let reviewID = detail?.statuses.first { $0.name == "Review" }?.id
+                let doing = items.count { $0.statusId == doingID }
+                let review = items.count { $0.statusId == reviewID }
+                let todo = max(0, items.count - doing - review)
+                return DashboardProject(
+                    blocked: nil, created: [], due: [], finished: [],
+                    lateForStage: .init(count: 0, first: nil), next: nil,
+                    noDue: items.count { $0.dueOn == nil }, overdue: [], projectId: proj.id,
+                    stages: [], status: .init(doing: doing, review: review, todo: todo),
+                    templateId: nil, templateName: proj.templateName)
+            }
+            return jsonResponse(
+                200,
+                ProjectDashboard(
+                    people: [currentMePublicUser(), selinUser, mertUser, elifUser],
+                    projects: dashboardProjects, today: today,
+                    window: .init(dueTo: today, from: today, since: today), zone: zone))
+
+        case "my-work":
+            if parts.count >= 2 && parts[1] == "placements" {
+                let jsonObj = body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+                if parts.count == 3, let itemID = Uuid(parts[2]) {
+                    if method == "PUT" {
+                        let sec = MyWorkSectionKey(rawValue: jsonObj?["section"] as? String ?? "today")
+                        let placement = MyWorkPlacement(rank: "a0", section: sec, updatedAt: now)
+                        myWorkPlacements[itemID.value] = placement
+                        return jsonResponse(200, PlacedMyWork(itemId: itemID, placement: placement))
+                    }
+                    if method == "DELETE" {
+                        myWorkPlacements.removeValue(forKey: itemID.value)
+                        return HTTPResponse(status: 204)
+                    }
+                }
+                if method == "PUT", parts.count == 2 {
+                    let entries = jsonObj?["placements"] as? [[String: Any]] ?? []
+                    var out: [PlacedMyWork] = []
+                    for entry in entries {
+                        guard let idStr = entry["itemId"] as? String, let uid = Uuid(idStr) else { continue }
+                        if let secStr = entry["section"] as? String {
+                            let placement = MyWorkPlacement(
+                                rank: "a0", section: MyWorkSectionKey(rawValue: secStr), updatedAt: now)
+                            myWorkPlacements[idStr] = placement
+                            out.append(PlacedMyWork(itemId: uid, placement: placement))
+                        } else {
+                            myWorkPlacements.removeValue(forKey: idStr)
+                            out.append(PlacedMyWork(itemId: uid, placement: nil))
+                        }
+                    }
+                    return jsonResponse(200, PlacedMyWorkBulk(placements: out))
+                }
+                return HTTPResponse(status: 404)
+            }
+            let mine = workItems.filter {
+                $0.assigneeId == meUser.id && $0.state == .open
+                    && ($0.projectId == nil || wsProjectIDs.contains($0.projectId ?? workspaceID))
+            }
+            return jsonResponse(200, MyWorkPage(data: mine, nextCursor: nil, placements: myWorkPlacements))
+
+        case "projects":
+            let projectID = parts.count >= 2 ? Uuid(parts[1]) : nil
+            switch (method, projectID) {
+            case ("GET", nil):
+                let wantArchived = query["archived"] == "true"
+                let filtered = wsProjects.filter { ($0.archivedAt != nil) == wantArchived }
+                return jsonResponse(200, ProjectPage(data: filtered, nextCursor: nil))
+            case ("POST", nil):
+                guard let body, let req = try? decoder.decode(CreateProjectRequest.self, from: body) else {
+                    return HTTPResponse(status: 400)
+                }
+                nextSeq += 1
+                let pid = DemoBackend.uuid(nextSeq)
+                let key = (req.key?.isEmpty == false ? req.key : nil) ?? String(req.name.prefix(3)).uppercased()
+                let proj = Project(
+                    archivedAt: nil, createdAt: now, createdBy: meUser.id, description: "",
+                    dueOn: req.dueOn ?? nil, id: pid, key: key, leadId: (req.leadId ?? nil) ?? meUser.id,
+                    name: req.name, startsOn: req.startsOn ?? nil, templateName: nil, updatedAt: now)
+                let detail = ProjectDetail(
+                    archivedAt: nil, createdAt: now, createdBy: meUser.id, description: "",
+                    dueOn: proj.dueOn, id: pid, itemCounts: .init(done: 0, finishedAt: nil, open: 0, total: 0),
+                    key: key, leadId: proj.leadId, name: proj.name,
+                    people: [currentMePublicUser(), selinUser, mertUser, elifUser],
+                    startsOn: proj.startsOn, statuses: DemoBackend.defaultStatuses(seedBase: nextSeq * 10),
+                    templateName: nil, types: DemoBackend.defaultTypes(seedBase: nextSeq * 10 + 5), updatedAt: now)
+                projectsByWorkspace[workspaceID, default: []].insert(proj, at: 0)
+                projectDetails[pid] = detail
+                return jsonResponse(201, detail)
+            case ("GET", let pid?):
+                if let detail = projectDetails[pid] { return jsonResponse(200, detail) }
+                guard let proj = wsProjects.first(where: { $0.id == pid }) else { return HTTPResponse(status: 404) }
+                let detail = ProjectDetail(
+                    archivedAt: proj.archivedAt, createdAt: proj.createdAt, createdBy: proj.createdBy,
+                    description: proj.description, dueOn: proj.dueOn, id: proj.id,
+                    itemCounts: .init(done: 0, finishedAt: nil, open: 0, total: 0), key: proj.key,
+                    leadId: proj.leadId, name: proj.name, people: [currentMePublicUser(), selinUser, mertUser],
+                    startsOn: proj.startsOn, statuses: DemoBackend.defaultStatuses(seedBase: 43_000),
+                    templateName: proj.templateName, types: DemoBackend.defaultTypes(seedBase: 44_000),
+                    updatedAt: proj.updatedAt)
+                projectDetails[pid] = detail
+                return jsonResponse(200, detail)
+            case ("PATCH", let pid?):
+                guard var list = projectsByWorkspace[workspaceID],
+                    let idx = list.firstIndex(where: { $0.id == pid })
+                else { return HTTPResponse(status: 404) }
+                var proj = list[idx]
+                if let body, let req = try? decoder.decode(UpdateProjectRequest.self, from: body) {
+                    if let name = req.name { proj.name = name }
+                    if let desc = req.description { proj.description = desc }
+                    if let archived = req.archived { proj.archivedAt = archived ? now : nil }
+                    proj.updatedAt = now
+                }
+                list[idx] = proj
+                projectsByWorkspace[workspaceID] = list
+                let existing = projectDetails[pid]
+                let items = workItems.filter { $0.projectId == pid }
+                let detail = ProjectDetail(
+                    archivedAt: proj.archivedAt, createdAt: proj.createdAt, createdBy: proj.createdBy,
+                    description: proj.description, dueOn: proj.dueOn, id: proj.id,
+                    itemCounts: .init(
+                        done: items.count { $0.state == .done }, finishedAt: nil,
+                        open: items.count { $0.state == .open }, total: items.count),
+                    key: proj.key, leadId: proj.leadId, name: proj.name, people: existing?.people,
+                    startsOn: proj.startsOn,
+                    statuses: existing?.statuses ?? DemoBackend.defaultStatuses(seedBase: 43_000),
+                    templateName: proj.templateName,
+                    types: existing?.types ?? DemoBackend.defaultTypes(seedBase: 44_000),
+                    updatedAt: now)
+                projectDetails[pid] = detail
+                return jsonResponse(200, detail)
+            case ("DELETE", let pid?):
+                projectsByWorkspace[workspaceID]?.removeAll { $0.id == pid }
+                projectDetails.removeValue(forKey: pid)
+                workItems.removeAll { $0.projectId == pid }
+                return HTTPResponse(status: 204)
+            default:
+                return HTTPResponse(status: 404)
+            }
+
+        case "work-items":
+            let itemID = parts.count == 2 ? Uuid(parts[1]) : nil
+            switch (method, itemID) {
+            case ("GET", nil):
+                var list = workItems.filter {
+                    $0.projectId == nil || wsProjectIDs.contains($0.projectId ?? workspaceID)
+                }
+                if let projectParam = query["project"] {
+                    if projectParam == "none" {
+                        list = list.filter { $0.projectId == nil }
+                    } else if let pid = Uuid(projectParam) {
+                        list = list.filter { $0.projectId == pid }
+                    }
+                }
+                if let stateParam = query["state"], !stateParam.isEmpty {
+                    list = list.filter { $0.state.rawValue == stateParam }
+                }
+                return jsonResponse(200, WorkItemPage(data: list, nextCursor: nil))
+            case ("POST", nil):
+                let jsonObj = body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+                nextSeq += 1
+                let wid = DemoBackend.uuid(nextSeq)
+                let pid = (jsonObj?["projectId"] as? String).flatMap(Uuid.init)
+                let assignee = (jsonObj?["assigneeId"] as? String).flatMap(Uuid.init)
+                let statusID =
+                    (jsonObj?["statusId"] as? String).flatMap(Uuid.init)
+                    ?? pid.flatMap { projectDetails[$0]?.statuses.first?.id }
+                let typeID =
+                    (jsonObj?["typeId"] as? String).flatMap(Uuid.init)
+                    ?? pid.flatMap { projectDetails[$0]?.types.first?.id }
+                let priority = WorkItemPriority(rawValue: jsonObj?["priority"] as? String ?? "none")
+                let made = WorkItem(
+                    assigneeId: assignee, body: jsonObj?["body"] as? String ?? "", bodyFormat: .markdown,
+                    commentCount: 0, completedAt: nil, createdAt: now, createdBy: meUser.id, depth: 0,
+                    dueOn: jsonObj?["dueOn"] as? String, estimateMinutes: nil, id: wid,
+                    number: (workItems.compactMap(\.number).max() ?? 100) + 1,
+                    parentId: (jsonObj?["parentId"] as? String).flatMap(Uuid.init), priority: priority,
+                    projectId: pid, rank: "a0", remainingMinutes: nil, startsOn: nil, state: .`open`,
+                    statusId: statusID, title: jsonObj?["title"] as? String ?? "Untitled item",
+                    typeId: typeID, updatedAt: now, updatedBy: meUser.id)
+                workItems.insert(made, at: 0)
+                return jsonResponse(201, made)
+            case ("GET", let wid?):
+                guard let item = workItems.first(where: { $0.id == wid }) else { return HTTPResponse(status: 404) }
+                return jsonResponse(200, item)
+            case ("PATCH", let wid?):
+                guard let idx = workItems.firstIndex(where: { $0.id == wid }) else { return HTTPResponse(status: 404) }
+                var item = workItems[idx]
+                let jsonObj = body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+                if let title = jsonObj?["title"] as? String { item.title = title }
+                if let content = jsonObj?["body"] as? String { item.body = content }
+                if let st = jsonObj?["state"] as? String { item.state = WorkItemState(rawValue: st) }
+                if let sid = (jsonObj?["status"] as? String).flatMap(Uuid.init) {
+                    item.statusId = sid
+                    if let pid = item.projectId,
+                        let status = projectDetails[pid]?.statuses.first(where: { $0.id == sid })
+                    {
+                        item.state = status.category
+                    }
+                }
+                if let p = jsonObj?["priority"] as? String { item.priority = WorkItemPriority(rawValue: p) }
+                if jsonObj?.keys.contains("assigneeId") == true {
+                    item.assigneeId = (jsonObj?["assigneeId"] as? String).flatMap(Uuid.init)
+                }
+                if jsonObj?.keys.contains("dueOn") == true {
+                    item.dueOn = jsonObj?["dueOn"] as? String
+                }
+                item.updatedAt = now
+                workItems[idx] = item
+                let changed = ChangedWorkItem(
+                    assigneeId: item.assigneeId, body: item.body, bodyFormat: item.bodyFormat,
+                    commentCount: item.commentCount, completedAt: item.completedAt, createdAt: item.createdAt,
+                    createdBy: item.createdBy, depth: item.depth, dueOn: item.dueOn,
+                    estimateMinutes: item.estimateMinutes, id: item.id, number: item.number,
+                    parentId: item.parentId, previousUpdatedBy: item.updatedBy, priority: item.priority,
+                    projectId: item.projectId, rank: item.rank, remainingMinutes: item.remainingMinutes,
+                    startsOn: item.startsOn, state: item.state, statusId: item.statusId,
+                    title: item.title, typeId: item.typeId, updatedAt: item.updatedAt, updatedBy: meUser.id)
+                return jsonResponse(200, changed)
+            case ("DELETE", let wid?):
+                workItems.removeAll { $0.id == wid }
+                return HTTPResponse(status: 204)
+            default:
+                return HTTPResponse(status: 404)
+            }
+
+        default:
+            return nil
+        }
+    }
+
+    private func findAcrossSources(workspaceID: Uuid, query: [String: String]) -> FindResponse {
+        let needle = (query["q"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !needle.isEmpty else { return FindResponse(groups: [], partial: false, skipped: []) }
+        let wsProjects = projectsByWorkspace[workspaceID] ?? []
+        let wsProjectIDs = Set(wsProjects.map(\.id))
+        let itemHits = workItems.filter {
+            ($0.projectId == nil || wsProjectIDs.contains($0.projectId ?? workspaceID))
+                && $0.title.localizedCaseInsensitiveContains(needle)
+        }.prefix(10).map { item in
+            let projKey = item.projectId.flatMap { pid in wsProjects.first { $0.id == pid }?.key }
+            let code = projKey.flatMap { k in item.number.map { "\(k)-\($0)" } }
+            return FindHit(
+                at: item.updatedAt, excerpt: item.body.isEmpty ? nil : String(item.body.prefix(120)),
+                id: item.id, key: code, target: .workItem(.init(itemId: item.id)),
+                title: item.title, within: projKey)
+        }
+        var groups: [FindGroup] = []
+        if !itemHits.isEmpty {
+            groups.append(FindGroup(hits: Array(itemHits), more: false, source: "work_items"))
+        }
+        return FindResponse(groups: groups, partial: false, skipped: [])
+    }
+
+    private struct ProjectSeed {
+        let projectsByWorkspace: [Uuid: [Project]]
+        let projectDetails: [Uuid: ProjectDetail]
+        let workItems: [WorkItem]
+        let myWorkPlacements: [String: MyWorkPlacement]
+    }
+
+    private static func defaultStatuses(seedBase: Int) -> [ProjectStatus] {
+        [
+            ProjectStatus(
+                category: .`open`, glyph: .dashed, id: uuid(seedBase + 1), name: "Backlog", position: 0, tone: .neutral),
+            ProjectStatus(
+                category: .`open`, glyph: .half, id: uuid(seedBase + 2), name: "In Progress", position: 1, tone: .blue),
+            ProjectStatus(
+                category: .`open`, glyph: .threeQuarters, id: uuid(seedBase + 3), name: "Review", position: 2,
+                tone: .violet),
+            ProjectStatus(
+                category: .done, glyph: .check, id: uuid(seedBase + 4), name: "Done", position: 3, tone: .green),
+        ]
+    }
+
+    private static func defaultTypes(seedBase: Int) -> [ProjectType] {
+        [
+            ProjectType(contains: false, glyph: .task, id: uuid(seedBase + 1), name: "Task", position: 0),
+            ProjectType(contains: false, glyph: .bug, id: uuid(seedBase + 2), name: "Bug", position: 1),
+            ProjectType(contains: true, glyph: .epic, id: uuid(seedBase + 3), name: "Epic", position: 2),
+        ]
+    }
+
+    private static func makeProjectSeed(
+        acmeLabsID: Uuid, acmeGrowthID: Uuid, mePublic: User, selin: User, mert: User, elif: User
+    ) -> ProjectSeed {
+        let now = Date()
+        let created = Timestamp(now.addingTimeInterval(-86400 * 14))
+        let updated = Timestamp(now.addingTimeInterval(-1800))
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withFullDate]
+        let todayStr = formatter.string(from: now)
+        let dueNextWeek = formatter.string(from: now.addingTimeInterval(86400 * 6))
+        let dueMonth = formatter.string(from: now.addingTimeInterval(86400 * 21))
+
+        let prjID = uuid(6001)
+        let desID = uuid(6002)
+        let gtmID = uuid(6003)
+
+        let prjStatuses = defaultStatuses(seedBase: 43_000)
+        let prjTypes = defaultTypes(seedBase: 44_000)
+        let desStatuses = defaultStatuses(seedBase: 43_100)
+        let desTypes = defaultTypes(seedBase: 44_100)
+        let gtmStatuses = defaultStatuses(seedBase: 43_200)
+        let gtmTypes = defaultTypes(seedBase: 44_200)
+
+        let prj = Project(
+            archivedAt: nil, createdAt: created, createdBy: mePublic.id,
+            description: "iOS 27 & iPadOS 27 adaptive architecture, Liquid Glass UI, and Projects integration.",
+            dueOn: dueMonth, id: prjID, key: "PRJ", leadId: mePublic.id, name: "Purlay Mobile 2.4",
+            startsOn: todayStr, templateName: "Software Release", updatedAt: updated)
+        let des = Project(
+            archivedAt: nil, createdAt: created, createdBy: selin.id,
+            description: "Unified HIG surfaces, typography tokens, and adaptive inspector specifications.",
+            dueOn: dueNextWeek, id: desID, key: "DES", leadId: selin.id, name: "Design System",
+            startsOn: todayStr, templateName: "Design Sprint", updatedAt: updated)
+        let gtm = Project(
+            archivedAt: nil, createdAt: created, createdBy: elif.id,
+            description: "Enterprise Q4 launch readiness, webinar pipeline, and App Store assets.",
+            dueOn: dueMonth, id: gtmID, key: "GTM", leadId: elif.id, name: "Q4 Launch",
+            startsOn: todayStr, templateName: "Campaign", updatedAt: updated)
+
+        let item101 = WorkItem(
+            assigneeId: mePublic.id,
+            body: "Ship adaptive iPad `.sidebarAdaptable` shell, `.inspector` detail drawer, and keyboard shortcuts.",
+            bodyFormat: .markdown, commentCount: 2, completedAt: nil, createdAt: created, createdBy: mePublic.id,
+            depth: 0, dueOn: dueNextWeek, estimateMinutes: 180, id: uuid(7101), number: 101, parentId: nil,
+            priority: .urgent, projectId: prjID, rank: "a0", remainingMinutes: 60, startsOn: todayStr,
+            state: .`open`, statusId: prjStatuses[1].id, title: "iPadOS adaptive workspace & inspector panel",
+            typeId: prjTypes[0].id, updatedAt: updated, updatedBy: mePublic.id)
+        let item102 = WorkItem(
+            assigneeId: mert.id,
+            body: "Ensure all chat message actions support edit history, forward, reminders, and full emoji search.",
+            bodyFormat: .markdown, commentCount: 1, completedAt: nil, createdAt: created, createdBy: mert.id,
+            depth: 0, dueOn: dueNextWeek, estimateMinutes: 120, id: uuid(7102), number: 102, parentId: nil,
+            priority: .high, projectId: prjID, rank: "a1", remainingMinutes: nil, startsOn: todayStr,
+            state: .`open`, statusId: prjStatuses[2].id, title: "Message edit history, forwarding & reminder triggers",
+            typeId: prjTypes[0].id, updatedAt: updated, updatedBy: mert.id)
+        let item103 = WorkItem(
+            assigneeId: mePublic.id,
+            body: "Add offline-safe WebSocket reconnect status pill with smooth Motion animations.",
+            bodyFormat: .markdown, commentCount: 0, completedAt: updated, createdAt: created, createdBy: mePublic.id,
+            depth: 0, dueOn: todayStr, estimateMinutes: 90, id: uuid(7103), number: 103, parentId: nil,
+            priority: .medium, projectId: prjID, rank: "a2", remainingMinutes: 0, startsOn: todayStr,
+            state: .done, statusId: prjStatuses[3].id, title: "Connection status bar & degraded backoff pill",
+            typeId: prjTypes[0].id, updatedAt: updated, updatedBy: mePublic.id)
+        let item12 = WorkItem(
+            assigneeId: selin.id,
+            body: "Audit 44pt tap targets, AX5 Dynamic Type wrapping, and VoiceOver traits across sheets.",
+            bodyFormat: .markdown, commentCount: 3, completedAt: nil, createdAt: created, createdBy: selin.id,
+            depth: 0, dueOn: dueNextWeek, estimateMinutes: 150, id: uuid(7012), number: 12, parentId: nil,
+            priority: .high, projectId: desID, rank: "a0", remainingMinutes: 90, startsOn: todayStr,
+            state: .`open`, statusId: desStatuses[1].id, title: "Accessibility & AX5 Dynamic Type audit",
+            typeId: desTypes[0].id, updatedAt: updated, updatedBy: selin.id)
+        let item13 = WorkItem(
+            assigneeId: mePublic.id,
+            body: "Validate brand contrast tokens in both light and dark appearances.",
+            bodyFormat: .markdown, commentCount: 0, completedAt: nil, createdAt: created, createdBy: mePublic.id,
+            depth: 0, dueOn: dueMonth, estimateMinutes: 60, id: uuid(7013), number: 13, parentId: nil,
+            priority: .low, projectId: desID, rank: "a1", remainingMinutes: nil, startsOn: nil,
+            state: .`open`, statusId: desStatuses[0].id, title: "High-contrast token calibration",
+            typeId: desTypes[1].id, updatedAt: updated, updatedBy: selin.id)
+        let itemNoProj = WorkItem(
+            assigneeId: mePublic.id,
+            body: "Unassigned triage task living outside any project.",
+            bodyFormat: .markdown, commentCount: 0, completedAt: nil, createdAt: created, createdBy: mePublic.id,
+            depth: 0, dueOn: nil, estimateMinutes: 30, id: uuid(7901), number: 901, parentId: nil,
+            priority: .none, projectId: nil, rank: "a0", remainingMinutes: nil, startsOn: nil,
+            state: .`open`, statusId: nil, title: "Review TestFlight crash telemetry before Friday cut",
+            typeId: nil, updatedAt: updated, updatedBy: mePublic.id)
+        let itemGtm = WorkItem(
+            assigneeId: elif.id,
+            body: "Coordinate App Store screenshots and Turkish localization sign-off.",
+            bodyFormat: .markdown, commentCount: 1, completedAt: nil, createdAt: created, createdBy: elif.id,
+            depth: 0, dueOn: dueNextWeek, estimateMinutes: 120, id: uuid(7201), number: 1, parentId: nil,
+            priority: .high, projectId: gtmID, rank: "a0", remainingMinutes: nil, startsOn: todayStr,
+            state: .`open`, statusId: gtmStatuses[1].id, title: "Finalize launch hero & Turkish localization",
+            typeId: gtmTypes[0].id, updatedAt: updated, updatedBy: elif.id)
+
+        let people = [mePublic, selin, mert, elif]
+        let details: [Uuid: ProjectDetail] = [
+            prjID: ProjectDetail(
+                archivedAt: nil, createdAt: created, createdBy: mePublic.id, description: prj.description,
+                dueOn: prj.dueOn, id: prjID,
+                itemCounts: .init(done: 1, finishedAt: nil, open: 2, total: 3), key: "PRJ", leadId: mePublic.id,
+                name: prj.name, people: people, startsOn: prj.startsOn, statuses: prjStatuses,
+                templateName: prj.templateName, types: prjTypes, updatedAt: updated),
+            desID: ProjectDetail(
+                archivedAt: nil, createdAt: created, createdBy: selin.id, description: des.description,
+                dueOn: des.dueOn, id: desID,
+                itemCounts: .init(done: 0, finishedAt: nil, open: 2, total: 2), key: "DES", leadId: selin.id,
+                name: des.name, people: people, startsOn: des.startsOn, statuses: desStatuses,
+                templateName: des.templateName, types: desTypes, updatedAt: updated),
+            gtmID: ProjectDetail(
+                archivedAt: nil, createdAt: created, createdBy: elif.id, description: gtm.description,
+                dueOn: gtm.dueOn, id: gtmID,
+                itemCounts: .init(done: 0, finishedAt: nil, open: 1, total: 1), key: "GTM", leadId: elif.id,
+                name: gtm.name, people: people, startsOn: gtm.startsOn, statuses: gtmStatuses,
+                templateName: gtm.templateName, types: gtmTypes, updatedAt: updated),
+        ]
+
+        let placements: [String: MyWorkPlacement] = [
+            item101.id.value: MyWorkPlacement(rank: "a0", section: .today, updatedAt: updated),
+            itemNoProj.id.value: MyWorkPlacement(rank: "a1", section: .today, updatedAt: updated),
+            item13.id.value: MyWorkPlacement(rank: "a0", section: .nextWeek, updatedAt: updated),
+        ]
+
+        return ProjectSeed(
+            projectsByWorkspace: [acmeLabsID: [prj, des], acmeGrowthID: [gtm]],
+            projectDetails: details,
+            workItems: [item101, item102, item103, item12, item13, itemNoProj, itemGtm],
+            myWorkPlacements: placements)
     }
 
     private func jsonResponse<T: Encodable>(_ status: Int, _ value: T) -> HTTPResponse {

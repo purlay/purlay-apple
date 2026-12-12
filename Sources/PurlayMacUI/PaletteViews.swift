@@ -1,5 +1,6 @@
 #if os(macOS)
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import PurlayWords
@@ -27,13 +28,13 @@ struct PaletteSheet: View {
         let rows = entries
         VStack(spacing: 0) {
             HStack(spacing: Spacing.space3) {
-                Image(systemName: "magnifyingglass").foregroundStyle(NativePalette.secondary.style).imageScale(.large)
+                Image(systemName: "magnifyingglass").foregroundStyle(Brand.inkMuted).imageScale(.large)
                 TextField("Jump to a channel or a person, or search", text: $query)
                     .textFieldStyle(.plain)
                     .font(Typography.title.font.weight(.regular))
+                    .focused($focused)
             }
             .padding(Spacing.space4)
-            .focused($focused)
             .onSubmit { choose(in: rows) }
             .onKeyPress(.upArrow) { move(-1, in: rows.count) }
             .onKeyPress(.downArrow) { move(1, in: rows.count) }
@@ -56,10 +57,10 @@ struct PaletteSheet: View {
                         Button {
                             run(row)
                         } label: {
-                            PaletteRow(entry: row).frame(maxWidth: .infinity, alignment: .leading).contentShape(
-                                Rectangle())
+                            PaletteRow(entry: row)
                         }
                         .buttonStyle(.plain)
+                        .listRowBackground(Color.clear)
                     }
                     .listStyle(.plain)
                     .scrollContentBackground(.hidden)
@@ -110,22 +111,30 @@ struct PaletteSheet: View {
 
 private struct PaletteRow: View {
     let entry: PaletteEntry
+    @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: symbol).foregroundStyle(NativePalette.secondary.style).frame(width: 18)
+            Image(systemName: symbol).foregroundStyle(Brand.inkMuted).frame(width: 18)
             if case .search = entry.target {
-                Text("Search messages for “\(entry.title)”")
+                Text("Search messages for “\(entry.title)”").foregroundStyle(Brand.ink)
             } else {
-                Text(name)
+                Text(name).foregroundStyle(Brand.ink)
                 if let subtitle = entry.subtitle, !subtitle.isEmpty {
-                    Text(subtitle).foregroundStyle(NativePalette.secondary.style).lineLimit(1)
+                    Text(subtitle).foregroundStyle(Brand.inkMuted).lineLimit(1)
                 }
             }
             Spacer()
-            if !entry.joined { Text("Not joined").font(.caption).foregroundStyle(NativePalette.secondary.style) }
+            if !entry.joined { Text("Not joined").font(.caption).foregroundStyle(Brand.inkMuted) }
         }
-        .padding(.vertical, 2)
+        .padding(.horizontal, Spacing.space2)
+        .padding(.vertical, Spacing.space1_5)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusMd))
+        .contentShape(.rect)
+        .onHover { hovering = $0 }
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
     }
 
     /// A channel's symbol is the hash, so its name does not carry one a second time.
@@ -165,11 +174,13 @@ struct SearchSheet: View {
     @State private var savedFailure: SavedSearchFailure?
     /// The model guards against a second page asked twice but does not say it is loading one; this greys the button meanwhile.
     @State private var loadingMore = false
+    @State private var savedMenuHovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Image(systemName: "magnifyingglass").foregroundStyle(NativePalette.secondary.style)
+                Image(systemName: "magnifyingglass").foregroundStyle(Brand.inkMuted)
                 TextField("Search messages", text: $query)
                     .textFieldStyle(.plain)
                     .font(.title3)
@@ -181,50 +192,22 @@ struct SearchSheet: View {
                         model.clearSearch()
                         query = ""
                     }
-                    .labelStyle(.iconOnly).buttonStyle(.plain)
+                    .labelStyle(.iconOnly)
+                    .purlayActionButton(.ghost, compact: true, shape: .circle)
                     .help("Clear search and filters")
                 }
             }
-            HStack {
-                Picker(
-                    "In",
-                    selection: Binding(
-                        get: { model.searchChannelID },
-                        set: { channel in
-                            pending?.cancel()
-                            pending = Task {
-                                await model.setSearchFilters(channel: channel, sender: model.searchSenderID)
-                            }
-                        })
-                ) {
-                    Text("All conversations").tag(nil as Uuid?)
-                    ForEach(scope.channels, id: \.id) { channel in
-                        Text(Words.channelLabel(channel)).tag(Optional(channel.id))
-                    }
+            ViewThatFits(in: .horizontal) {
+                filterControlsRow
+                ScrollView(.horizontal) {
+                    filterControlsRow
                 }
-                Picker(
-                    "From",
-                    selection: Binding(
-                        get: { model.searchSenderID },
-                        set: { sender in
-                            pending?.cancel()
-                            pending = Task {
-                                await model.setSearchFilters(channel: model.searchChannelID, sender: sender)
-                            }
-                        })
-                ) {
-                    Text("Anyone").tag(nil as Uuid?)
-                    ForEach(scope.people, id: \.id) { person in
-                        Text(person.displayName).tag(Optional(person.id))
-                    }
-                }
-                filtersButton
-                savedMenu
+                .scrollIndicators(.hidden)
             }
             if let savedFailure {
                 HStack {
                     Label(Words.savedSearchFailure(savedFailure), systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Brand.inkMuted)
                     Spacer()
                     Button {
                         self.savedFailure = nil
@@ -308,6 +291,45 @@ struct SearchSheet: View {
         .onExitCommand { dismiss() }
     }
 
+    private var filterControlsRow: some View {
+        HStack {
+            Picker(
+                "In",
+                selection: Binding(
+                    get: { model.searchChannelID },
+                    set: { channel in
+                        pending?.cancel()
+                        pending = Task {
+                            await model.setSearchFilters(channel: channel, sender: model.searchSenderID)
+                        }
+                    })
+            ) {
+                Text("All conversations").tag(nil as Uuid?)
+                ForEach(scope.channels, id: \.id) { channel in
+                    Text(Words.channelLabel(channel)).tag(Optional(channel.id))
+                }
+            }
+            Picker(
+                "From",
+                selection: Binding(
+                    get: { model.searchSenderID },
+                    set: { sender in
+                        pending?.cancel()
+                        pending = Task {
+                            await model.setSearchFilters(channel: model.searchChannelID, sender: sender)
+                        }
+                    })
+            ) {
+                Text("Anyone").tag(nil as Uuid?)
+                ForEach(scope.people, id: \.id) { person in
+                    Text(person.displayName).tag(Optional(person.id))
+                }
+            }
+            filtersButton
+            savedMenu
+        }
+    }
+
     private func run() {
         pending?.cancel()
         Task { await model.search(query) }
@@ -323,6 +345,7 @@ struct SearchSheet: View {
                 systemImage: count == 0
                     ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
         }
+        .purlayActionButton(.secondary, compact: true)
         .help("Thread status, content, questions, a repository and dates")
         .popover(isPresented: $filtersShown, arrowEdge: .bottom) {
             SearchFiltersPopover(model: model) { filters in
@@ -349,9 +372,28 @@ struct SearchSheet: View {
             }
         } label: {
             Label("Saved Searches", systemImage: "bookmark")
+                .font(.callout.weight(.medium))
+                .foregroundStyle(Brand.ink)
+                .padding(.horizontal, Spacing.space2_5)
+                .frame(minHeight: Size.sizeControlS)
+                .background(
+                    savedMenuHovering ? Brand.navHover : Brand.surfaceRaised2,
+                    in: .rect(cornerRadius: Radius.radiusControl)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.radiusControl)
+                        .strokeBorder(
+                            savedMenuHovering ? Brand.controlEdgeHover : Brand.controlEdge,
+                            lineWidth: Stroke.strokeHairline
+                        )
+                }
+                .contentShape(.rect(cornerRadius: Radius.radiusControl))
         }
+        .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
+        .onHover { savedMenuHovering = $0 }
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: savedMenuHovering)
         .help("Save this search, or run a saved one")
     }
 
@@ -401,7 +443,7 @@ struct SearchSheet: View {
     }
 
     private func summary(_ parts: [String]) -> some View {
-        Text(parts.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        Text(parts.joined(separator: " · ")).font(.caption).foregroundStyle(Brand.inkMuted).lineLimit(1)
     }
 
     @ViewBuilder
@@ -412,7 +454,7 @@ struct SearchSheet: View {
                 if !model.savedSearches.isEmpty {
                     Section("Saved Searches") {
                         ForEach(model.savedSearches, id: \.id) { saved in
-                            Button {
+                            SearchHoverRow {
                                 runSaved(saved)
                             } label: {
                                 VStack(alignment: .leading, spacing: 4) {
@@ -422,10 +464,8 @@ struct SearchSheet: View {
                                         + Words.searchSummary(saved.query, model: model)
                                     if !parts.isEmpty { summary(parts) }
                                 }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
+                            .listRowBackground(Color.clear)
                             .contextMenu {
                                 Button("Rename…") {
                                     renamingName = saved.name
@@ -439,7 +479,7 @@ struct SearchSheet: View {
                 if !model.recentSearches.isEmpty {
                     Section {
                         ForEach(model.recentSearches, id: \.self) { entry in
-                            Button {
+                            SearchHoverRow {
                                 pending?.cancel()
                                 query = entry.query
                                 pending = Task { await model.repeatSearch(entry) }
@@ -455,21 +495,21 @@ struct SearchSheet: View {
                                         model: model)
                                     if !parts.isEmpty { summary(parts) }
                                 }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
+                            .listRowBackground(Color.clear)
                         }
                     } header: {
                         HStack {
                             Text("Recent Searches")
                             Spacer()
                             Button("Clear History") { model.clearRecentSearches() }
+                                .purlayActionButton(.ghost, compact: true)
                         }
                     }
                 }
             }
             .listStyle(.plain)
+            .scrollContentBackground(.hidden)
         case .idle:
             EmptyState(
                 "Search Messages", systemImage: "magnifyingglass",
@@ -488,6 +528,7 @@ struct SearchSheet: View {
                 Text("Check your connection and try again.")
             } actions: {
                 Button(action: run) { Text(EngineWords.tryAgain) }
+                    .purlayActionButton(.primary)
             }
             .frame(maxHeight: .infinity)
         case .refused:
@@ -497,37 +538,52 @@ struct SearchSheet: View {
                 Text("Name a repository as owner/name, and make the end date come after the start date.")
             } actions: {
                 Button("Show Filters") { filtersShown = true }
+                    .purlayActionButton(.secondary)
             }
             .frame(maxHeight: .infinity)
-        case .done where model.searchResults.isEmpty && model.searchIssues.isEmpty:
+        case .done where model.searchResults.isEmpty && model.searchWorkItems.isEmpty:
             EmptyState.search(text: model.searchQuery).frame(maxHeight: .infinity)
         default:
             List {
-                if !model.searchIssues.isEmpty {
-                    Section("Issues") {
-                        ForEach(model.searchIssues, id: \.id) { hit in
-                            Button {
+                if !model.searchWorkItems.isEmpty {
+                    Section {
+                        ForEach(model.searchWorkItems, id: \.id) { hit in
+                            SearchHoverRow {
                                 dismiss()
-                                Task { await model.openIssues() }
+                                Task {
+                                    await model.openProjects()
+                                    await model.openWorkItem(id: hit.id)
+                                }
                             } label: {
-                                Label(hit.title, systemImage: "checklist")
-                                    .lineLimit(2)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .contentShape(Rectangle())
+                                HStack(spacing: Spacing.space2) {
+                                    Image(systemName: "ticket")
+                                        .foregroundStyle(Brand.accentText)
+                                    if let key = hit.key {
+                                        Text(key)
+                                            .font(.caption.weight(.semibold).monospacedDigit())
+                                            .foregroundStyle(Brand.accentText)
+                                            .padding(.horizontal, Spacing.space1_5)
+                                            .padding(.vertical, Spacing.space0_5)
+                                            .background(Brand.accentSoft, in: .capsule)
+                                    }
+                                    Text(hit.title)
+                                        .lineLimit(2)
+                                }
                             }
-                            .buttonStyle(.plain)
+                            .listRowBackground(Color.clear)
                         }
+                    } header: {
+                        Text(ProjectsWords.projects)
                     }
                 }
                 ForEach(model.searchResults, id: \.id) { message in
-                    Button {
+                    SearchHoverRow {
                         dismiss()
                         Task { await model.openMessage(message) }
                     } label: {
-                        ResultRow(message: message, model: model).frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
+                        ResultRow(message: message, model: model)
                     }
-                    .buttonStyle(.plain)
+                    .listRowBackground(Color.clear)
                 }
                 if model.searchHasMore {
                     Button("Show more") {
@@ -537,13 +593,36 @@ struct SearchSheet: View {
                             loadingMore = false
                         }
                     }
+                    .purlayActionButton(.secondary)
                     .disabled(loadingMore || model.searchStatus != .done)
                     .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
                 }
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
         }
+    }
+}
+
+private struct SearchHoverRow<Label: View>: View {
+    let action: () -> Void
+    @ViewBuilder let label: () -> Label
+    @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button(action: action) {
+            label()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Spacing.space2)
+                .padding(.vertical, Spacing.space1_5)
+                .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusMd))
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
     }
 }
 
@@ -555,11 +634,10 @@ private struct ResultRow: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
                 Text(model.chat.channels[message.channelId].map(Words.channelLabel) ?? "").font(.caption.bold())
-                Text(message.sender?.displayName ?? "Purlay").font(.caption).foregroundStyle(
-                    NativePalette.secondary.style)
-                Text(message.createdAt.date, style: .date).font(.caption).foregroundStyle(NativePalette.secondary.style)
+                Text(message.sender?.displayName ?? "Purlay").font(.caption).foregroundStyle(Brand.inkMuted)
+                Text(message.createdAt.date, style: .date).font(.caption).foregroundStyle(Brand.inkMuted)
                 if message.parentId != nil {
-                    Text("reply").font(.caption).foregroundStyle(NativePalette.secondary.style)
+                    Text("reply").font(.caption).foregroundStyle(Brand.inkMuted)
                 }
             }
             Text(message.content).lineLimit(3)

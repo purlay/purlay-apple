@@ -1,26 +1,67 @@
 #if os(macOS)
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import PurlayWords
 import SwiftUI
 
-/// The signed-in window: the sidebar, the channel that is open, and its thread as the inspector. The split view, the
-/// toolbar and the inspector are the system's, so they are Liquid Glass by themselves; the content draws token colours.
-struct MainView: View {
+/// The signed-in window: the sidebar, the active workspace surface (Chat or Projects), and the right-hand inspector drawer.
+struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
     let model: AppModel
+    let projectsContent: () -> ProjectsContent
+    let workItemInspector: (WorkItem) -> WorkItemInspectorContent
     @State private var selection: SidebarSelection?
     @State private var sheet: ChannelSheet?
     @State private var leaving: Channel?
     @State private var confirmingSignOut = false
     @State private var detailsOpen = false
     @State private var detailsTab = ChannelDetailTab.about
+    @State private var inspectorPresented = false
     @State private var forward = true
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.controlActiveState) private var controlActiveState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    init(
+        model: AppModel,
+        @ViewBuilder projectsContent: @escaping () -> ProjectsContent,
+        @ViewBuilder workItemInspector: @escaping (WorkItem) -> WorkItemInspectorContent
+    ) {
+        self.model = model
+        self.projectsContent = projectsContent
+        self.workItemInspector = workItemInspector
+    }
+
+    private var shouldShowInspector: Bool {
+        model.selectedWorkItem != nil || model.thread != nil || detailsOpen
+    }
+
     var body: some View {
+        splitView
+            .toolbar {
+                if model.chatAvailable {
+                    ToolbarItem(placement: .navigation) {
+                        newMenu
+                    }
+                }
+            }
+            .modifier(MainSheets(model: model, sheet: $sheet, leaving: $leaving))
+            .focusedSceneValue(\.windowActions, windowActions)
+            .modifier(SignOutConfirmation(model: model, isPresented: $confirmingSignOut))
+            .onExitCommand { handleExitCommand() }
+            .modifier(
+                MainViewLifecycle(
+                    model: model,
+                    shown: shown,
+                    shouldShowInspector: shouldShowInspector,
+                    selection: $selection,
+                    detailsOpen: $detailsOpen,
+                    inspectorPresented: $inspectorPresented,
+                    onSelectionChange: handleSelectionChange
+                )
+            )
+    }
+
+    private var splitView: some View {
         NavigationSplitView {
             SidebarView(model: model, selection: $selection, sheet: $sheet, leaving: $leaving)
                 .navigationSplitViewColumnWidth(
@@ -28,95 +69,109 @@ struct MainView: View {
                     max: Size.sizeField)
         } detail: {
             detail
-                .inspector(isPresented: inspectorShown) {
-                    Group {
-                        if model.thread != nil {
-                            ThreadPanel(model: model)
-                        } else if let id = model.selectedChannel, let channel = model.chat.channels[id] {
-                            ChannelDetails(model: model, channel: channel, tab: $detailsTab) { detailsOpen = false }
-                                .id(id)
-                        }
-                    }
-                    .inspectorColumnWidth(
-                        min: Size.sizeMembers + Spacing.space16 + Spacing.space10, ideal: Size.sizeField,
-                        max: Size.sizeThread + Spacing.space10)
+                .purlayWindowToolbarSeamless()
+                .animation(Motion.smooth.animation(reduceMotion: reduceMotion), value: shown)
+                .animation(Motion.smooth.animation(reduceMotion: reduceMotion), value: model.projectsOpen)
+                .inspector(isPresented: $inspectorPresented) {
+                    inspectorContent
+                        .inspectorColumnWidth(min: 340, ideal: 380, max: 420)
                 }
+                .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: inspectorPresented)
         }
-        // System chrome owns the material, vibrancy, active state and accessibility adaptations.
-        .toolbar {
-            ToolbarItem(placement: .navigation) {
-                Menu {
-                    Button("New Conversation…", systemImage: "square.and.pencil") { sheet = .conversation }
-                    Button("New Channel…", systemImage: "number") { sheet = .newChannel }
-                    Button("Browse Channels…", systemImage: "rectangle.stack") { sheet = .browse }
-                } label: {
-                    Label("New", systemImage: "square.and.pencil")
-                }
-                .help("New conversation or channel")
-            }
+        .purlayWindowToolbarSeamless()
+    }
 
-        }
-        .modifier(MainSheets(model: model, sheet: $sheet, leaving: $leaving))
-        .focusedSceneValue(
-            \.windowActions,
-            WindowActions(
-                newConversation: { sheet = .conversation },
-                newChannel: { sheet = .newChannel },
-                browse: { sheet = .browse },
-                showDetails: { tab in
-                    model.closeThread()
-                    detailsTab = tab
-                    detailsOpen = true
-                },
-                leave: { leaving = $0 },
-                signOut: { confirmingSignOut = true })
-        )
-        .modifier(SignOutConfirmation(model: model, isPresented: $confirmingSignOut))
-        .onExitCommand {
-            if model.paletteOpen {
-                model.paletteOpen = false
-            } else if model.searchOpen {
-                model.searchOpen = false
-            } else if detailsOpen {
-                detailsOpen = false
-            } else {
-                model.dismissTopmost()
+    private var newMenu: some View {
+        PurlayDropdownMenu(arrowEdge: .bottom, minWidth: 210) { isOpen in
+            Label("New", systemImage: "square.and.pencil")
+                .padding(.horizontal, Spacing.space1_5)
+                .padding(.vertical, Spacing.space1)
+                .background(isOpen ? Brand.navSelected : .clear, in: .capsule)
+        } content: { dismiss in
+            PurlayDropdownItem(systemImage: "square.and.pencil") {
+                sheet = .conversation
+                dismiss()
+            } label: {
+                Text("New Conversation…")
+            }
+            PurlayDropdownItem(systemImage: "number") {
+                sheet = .newChannel
+                dismiss()
+            } label: {
+                Text("New Channel…")
+            }
+            PurlayDropdownItem(systemImage: "rectangle.stack") {
+                sheet = .browse
+                dismiss()
+            } label: {
+                Text("Browse Channels…")
             }
         }
-        .onAppear { selection = shown }
-        // Only what is in front of the person is read (D-143).
-        .onChange(of: scenePhase, initial: true) { _, phase in
-            model.setActive(phase == .active && controlActiveState == .key)
-        }
-        .onChange(of: controlActiveState, initial: true) { _, state in
-            model.setActive(scenePhase == .active && state == .key)
-        }
-        .onDisappear { model.setActive(false) }
-        .onChange(of: selection) { _, new in
-            guard let new, new != shown else { return }
-            forward = position(new) >= position(shown)
-            switch new {
-            case .inbox: Task { await model.openInbox() }
-            case .unresolved: Task { await model.openUnresolved() }
-            case .issues: Task { await model.openIssues() }
-            case .channel(let id): Task { await model.showChannel(id) }
+        .help("New conversation or channel")
+    }
+
+    @ViewBuilder private var inspectorContent: some View {
+        if let item = model.selectedWorkItem {
+            WorkItemInspectorContainer(
+                model: model,
+                item: item,
+                onClose: { model.selectedWorkItem = nil }
+            ) {
+                workItemInspector(item)
             }
+            .id(item.id)
+        } else if model.thread != nil {
+            ThreadPanel(model: model)
+        } else if let id = model.selectedChannel, let channel = model.chat.channels[id] {
+            ChannelDetails(model: model, channel: channel, tab: $detailsTab) { detailsOpen = false }
+                .id(id)
         }
-        // The model moves too (a notice clicked, a search result opened): the sidebar follows it.
-        .onChange(of: shown) { _, new in
-            if new != selection { selection = new }
-            if model.inboxOpen || model.unresolvedOpen || model.issuesOpen { detailsOpen = false }
+    }
+
+    private var windowActions: WindowActions {
+        WindowActions(
+            newConversation: { sheet = .conversation },
+            newChannel: { sheet = .newChannel },
+            browse: { sheet = .browse },
+            showDetails: { tab in
+                model.selectedWorkItem = nil
+                model.closeThread()
+                detailsTab = tab
+                detailsOpen = true
+            },
+            leave: { leaving = $0 },
+            signOut: { confirmingSignOut = true })
+    }
+
+    private func handleExitCommand() {
+        if model.paletteOpen {
+            model.paletteOpen = false
+        } else if model.searchOpen {
+            model.searchOpen = false
+        } else if model.selectedWorkItem != nil {
+            model.selectedWorkItem = nil
+        } else if detailsOpen {
+            detailsOpen = false
+        } else {
+            model.dismissTopmost()
         }
-        .onChange(of: model.thread?.root) { _, new in
-            if new != nil { detailsOpen = false }
+    }
+
+    private func handleSelectionChange(_ new: SidebarSelection?) {
+        guard let new, new != shown else { return }
+        forward = position(new) >= position(shown)
+        switch new {
+        case .inbox: Task { await model.openInbox() }
+        case .unresolved: Task { await model.openUnresolved() }
+        case .channel(let id): Task { await model.showChannel(id) }
         }
     }
 
     /// What the window shows, as the sidebar would name it.
     private var shown: SidebarSelection? {
+        if model.projectsOpen { return nil }
         if model.inboxOpen { return .inbox }
         if model.unresolvedOpen { return .unresolved }
-        if model.issuesOpen { return .issues }
         if model.remindersOpen || model.scheduledOpen || model.savedOpen || model.draftsOpen { return nil }
         return model.selectedChannel.map(SidebarSelection.channel)
     }
@@ -126,16 +181,20 @@ struct MainView: View {
         return model.sidebar.flatMap(\.channels).firstIndex(where: { $0.id == id }) ?? 0
     }
 
+    private var showingProjects: Bool {
+        model.projectsOpen || (!model.chatAvailable && model.projectsAvailable)
+    }
+
     @ViewBuilder private var detail: some View {
         Group {
             if model.mustEnrolTwoFactor && model.workspace == nil {
                 TwoFactorRequiredView(model: model)
+            } else if showingProjects {
+                projectsContent()
             } else if model.inboxOpen {
                 InboxPage(model: model)
             } else if model.unresolvedOpen {
                 UnresolvedPageView(model: model)
-            } else if model.issuesOpen {
-                IssuesPage(model: model)
             } else if model.remindersOpen {
                 RemindersSheet(model: model).environment(\.isPage, true).navigationTitle("Reminders")
             } else if model.scheduledOpen {
@@ -145,15 +204,30 @@ struct MainView: View {
             } else if model.draftsOpen {
                 DraftsSheet(model: model).environment(\.isPage, true).navigationTitle("Drafts")
             } else if let id = model.selectedChannel, let channel = model.chat.channels[id] {
-                // Each channel its own scroll view: one that was scrolled far down a long feed keeps its place in a short one.
-                ChannelView(model: model, channel: channel).id(id)
-                    .navigationTitle(Words.channelLabel(channel))
-                    .navigationSubtitle(channel.topic ?? "")
-                    .toolbar {
-                        ChannelToolbar(
-                            model: model, channel: channel, detailsOpen: $detailsOpen,
-                            detailsTab: $detailsTab, leaving: $leaving)
+                ChannelView(
+                    model: model,
+                    channel: channel,
+                    openMembers: {
+                        model.selectedWorkItem = nil
+                        model.closeThread()
+                        detailsTab = .members
+                        detailsOpen = true
+                    },
+                    openDetails: {
+                        model.selectedWorkItem = nil
+                        model.closeThread()
+                        detailsTab = .about
+                        detailsOpen.toggle()
                     }
+                )
+                .id(id)
+                .navigationTitle(Words.channelLabel(channel))
+                .navigationSubtitle(channel.topic ?? "")
+                .toolbar {
+                    ChannelToolbar(
+                        model: model, channel: channel, detailsOpen: $detailsOpen,
+                        detailsTab: $detailsTab, leaving: $leaving)
+                }
             } else {
                 ContentUnavailableView {
                     Label {
@@ -169,18 +243,19 @@ struct MainView: View {
                     } label: {
                         Text(SharedWords.browseChannels)
                     }
-                    .glassButton()
-                    Button("New Conversation") { sheet = .conversation }.glassButton(prominent: true)
+                    .purlayActionButton(.secondary)
+                    Button("New Conversation") { sheet = .conversation }
+                        .purlayActionButton(.primary)
                 }
             }
         }
         .modifier(ChannelEntrance(forward: forward))
-        .id(shown)
+        .id(showingProjects ? nil : shown)
         .safeAreaBar(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
                 ConnectionBar(status: model.connection, degradedCount: model.degraded.count) { model.retryDegraded() }
                 DeepWorkBar(model: model)
-                if let id = model.selectedChannel, !model.inboxOpen, !model.unresolvedOpen, !model.issuesOpen,
+                if let id = model.selectedChannel, !showingProjects, !model.inboxOpen, !model.unresolvedOpen,
                     !model.remindersOpen, !model.scheduledOpen, !model.savedOpen, !model.draftsOpen,
                     let channel = model.chat.channels[id]
                 {
@@ -198,23 +273,74 @@ struct MainView: View {
                     notices: model.notices.map(\.id), connection: "\(model.connection)",
                     degraded: model.degraded.count, deepWork: model.deepWorkEnds))
         }
-        .background(NativePalette.canvas.style)
-        // The reading column never gets narrower than a message and the composer's row of buttons need: the window's own smallest
-        // size is the sidebar, this, and the inspector when it is open, so none of them can be squeezed away.
-        .frame(minWidth: Self.detailMinWidth)
+        .background(Brand.surface100)
+        .frame(minWidth: 360)
     }
+}
 
-    private static let detailMinWidth: Double = 360
+extension MainView where ProjectsContent == EmptyView, WorkItemInspectorContent == EmptyView {
+    init(model: AppModel) {
+        self.init(model: model, projectsContent: { EmptyView() }, workItemInspector: { _ in EmptyView() })
+    }
+}
 
-    private var inspectorShown: Binding<Bool> {
-        Binding(
-            get: { model.thread != nil || detailsOpen },
-            set: {
-                if !$0 {
+private struct MainViewLifecycle: ViewModifier {
+    let model: AppModel
+    let shown: SidebarSelection?
+    let shouldShowInspector: Bool
+    @Binding var selection: SidebarSelection?
+    @Binding var detailsOpen: Bool
+    @Binding var inspectorPresented: Bool
+    let onSelectionChange: (SidebarSelection?) -> Void
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.controlActiveState) private var controlActiveState
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                selection = shown
+                inspectorPresented = shouldShowInspector
+                if !model.chatAvailable && model.projectsAvailable && !model.projectsOpen {
+                    Task { await model.openProjects() }
+                }
+            }
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                model.setActive(phase == .active && controlActiveState == .key)
+            }
+            .onChange(of: controlActiveState, initial: true) { _, state in
+                model.setActive(scenePhase == .active && state == .key)
+            }
+            .onDisappear { model.setActive(false) }
+            .onChange(of: selection) { _, new in onSelectionChange(new) }
+            .onChange(of: shown) { _, new in
+                if new != selection { selection = new }
+                if model.inboxOpen || model.unresolvedOpen || model.projectsOpen { detailsOpen = false }
+            }
+            .onChange(of: model.selectedWorkItem?.id) { _, new in
+                if new != nil { detailsOpen = false }
+                inspectorPresented = shouldShowInspector
+            }
+            .onChange(of: model.thread?.root) { _, new in
+                if new != nil {
+                    detailsOpen = false
+                    model.selectedWorkItem = nil
+                }
+                inspectorPresented = shouldShowInspector
+            }
+            .onChange(of: detailsOpen) { _, new in
+                if new {
+                    model.selectedWorkItem = nil
+                    model.closeThread()
+                }
+                inspectorPresented = shouldShowInspector
+            }
+            .onChange(of: inspectorPresented) { _, presented in
+                if !presented {
+                    model.selectedWorkItem = nil
                     model.closeThread()
                     detailsOpen = false
                 }
-            })
+            }
     }
 }
 
@@ -231,13 +357,48 @@ private struct ChannelToolbar: ToolbarContent {
     var body: some ToolbarContent {
         ToolbarSpacer(.flexible, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
-            Menu {
-                DeepWorkItems(model: model)
-            } label: {
+            PurlayDropdownMenu(arrowEdge: .bottom, minWidth: 230) { isOpen in
                 Label(
                     model.deepWorkEnds == nil ? "Focus" : "Focusing",
                     systemImage: model.deepWorkEnds == nil ? "moon" : "moon.fill"
                 )
+                .padding(.horizontal, Spacing.space1_5)
+                .padding(.vertical, Spacing.space1)
+                .background(isOpen ? Brand.navSelected : .clear, in: .capsule)
+            } content: { dismiss in
+                if model.deepWorkEnds != nil {
+                    PurlayDropdownItem(systemImage: "moon.zzz") {
+                        Task { await model.endDeepWork() }
+                        dismiss()
+                    } label: {
+                        Text("End Deep Work (\(model.deepWorkMinutesLeft) min left)")
+                    }
+                } else {
+                    PurlayDropdownItem(systemImage: "moon") {
+                        Task { await model.startDeepWork(.halfHour) }
+                        dismiss()
+                    } label: {
+                        Text("Deep Work for 30 Minutes")
+                    }
+                    PurlayDropdownItem(systemImage: "moon") {
+                        Task { await model.startDeepWork(.hour) }
+                        dismiss()
+                    } label: {
+                        Text("Deep Work for an Hour")
+                    }
+                    PurlayDropdownItem(systemImage: "moon") {
+                        Task { await model.startDeepWork(.twoHours) }
+                        dismiss()
+                    } label: {
+                        Text("Deep Work for 2 Hours")
+                    }
+                    PurlayDropdownItem(systemImage: "moon") {
+                        Task { await model.startDeepWork(.untilTomorrow) }
+                        dismiss()
+                    } label: {
+                        Text("Deep Work Until Tomorrow")
+                    }
+                }
             }
             .help("Deep Work  ⇧⌘D")
         }
@@ -458,8 +619,7 @@ private struct JumpToPresent: View {
                 Label("Jump to Present", systemImage: "arrow.down.to.line")
             }
         }
-        .glassButton()
-        .controlSize(.small)
+        .purlayActionButton(.secondary, compact: true, shape: .capsule)
         .disabled(busy)
         .padding(Spacing.space3)
         .frame(maxWidth: .infinity)
@@ -478,6 +638,8 @@ private struct BarState: Equatable {
 struct ChannelView: View {
     let model: AppModel
     let channel: Channel
+    var openMembers: () -> Void = {}
+    var openDetails: () -> Void = {}
     @State private var marked: Uuid?
     @State private var atBottom = true
     /// The last message read when the channel was opened: the "New" rule stays there while the channel is open (UX §6.4).
@@ -501,8 +663,7 @@ struct ChannelView: View {
                                 Text(SharedWords.loadEarlier)
                             }
                         }
-                        .glassButton()
-                        .controlSize(.small)
+                        .purlayActionButton(.secondary, compact: true, shape: .capsule)
                         .disabled(model.loadingOlder)
                         .padding(Spacing.space3)
                         .frame(maxWidth: .infinity)
@@ -537,10 +698,11 @@ struct ChannelView: View {
                 .frame(maxWidth: Size.sizeFeedMax, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
-            .defaultScrollAnchor(.bottom)
             .defaultScrollAnchor(.top, for: .alignment)
+            .defaultScrollAnchor(.bottom, for: .initialOffset)
+            .defaultScrollAnchor(.bottom, for: .sizeChanges)
             .scrollIndicators(.automatic)
-            .scrollEdgeEffectStyle(.hard, for: .top)
+            .scrollEdgeEffectStyle(.soft, for: .top)
             .scrollEdgeEffectStyle(.soft, for: .bottom)
             .focusable()
             .focused($feedFocused)
@@ -548,12 +710,19 @@ struct ChannelView: View {
             // A click in the feed is how the keyboard comes to it; the rows' own buttons still get theirs.
             .simultaneousGesture(TapGesture().onEnded { feedFocused = true })
             .onKeyPress(phases: .down) { press in feedKey(press) }
+            .onChange(of: channel.id) { _, _ in atBottom = true }
             .onChange(of: model.keyboardFocus) { _, row in
                 if let row { withAnimation(scrollAnimation) { proxy.scrollTo(row) } }
             }
             // Reading what is not seen is not reading: the model is told whether the newest message is in view.
             .onScrollGeometryChange(for: Bool.self) { geometry in
-                geometry.contentOffset.y + geometry.containerSize.height >= geometry.contentSize.height - 80
+                let visibleHeight =
+                    geometry.visibleRect.height > 0 ? geometry.visibleRect.height : geometry.containerSize.height
+                return ScrollBottom.isAtBottom(
+                    visibleMaxY: geometry.visibleRect.maxY,
+                    contentHeight: geometry.contentSize.height,
+                    visibleHeight: visibleHeight
+                )
             } action: { _, bottom in
                 atBottom = bottom
                 model.setAtBottom(bottom)
@@ -598,13 +767,24 @@ struct ChannelView: View {
                             Image(systemName: "arrow.down")
                         }
                     }
-                    .glassButton()
+                    .purlayActionButton(.secondary, shape: .capsule)
+                    .purlayTokenShadow(Shadows.shadowRaised, intensity: 0.3)
                     .padding(.bottom, Spacing.space3)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                 }
             }
             .animation(reduceMotion ? nil : Motion.easingStandard.animation(Motion.durationOverlay), value: atBottom)
-            .safeAreaBar(edge: .top, spacing: 0) { ChannelBar(model: model, channel: channel) }
+            .safeAreaBar(edge: .top, spacing: 0) {
+                VStack(spacing: 0) {
+                    ChannelHeaderBanner(
+                        model: model,
+                        channel: channel,
+                        openMembers: openMembers,
+                        openDetails: openDetails
+                    )
+                    ChannelBar(model: model, channel: channel)
+                }
+            }
             .safeAreaBar(edge: .bottom) {
                 // An announcement channel's feed is its owners' and admins'; a thread stays everybody's (D-243).
                 if model.canPostRoot(in: channel.id) {
@@ -692,18 +872,19 @@ private struct ChannelIntro: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.space2) {
-            ChannelEmblem(channel: channel, size: Size.sizeRail)
-                .padding(.bottom, Spacing.space2)
-            Text(Words.channelLabel(channel))
-                .typeStyle(Typography.display)
-                .foregroundStyle(NativePalette.ink.style)
+            HStack(alignment: .center, spacing: Spacing.space3) {
+                ChannelEmblem(channel: channel, size: Size.sizeAvatarLg)
+                Text(Words.channelLabel(channel))
+                    .typeStyle(Typography.display)
+                    .foregroundStyle(Brand.ink)
+            }
             if let topic = channel.topic, !topic.isEmpty {
-                Text(topic).typeStyle(Typography.body).foregroundStyle(NativePalette.secondary.style)
+                Text(topic).typeStyle(Typography.body).foregroundStyle(Brand.inkMuted)
             }
             if empty {
                 Text("A good conversation starts with a hello.")
                     .typeStyle(Typography.body)
-                    .foregroundStyle(NativePalette.tertiary.style)
+                    .foregroundStyle(Brand.inkSubtle)
             }
         }
         .padding(Spacing.space6)
@@ -722,7 +903,8 @@ private struct FeedLoadFailed: View {
         } description: {
             Text("Check your connection and try again.")
         } actions: {
-            Button(action: retry) { Text(EngineWords.tryAgain) }.glassButton(prominent: true)
+            Button(action: retry) { Text(EngineWords.tryAgain) }
+                .purlayActionButton(.primary)
         }
         .frame(maxWidth: .infinity, minHeight: 280)
         .padding(.top, Spacing.space12)
@@ -734,11 +916,11 @@ private struct FeedPlaceholder: View {
         VStack(alignment: .leading, spacing: Spacing.space4) {
             ForEach(0..<6, id: \.self) { index in
                 HStack(alignment: .top, spacing: Spacing.space3) {
-                    Circle().fill(NativePalette.fill.style).frame(width: Size.sizeAvatarLg, height: Size.sizeAvatarLg)
+                    Circle().fill(Brand.skeleton).frame(width: Size.sizeAvatarLg, height: Size.sizeAvatarLg)
                     VStack(alignment: .leading, spacing: Spacing.space2) {
-                        RoundedRectangle(cornerRadius: Radius.radiusSm).fill(NativePalette.fill.style)
+                        RoundedRectangle(cornerRadius: Radius.radiusSm).fill(Brand.skeleton)
                             .frame(width: Size.sizeAvatarLg * 3, height: Spacing.space3)
-                        RoundedRectangle(cornerRadius: Radius.radiusSm).fill(NativePalette.fill.style)
+                        RoundedRectangle(cornerRadius: Radius.radiusSm).fill(Brand.skeleton)
                             .frame(
                                 maxWidth: index.isMultiple(of: 2) ? .infinity : Size.sizeAttachment,
                                 minHeight: Spacing.space3)
@@ -769,14 +951,14 @@ struct PendingRow: View {
                     Text(pending.content)
                         .typeStyle(Typography.body)
                         .foregroundStyle(
-                            pending.delivery == .failed ? Colors.dangerText.style : NativePalette.secondary.style
+                            pending.delivery == .failed ? Brand.dangerText : Brand.inkMuted
                         )
                         .textSelection(.enabled)
                 }
                 ForEach(pending.attachments, id: \.id) { attachment in
                     Label(attachment.fileName, systemImage: attachment.kind == .image ? "photo" : "doc")
                         .typeStyle(Typography.label)
-                        .foregroundStyle(NativePalette.secondary.style)
+                        .foregroundStyle(Brand.inkMuted)
                 }
                 switch pending.delivery {
                 case .sending:
@@ -785,21 +967,22 @@ struct PendingRow: View {
                     } icon: {
                         Image(systemName: "clock")
                     }
-                    .typeStyle(Typography.caption).foregroundStyle(NativePalette.tertiary.style)
+                    .typeStyle(Typography.caption).foregroundStyle(Brand.inkSubtle)
                 case .sent:
                     Label {
                         Text(SharedWords.sent)
                     } icon: {
                         Image(systemName: "checkmark")
                     }
-                    .typeStyle(Typography.caption).foregroundStyle(NativePalette.tertiary.style)
+                    .typeStyle(Typography.caption).foregroundStyle(Brand.inkSubtle)
                 case .failed:
                     HStack(spacing: Spacing.space3) {
                         Label(failureText, systemImage: "exclamationmark.circle")
                             .typeStyle(Typography.caption).foregroundStyle(Colors.dangerText.style)
-                        Button("Retry", action: retry).buttonStyle(.bordered).controlSize(.small)
+                        Button("Retry", action: retry)
+                            .purlayActionButton(.secondary, compact: true)
                         Button("Delete", role: .destructive) { confirmingDiscard = true }
-                            .buttonStyle(.bordered).controlSize(.small)
+                            .purlayActionButton(.destructive, compact: true)
                     }
                 }
             }
@@ -839,6 +1022,19 @@ struct PendingRow: View {
             return String(localized: "Only owners and admins post in this channel. You can still reply in a thread.")
         default: return String(localized: "Not sent.")
         }
+    }
+}
+
+/// Determines whether a scroll view is effectively at the bottom, accounting for safe-area bars and short feeds.
+enum ScrollBottom {
+    static func isAtBottom(
+        visibleMaxY: CGFloat,
+        contentHeight: CGFloat,
+        visibleHeight: CGFloat,
+        threshold: CGFloat = 80
+    ) -> Bool {
+        guard contentHeight > visibleHeight else { return true }
+        return visibleMaxY >= contentHeight - threshold
     }
 }
 

@@ -1,6 +1,7 @@
 #if os(macOS)
 import Foundation
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import SwiftUI
@@ -139,9 +140,9 @@ struct SearchFiltersPopover: View {
                 }
             } footer: {
                 if filters.rangeIsInverted {
-                    Text("The end date must come after the start date.").foregroundStyle(Colors.dangerText.style)
+                    Text("The end date must come after the start date.").foregroundStyle(Brand.dangerText)
                 } else {
-                    Text("Days are in your time zone; the end date is excluded.").foregroundStyle(.secondary)
+                    Text("Days are in your time zone; the end date is excluded.").foregroundStyle(Brand.inkMuted)
                 }
             }
             Button("Clear Filters") {
@@ -151,7 +152,9 @@ struct SearchFiltersPopover: View {
             .disabled(filters.isEmpty)
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
         .frame(width: 320)
+        .background(Brand.surface100)
         .onAppear { repository = filters.repository ?? "" }
         .onDisappear(perform: commitRepository)
     }

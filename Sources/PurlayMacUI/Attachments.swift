@@ -2,6 +2,7 @@
 import AppKit
 import ImageIO
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import PurlayWords
@@ -38,6 +39,11 @@ enum PickedFiles {
         }.value
     }
 
+    private static let jpegType = NSPasteboard.PasteboardType(UTType.jpeg.identifier)
+    private static let gifType = NSPasteboard.PasteboardType(UTType.gif.identifier)
+    private static let webpType = NSPasteboard.PasteboardType(UTType.webP.identifier)
+    private static let heicType = NSPasteboard.PasteboardType(UTType.heic.identifier)
+
     /// Files copied in the Finder, or a picture copied from anywhere: a screenshot has no file, only its pixels.
     @MainActor
     static func fromPasteboard(_ pasteboard: NSPasteboard) async -> Batch {
@@ -49,9 +55,19 @@ enum PickedFiles {
         if let png = pasteboard.data(forType: .png) {
             return Batch(files: [PickedFile(name: "Pasted image.png", data: png)])
         }
-        if let tiff = pasteboard.data(forType: .tiff), let image = NSBitmapImageRep(data: tiff),
-            let png = image.representation(using: .png, properties: [:])
-        {
+        if let jpeg = pasteboard.data(forType: jpegType) {
+            return Batch(files: [PickedFile(name: "Pasted image.jpg", data: jpeg)])
+        }
+        if let gif = pasteboard.data(forType: gifType) {
+            return Batch(files: [PickedFile(name: "Pasted image.gif", data: gif)])
+        }
+        if let webp = pasteboard.data(forType: webpType) {
+            return Batch(files: [PickedFile(name: "Pasted image.webp", data: webp)])
+        }
+        if let tiff = pasteboard.data(forType: .tiff), let png = pngData(from: tiff) {
+            return Batch(files: [PickedFile(name: "Pasted image.png", data: png)])
+        }
+        if let heic = pasteboard.data(forType: heicType), let png = pngData(from: heic) {
             return Batch(files: [PickedFile(name: "Pasted image.png", data: png)])
         }
         return Batch()
@@ -69,7 +85,45 @@ enum PickedFiles {
 
     static func pasteboardHasFiles(_ pasteboard: NSPasteboard) -> Bool {
         pasteboard.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])
-            || pasteboard.data(forType: .png) != nil || pasteboard.data(forType: .tiff) != nil
+            || pasteboardHasImageData(pasteboard)
+    }
+
+    /// Returns true when `pasteboard` carries file URLs (even if Finder also placed the filename in `.string`)
+    /// or image pixels without rich/multi-line text prose.
+    static func shouldAttachFromPasteboard(_ pasteboard: NSPasteboard) -> Bool {
+        if pasteboard.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) {
+            return true
+        }
+        guard pasteboardHasImageData(pasteboard) else { return false }
+        let text = pasteboard.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if text.isEmpty { return true }
+        let hasRichText = pasteboard.data(forType: .rtf) != nil || pasteboard.data(forType: .rtfd) != nil
+        guard !hasRichText, !text.contains("\n") else { return false }
+        return URL(string: text)?.scheme?.hasPrefix("http") == true || text.count <= 120
+    }
+
+    private static func pasteboardHasImageData(_ pasteboard: NSPasteboard) -> Bool {
+        pasteboard.data(forType: .png) != nil
+            || pasteboard.data(forType: .tiff) != nil
+            || pasteboard.data(forType: jpegType) != nil
+            || pasteboard.data(forType: gifType) != nil
+            || pasteboard.data(forType: webpType) != nil
+            || pasteboard.data(forType: heicType) != nil
+    }
+
+    private static func pngData(from raw: Data) -> Data? {
+        if let bitmap = NSBitmapImageRep(data: raw), let png = bitmap.representation(using: .png, properties: [:]) {
+            return png
+        }
+        guard let source = CGImageSourceCreateWithData(raw as CFData, nil),
+            let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil),
+            let mutableData = CFDataCreateMutable(nil, 0),
+            let destination = CGImageDestinationCreateWithData(
+                mutableData, UTType.png.identifier as CFString, 1, nil)
+        else { return nil }
+        CGImageDestinationAddImage(destination, cgImage, nil)
+        guard CGImageDestinationFinalize(destination) else { return nil }
+        return mutableData as Data
     }
 }
 
@@ -110,14 +164,15 @@ private struct UploadChip: View {
         HStack(spacing: Spacing.space2) {
             switch upload.state {
             case .uploading: ProgressView().controlSize(.small)
-            case .done: Image(systemName: "checkmark.circle.fill").foregroundStyle(NativePalette.success.style)
-            case .failed: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(NativePalette.danger.style)
+            case .done: Image(systemName: "checkmark.circle.fill").foregroundStyle(Brand.success)
+            case .failed: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Brand.danger)
             }
             VStack(alignment: .leading, spacing: 0) {
                 Text(upload.name).lineLimit(1).truncationMode(.middle).font(.callout)
                 switch upload.state {
-                case .uploading: Text("Sending… \(sizeText(upload.size))").font(.caption).foregroundStyle(.secondary)
-                case .done: Text(sizeText(upload.size)).font(.caption).foregroundStyle(.secondary)
+                case .uploading:
+                    Text("Sending… \(sizeText(upload.size))").font(.caption).foregroundStyle(Brand.inkMuted)
+                case .done: Text(sizeText(upload.size)).font(.caption).foregroundStyle(Brand.inkMuted)
                 case .failed(let failure):
                     Text(EngineWords.upload(failure)).font(.caption).foregroundStyle(Colors.dangerText.style).lineLimit(
                         2)
@@ -125,31 +180,45 @@ private struct UploadChip: View {
             }
             if case .failed(let failure) = upload.state, failure.canRetry {
                 Button("Retry") { Task { await model.retryUpload(upload.id, channel: channel, parent: parent) } }
-                    .controlSize(.small)
+                    .purlayActionButton(.secondary, compact: true)
             }
             Button {
                 Task { await model.removeUpload(upload.id, channel: channel, parent: parent) }
             } label: {
-                Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                Image(systemName: "xmark.circle.fill").foregroundStyle(Brand.inkMuted)
             }
-            .buttonStyle(.borderless)
+            .purlayActionButton(.ghost, compact: true, shape: .circle)
             .help("Remove")
             .accessibilityLabel("Remove \(upload.name)")
         }
         .padding(.horizontal, Spacing.space2)
         .padding(.vertical, Spacing.space1)
-        .background(.fill.tertiary, in: .rect(cornerRadius: Radius.radiusLg))
+        .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radiusLg))
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.radiusLg)
+                .strokeBorder(Brand.borderSubtle, lineWidth: Stroke.strokeHairline)
+        }
         .frame(maxWidth: Size.sizeAttachment)
     }
 }
 
 /// What a message carries: a picture drawn small where it is, a file as a chip. A click previews either in Quick Look, as the
 /// Finder does; saving is in the menu. The bytes come through the app, which holds the session; there is no public address to a file.
+private struct LightboxTarget: Identifiable {
+    let id = UUID()
+    let attachment: PurlayContract.Attachment
+}
+
 struct AttachmentList: View {
     let model: AppModel
     let attachments: [PurlayContract.Attachment]
     @State private var previewing: URL?
     @State private var previews: [URL] = []
+    @State private var lightboxTarget: LightboxTarget?
+
+    private var imageAttachments: [PurlayContract.Attachment] {
+        attachments.filter { $0.kind == .image }
+    }
 
     var body: some View {
         if !attachments.isEmpty {
@@ -157,16 +226,38 @@ struct AttachmentList: View {
                 ForEach(attachments, id: \.id) { attachment in
                     Group {
                         if attachment.kind == .image {
-                            PictureView(model: model, attachment: attachment, preview: { preview(attachment) })
+                            PictureView(model: model, attachment: attachment) {
+                                lightboxTarget = LightboxTarget(attachment: attachment)
+                            }
                         } else {
                             FileChip(model: model, attachment: attachment, preview: { preview(attachment) })
                         }
                     }
-                    .contextMenu { AttachmentMenu(model: model, attachment: attachment) { preview(attachment) } }
+                    .contextMenu {
+                        AttachmentMenu(model: model, attachment: attachment) {
+                            if attachment.kind == .image {
+                                lightboxTarget = LightboxTarget(attachment: attachment)
+                            } else {
+                                preview(attachment)
+                            }
+                        }
+                    }
                 }
             }
             .padding(.top, Stroke.strokeFocus)
             .quickLookPreview($previewing, in: previews)
+            .sheet(item: $lightboxTarget) { selected in
+                ImageLightboxSheet(
+                    model: model,
+                    images: imageAttachments.isEmpty ? [selected.attachment] : imageAttachments,
+                    initial: selected.attachment,
+                    onQuickLook: { current in
+                        lightboxTarget = nil
+                        preview(current)
+                    },
+                    onClose: { lightboxTarget = nil }
+                )
+            }
         }
     }
 
@@ -246,7 +337,7 @@ private struct PictureView: View {
                 .clipShape(.rect(cornerRadius: Radius.radiusXl))
                 .overlay {
                     RoundedRectangle(cornerRadius: Radius.radiusXl)
-                        .strokeBorder(NativePalette.divider.style, lineWidth: Stroke.strokeHairline)
+                        .strokeBorder(Brand.borderSubtle, lineWidth: Stroke.strokeHairline)
                 }
                 .help("\(attachment.fileName): click to preview")
                 .accessibilityLabel(attachment.fileName)
@@ -256,7 +347,11 @@ private struct PictureView: View {
                 FileChip(model: model, attachment: attachment, preview: preview)
             } else {
                 RoundedRectangle(cornerRadius: Radius.radiusXl)
-                    .fill(NativePalette.fill.style)
+                    .fill(Brand.surface050)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: Radius.radiusXl)
+                            .strokeBorder(Brand.borderSubtle, lineWidth: Stroke.strokeHairline)
+                    }
                     .aspectRatio(aspect ?? 1.6, contentMode: .fit)
                     .frame(maxWidth: Size.sizeAttachment + Spacing.space10, maxHeight: Size.sizeSidebar)
                     .overlay(ProgressView().controlSize(.small))
@@ -293,9 +388,8 @@ private struct FileChip: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(attachment.fileName).lineLimit(1).truncationMode(.middle)
-                            .foregroundStyle(NativePalette.ink.style)
-                        Text(sizeText(attachment.sizeBytes)).font(.caption).foregroundStyle(
-                            NativePalette.secondary.style)
+                            .foregroundStyle(Brand.ink)
+                        Text(sizeText(attachment.sizeBytes)).font(.caption).foregroundStyle(Brand.inkMuted)
                     }
                 }
                 .contentShape(.rect)
@@ -317,17 +411,19 @@ private struct FileChip: View {
                     Image(systemName: "arrow.down.circle")
                 }
             }
-            .buttonStyle(.borderless)
-            .foregroundStyle(NativePalette.secondary.style)
+            .purlayActionButton(.ghost, compact: true, shape: .circle)
             .disabled(saving)
-            .frame(width: Size.sizeIconLg, height: Size.sizeIconLg)
             .help("Save \(attachment.fileName)…")
             .accessibilityLabel("Save \(attachment.fileName)")
         }
         .padding(.horizontal, Spacing.space3)
         .padding(.vertical, Spacing.space2)
         .frame(maxWidth: Size.sizeAttachment, alignment: .leading)
-        .background(NativePalette.fill.style, in: .rect(cornerRadius: Radius.radiusLg))
+        .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radiusLg))
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.radiusLg)
+                .strokeBorder(Brand.borderSubtle, lineWidth: Stroke.strokeHairline)
+        }
     }
 }
 
@@ -396,6 +492,200 @@ enum FileSaving {
             (try? data.write(to: url, options: .atomic)) != nil
         }.value
         if !written { model.fileNotWritten() }
+    }
+}
+
+private struct ImageLightboxSheet: View {
+    let model: AppModel
+    let images: [PurlayContract.Attachment]
+    let initial: PurlayContract.Attachment
+    let onQuickLook: (PurlayContract.Attachment) -> Void
+    let onClose: () -> Void
+
+    @State private var currentID: Uuid
+    @State private var fullImage: NSImage?
+    @State private var loadFailed = false
+    @State private var reloadToken = 0
+    @State private var zoomed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(
+        model: AppModel,
+        images: [PurlayContract.Attachment],
+        initial: PurlayContract.Attachment,
+        onQuickLook: @escaping (PurlayContract.Attachment) -> Void,
+        onClose: @escaping () -> Void
+    ) {
+        self.model = model
+        self.images = images
+        self.initial = initial
+        self.onQuickLook = onQuickLook
+        self.onClose = onClose
+        _currentID = State(initialValue: initial.id)
+    }
+
+    private var activeIndex: Int {
+        images.firstIndex(where: { $0.id == currentID }) ?? 0
+    }
+
+    private var current: PurlayContract.Attachment {
+        images.indices.contains(activeIndex) ? images[activeIndex] : initial
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: Spacing.space2_5) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: current.fileName)
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(Brand.ink)
+                        .lineLimit(1)
+                    Text(verbatim: sizeText(current.sizeBytes))
+                        .font(.caption2)
+                        .foregroundStyle(Brand.inkMuted)
+                }
+
+                Spacer(minLength: Spacing.space2)
+
+                if images.count > 1 {
+                    Button {
+                        step(-1)
+                    } label: {
+                        Image(systemName: "chevron.left")
+                    }
+                    .purlayActionButton(.secondary, compact: true, shape: .circle)
+                    .disabled(activeIndex == 0)
+                    .accessibilityLabel("Previous")
+
+                    Text(verbatim: "\(activeIndex + 1) / \(images.count)")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(Brand.inkMuted)
+
+                    Button {
+                        step(1)
+                    } label: {
+                        Image(systemName: "chevron.right")
+                    }
+                    .purlayActionButton(.secondary, compact: true, shape: .circle)
+                    .disabled(activeIndex >= images.count - 1)
+                    .accessibilityLabel("Next")
+                }
+
+                Button("Copy Image", systemImage: "doc.on.doc") {
+                    guard let fullImage else { return }
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.writeObjects([fullImage])
+                }
+                .purlayActionButton(.secondary, compact: true, shape: .capsule)
+                .disabled(fullImage == nil)
+
+                Button("Save As…", systemImage: "square.and.arrow.down") {
+                    Task { await FileSaving.save(model: model, attachment: current) }
+                }
+                .purlayActionButton(.secondary, compact: true, shape: .capsule)
+
+                Button("Quick Look", systemImage: "eye") {
+                    onQuickLook(current)
+                }
+                .purlayActionButton(.ghost, compact: true, shape: .capsule)
+
+                Button("Close", systemImage: "xmark", action: onClose)
+                    .labelStyle(.iconOnly)
+                    .purlayActionButton(.ghost, compact: true, shape: .circle)
+                    .help("Close")
+            }
+            .padding(.horizontal, Spacing.space4)
+            .padding(.vertical, Spacing.space2_5)
+            .background(Brand.surfaceRaised2)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(Brand.borderSubtle)
+                    .frame(height: Stroke.strokeHairline)
+            }
+
+            ZStack {
+                Brand.surface000
+                    .overlay(Brand.scrim.opacity(0.18))
+                    .contentShape(.rect)
+                    .onTapGesture(perform: onClose)
+
+                if let fullImage {
+                    Image(nsImage: fullImage)
+                        .resizable()
+                        .scaledToFit()
+                        .scaleEffect(zoomed ? 1.85 : 1)
+                        .clipShape(.rect(cornerRadius: Radius.radiusMd))
+                        .padding(Spacing.space6)
+                        .contentShape(.rect)
+                        .onTapGesture(count: 2) {
+                            withAnimation(Motion.snappy.animation(reduceMotion: reduceMotion)) {
+                                zoomed.toggle()
+                            }
+                        }
+                        .onTapGesture {
+                            // Keep clicks directly on the image from closing the lightbox.
+                        }
+                } else if loadFailed {
+                    VStack(spacing: Spacing.space3) {
+                        Image(systemName: "photo.badge.exclamationmark")
+                            .font(.system(size: 32, weight: .medium))
+                            .foregroundStyle(Brand.inkMuted)
+                        Text("Could not load image.")
+                            .font(.headline)
+                            .foregroundStyle(Brand.ink)
+                        Button {
+                            reloadToken &+= 1
+                        } label: {
+                            Text(EngineWords.tryAgain)
+                        }
+                        .purlayActionButton(.secondary, shape: .capsule)
+                    }
+                    .padding(Spacing.space6)
+                    .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radiusXl))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: Radius.radiusXl)
+                            .strokeBorder(Brand.borderSubtle, lineWidth: Stroke.strokeHairline)
+                    }
+                } else {
+                    ProgressView()
+                        .controlSize(.large)
+                        .tint(Brand.accent)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .frame(minWidth: 780, idealWidth: 920, minHeight: 560, idealHeight: 660)
+        .background(Brand.surface100)
+        .onExitCommand(perform: onClose)
+        .onKeyPress(.leftArrow) {
+            step(-1)
+            return .handled
+        }
+        .onKeyPress(.rightArrow) {
+            step(1)
+            return .handled
+        }
+        .task(id: "\(currentID.value)-\(reloadToken)") {
+            zoomed = false
+            fullImage = nil
+            loadFailed = false
+            var data = await model.attachmentData(current, thumbnail: false)
+            if data == nil { data = await model.attachmentData(current, thumbnail: true) }
+            guard !Task.isCancelled else { return }
+            guard let data, let decoded = await QuickLookFiles.image(data) ?? NSImage(data: data) else {
+                loadFailed = true
+                return
+            }
+            fullImage = decoded
+        }
+    }
+
+    private func step(_ delta: Int) {
+        let next = activeIndex + delta
+        guard images.indices.contains(next) else { return }
+        withAnimation(Motion.snappy.animation(reduceMotion: reduceMotion)) {
+            currentID = images[next].id
+        }
     }
 }
 #endif

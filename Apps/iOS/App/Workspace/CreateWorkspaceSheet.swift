@@ -52,14 +52,18 @@ struct CreateWorkspaceSheet: View {
                             .foregroundStyle(Brand.subtleInk(contrast))
                     }
                 }
+                .listRowBackground(Brand.surface100)
 
                 if failed {
                     Section {
                         Text(EngineWords.tryAgain)
                             .foregroundStyle(Brand.dangerText)
                     }
+                    .listRowBackground(Brand.surface100)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Brand.surface000.ignoresSafeArea())
             .navigationTitle(Text(Words.createWorkspace))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -82,8 +86,8 @@ struct CreateWorkspaceSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium])
-        .presentationBackground(Brand.surface100)
+        .presentationDetents([.medium, .large])
+        .presentationBackground(Brand.surface000)
     }
 
     private func submit() async {

@@ -6,7 +6,16 @@ import PurlayTokens
 import PurlayWords
 import SwiftUI
 
-/// The slide-over that switches workspaces, with the quick focus actions and the person's own card.
+enum WorkspaceUtilityPage: Hashable, Identifiable {
+    case topics
+    case reminders
+    case scheduled
+    case drafts
+
+    var id: Self { self }
+}
+
+/// The slide-over that switches workspaces, with the quick focus actions, Projects, Workspace Tools, Channels and the person's own card.
 ///
 /// It stays in the hierarchy while closed, off the leading edge, so opening and closing are one interruptible movement of
 /// the same view and a drag moves it under the finger.
@@ -21,11 +30,14 @@ struct WorkspaceDrawer: View {
     let onDismiss: () -> Void
     let onCreateWorkspace: () -> Void
     let onOpenAccount: () -> Void
+    var onSelectProjectSection: (ProjectSection) -> Void = { _ in }
+    var onCreateProject: () -> Void = {}
+    var onOpenUtility: (WorkspaceUtilityPage) -> Void = { _ in }
+    var onOpenChannel: (Uuid) -> Void = { _ in }
 
     /// How far the panel has been dragged towards closing; it is zero again when the finger lifts.
     @GestureState private var dragOffset: CGFloat = 0
 
-    private static let scrimOpacity = 0.42
     /// Past either, a drag that ends closes the drawer.
     private static let closingTravel: CGFloat = 64
     private static let closingThrow: CGFloat = 140
@@ -39,22 +51,26 @@ struct WorkspaceDrawer: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let width = Self.panelWidth(in: proxy.size.width, accessibilitySize: dynamicTypeSize.isAccessibilitySize)
-            let travelled = max(0, 1 + dragOffset / max(width, 1))
+            let leadingInset = proxy.safeAreaInsets.leading
+            let width = Self.panelWidth(
+                in: max(0, proxy.size.width - leadingInset),
+                accessibilitySize: dynamicTypeSize.isAccessibilitySize
+            )
+            let travelled = max(0, 1 + dragOffset / max(width + leadingInset, 1))
             ZStack(alignment: .leading) {
-                Color.black
-                    .opacity(isOpen ? Self.scrimOpacity * travelled : 0)
+                Brand.scrim
+                    .opacity(isOpen ? travelled : 0)
                     .ignoresSafeArea()
                     .onTapGesture { onDismiss() }
                     .accessibilityHidden(true)
 
-                drawerBody
-                    .frame(width: width)
+                drawerBody(leadingInset: leadingInset)
+                    .frame(width: width + leadingInset)
                     .frame(maxHeight: .infinity)
-                    .background(Brand.surface000)
+                    .background(Brand.navSurface)
                     .overlay(alignment: .trailing) {
                         Rectangle()
-                            .fill(Brand.hairline(contrast))
+                            .fill(contrast == .increased ? Brand.borderStrong : Brand.navBorder)
                             .frame(width: Stroke.strokeHairline)
                             .ignoresSafeArea()
                     }
@@ -64,9 +80,9 @@ struct WorkspaceDrawer: View {
                     .accessibilityAction(.escape) { onDismiss() }
                     // One shadow for the panel, not one for each card inside it.
                     .compositingGroup()
-                    .shadow(color: Brand.ink.opacity(isOpen ? 0.24 : 0), radius: 24, x: 8, y: 0)
+                    .shadow(color: Brand.scrim.opacity(isOpen ? 0.55 : 0), radius: 24, x: 8, y: 0)
                     // Closed, it rests past the edge with its shadow.
-                    .offset(x: isOpen ? dragOffset : -(width + 48))
+                    .offset(x: isOpen ? dragOffset : -(width + leadingInset + 48))
                     .gesture(
                         DragGesture(minimumDistance: 12)
                             .updating($dragOffset) { value, offset, _ in
@@ -82,14 +98,16 @@ struct WorkspaceDrawer: View {
                     )
             }
         }
+        .ignoresSafeArea(edges: .leading)
         .allowsHitTesting(isOpen)
         .accessibilityHidden(!isOpen)
         .purlayAnimation(.smooth, value: isOpen)
         // Under the finger nothing is animated; when it lifts, the panel settles.
         .purlayAnimation(.smooth, value: dragOffset == 0)
+        .sensoryFeedback(.selection, trigger: isOpen)
     }
 
-    private var drawerBody: some View {
+    private func drawerBody(leadingInset: CGFloat) -> some View {
         let model = sessions.active
         let choices = sessions.choices
         let memberships = model.me?.memberships ?? []
@@ -102,6 +120,11 @@ struct WorkspaceDrawer: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.space5) {
                     workspacesSection(choices: choices, roles: roles)
+                    if model.projectsAvailable {
+                        projectsSection(model: model)
+                    }
+                    workspaceToolsSection(model: model)
+                    quickChannelsSection(model: model)
                     quickActionsSection(model: model, myRole: myRole)
                 }
                 .padding(.horizontal, Spacing.space4)
@@ -109,8 +132,10 @@ struct WorkspaceDrawer: View {
             }
 
             Divider()
+                .overlay(contrast == .increased ? Brand.borderStrong : Brand.navBorder)
             accountFooter(model: model)
         }
+        .padding(.leading, leadingInset)
     }
 
     private var headerBand: some View {
@@ -137,6 +162,7 @@ struct WorkspaceDrawer: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .hoverEffect(.highlight)
             .accessibilityLabel(Text(SharedWords.cancel))
             .accessibilityIdentifier("workspace.drawer.close")
         }
@@ -180,7 +206,7 @@ struct WorkspaceDrawer: View {
                                     .padding(.horizontal, 7)
                                     .padding(.vertical, 2)
                                     .background(
-                                        isSelected ? Brand.surface100 : Brand.surface050,
+                                        isSelected ? Brand.surface100 : Brand.surface200,
                                         in: Capsule())
                             }
                         }
@@ -195,18 +221,21 @@ struct WorkspaceDrawer: View {
                     }
                     .padding(Spacing.space3)
                     .background(
-                        isSelected ? Brand.accentSubtle : Brand.surface100,
-                        in: RoundedRectangle(cornerRadius: Radius.radiusXl)
+                        isSelected ? Brand.navSelected : Brand.surface100,
+                        in: RoundedRectangle(cornerRadius: Radius.radiusCard, style: .continuous)
                     )
                     .overlay {
-                        RoundedRectangle(cornerRadius: Radius.radiusXl)
+                        RoundedRectangle(cornerRadius: Radius.radiusCard, style: .continuous)
                             .strokeBorder(
-                                isSelected ? Brand.accent.opacity(0.45) : Brand.hairline(contrast),
+                                isSelected
+                                    ? Brand.accent.opacity(0.45)
+                                    : (contrast == .increased ? Brand.borderStrong : Brand.navBorder),
                                 lineWidth: Stroke.strokeHairline)
                     }
-                    .contentShape(RoundedRectangle(cornerRadius: Radius.radiusXl))
+                    .contentShape(RoundedRectangle(cornerRadius: Radius.radiusCard, style: .continuous))
                 }
                 .buttonStyle(.plain)
+                .hoverEffect(.highlight)
                 .accessibilityLabel(Text(verbatim: choiceLabel(candidate, in: choices)))
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
@@ -233,10 +262,219 @@ struct WorkspaceDrawer: View {
                 }
                 .padding(.horizontal, Spacing.space3)
                 .padding(.vertical, Spacing.space2)
+                .frame(minHeight: Size.sizeTouch)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .hoverEffect(.highlight)
         }
+    }
+
+    private func projectsSection(model: AppModel) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.space2) {
+            Text(ProjectsWords.projects)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Brand.subtleInk(contrast))
+                .textCase(.uppercase)
+                .padding(.leading, Spacing.space1)
+
+            VStack(spacing: 0) {
+                drawerRowButton(
+                    title: Text(ProjectsWords.overview),
+                    symbol: "square.grid.2x2"
+                ) {
+                    onDismiss()
+                    onSelectProjectSection(.overview)
+                }
+
+                rowDivider
+                drawerRowButton(
+                    title: Text(ProjectsWords.myWork),
+                    symbol: "checklist"
+                ) {
+                    onDismiss()
+                    onSelectProjectSection(.myWork)
+                }
+
+                rowDivider
+                drawerRowButton(
+                    title: Text(ProjectsWords.noProject),
+                    symbol: "tray"
+                ) {
+                    onDismiss()
+                    onSelectProjectSection(.noProject)
+                }
+
+                ForEach(model.activeProjects.prefix(6), id: \.id) { project in
+                    rowDivider
+                    drawerRowButton(
+                        title: Text(verbatim: project.name),
+                        symbol: "folder",
+                        trailingText: project.key
+                    ) {
+                        onDismiss()
+                        onSelectProjectSection(.project(project.id))
+                    }
+                }
+
+                rowDivider
+                drawerRowButton(
+                    title: Text(ProjectsWords.newProject),
+                    symbol: "plus.circle",
+                    accent: true
+                ) {
+                    onDismiss()
+                    onCreateProject()
+                }
+            }
+            .background(Brand.surface100, in: RoundedRectangle(cornerRadius: Radius.radiusCard, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: Radius.radiusCard, style: .continuous)
+                    .strokeBorder(
+                        contrast == .increased ? Brand.borderStrong : Brand.navBorder, lineWidth: Stroke.strokeHairline)
+            }
+        }
+    }
+
+    private func workspaceToolsSection(model: AppModel) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.space2) {
+            Text(Words.workspaceTools)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Brand.subtleInk(contrast))
+                .textCase(.uppercase)
+                .padding(.leading, Spacing.space1)
+
+            VStack(spacing: 0) {
+                drawerRowButton(title: Text(Words.topics), symbol: "text.bubble") {
+                    onDismiss()
+                    onOpenUtility(.topics)
+                }
+
+                if model.supportsReminders {
+                    rowDivider
+                    drawerRowButton(
+                        title: Text(Words.reminders),
+                        symbol: "bell.badge",
+                        badgeCount: model.reminderItems.count
+                    ) {
+                        onDismiss()
+                        onOpenUtility(.reminders)
+                    }
+                }
+
+                if model.supportsScheduling {
+                    rowDivider
+                    drawerRowButton(
+                        title: Text(Words.scheduledMessages),
+                        symbol: "clock",
+                        badgeCount: model.scheduledItems.count
+                    ) {
+                        onDismiss()
+                        onOpenUtility(.scheduled)
+                    }
+                }
+
+                rowDivider
+                drawerRowButton(
+                    title: Text(Words.drafts),
+                    symbol: "square.and.pencil",
+                    badgeCount: model.draftCount
+                ) {
+                    onDismiss()
+                    onOpenUtility(.drafts)
+                }
+            }
+            .background(Brand.surface100, in: RoundedRectangle(cornerRadius: Radius.radiusCard, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: Radius.radiusCard, style: .continuous)
+                    .strokeBorder(
+                        contrast == .increased ? Brand.borderStrong : Brand.navBorder, lineWidth: Stroke.strokeHairline)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func quickChannelsSection(model: AppModel) -> some View {
+        let joined = model.sidebar.flatMap(\.channels).filter { $0.state != nil }
+        let publicChannels = joined.filter { $0.type != .directMessage }.prefix(6)
+        let dms = joined.filter { $0.type == .directMessage }.prefix(5)
+        if !publicChannels.isEmpty || !dms.isEmpty {
+            VStack(alignment: .leading, spacing: Spacing.space2) {
+                Text(Words.quickChannels)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Brand.subtleInk(contrast))
+                    .textCase(.uppercase)
+                    .padding(.leading, Spacing.space1)
+
+                VStack(spacing: 0) {
+                    let combined = Array(publicChannels) + Array(dms)
+                    ForEach(Array(combined.enumerated()), id: \.element.id) { index, channel in
+                        if index > 0 {
+                            rowDivider
+                        }
+                        drawerRowButton(
+                            title: Text(verbatim: channel.title),
+                            symbol: channel.type == .directMessage
+                                ? "person"
+                                : (channel.type == .private ? "lock" : "number"),
+                            badgeCount: channel.state?.unreadCount ?? 0
+                        ) {
+                            onDismiss()
+                            onOpenChannel(channel.id)
+                        }
+                    }
+                }
+                .background(Brand.surface100, in: RoundedRectangle(cornerRadius: Radius.radiusCard, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.radiusCard, style: .continuous)
+                        .strokeBorder(
+                            contrast == .increased ? Brand.borderStrong : Brand.navBorder,
+                            lineWidth: Stroke.strokeHairline)
+                }
+            }
+        }
+    }
+
+    private var rowDivider: some View {
+        Divider()
+            .overlay(contrast == .increased ? Brand.borderStrong : Brand.navBorder)
+            .padding(.leading, 48)
+    }
+
+    private func drawerRowButton(
+        title: Text,
+        symbol: String,
+        trailingText: String? = nil,
+        badgeCount: Int = 0,
+        accent: Bool = false,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: Spacing.space3) {
+                Image(systemName: symbol)
+                    .font(.body)
+                    .foregroundStyle(accent ? Brand.accentText : Brand.quietInk(contrast))
+                    .frame(width: 24)
+                title
+                    .font(.body)
+                    .foregroundStyle(accent ? Brand.accentText : Brand.ink)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                Spacer(minLength: 0)
+                if let trailingText {
+                    Text(verbatim: trailingText)
+                        .font(.caption2.weight(.semibold).monospaced())
+                        .foregroundStyle(Brand.subtleInk(contrast))
+                }
+                if badgeCount > 0 {
+                    PurlayBadge(Text(badgeCount, format: .number), prominent: false)
+                }
+            }
+            .padding(Spacing.space3)
+            .frame(minHeight: Size.sizeTouch)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .hoverEffect(.highlight)
     }
 
     private func quickActionsSection(model: AppModel, myRole: UserRole?) -> some View {
@@ -269,13 +507,18 @@ struct WorkspaceDrawer: View {
                             Text(Words.turnOff)
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(Brand.warningText)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
+                                .padding(.horizontal, Spacing.space2_5)
+                                .padding(.vertical, Spacing.space1_5)
                                 .background(Brand.warningSubtle, in: Capsule())
+                                .frame(minWidth: Size.sizeTouch, minHeight: Size.sizeTouch)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .hoverEffect(.highlight)
                     }
-                    .padding(Spacing.space3)
+                    .padding(.leading, Spacing.space3)
+                    .padding(.trailing, Spacing.space1)
+                    .padding(.vertical, Spacing.space1)
                 } else {
                     Menu {
                         Button {
@@ -311,14 +554,15 @@ struct WorkspaceDrawer: View {
                                 .foregroundStyle(Brand.subtleInk(contrast))
                         }
                         .padding(Spacing.space3)
+                        .frame(minHeight: Size.sizeTouch)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .hoverEffect(.highlight)
                 }
 
                 if myRole == .owner || myRole == .admin, let adminURL = model.webURL(.workspace) {
-                    Divider()
-                        .padding(.leading, 48)
+                    rowDivider
                     Button {
                         onDismiss()
                         openURL(adminURL)
@@ -337,15 +581,18 @@ struct WorkspaceDrawer: View {
                                 .foregroundStyle(Brand.subtleInk(contrast))
                         }
                         .padding(Spacing.space3)
+                        .frame(minHeight: Size.sizeTouch)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .hoverEffect(.highlight)
                 }
             }
-            .background(Brand.surface100, in: RoundedRectangle(cornerRadius: Radius.radiusXl))
+            .background(Brand.surface100, in: RoundedRectangle(cornerRadius: Radius.radiusCard, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: Radius.radiusXl)
-                    .strokeBorder(Brand.hairline(contrast), lineWidth: Stroke.strokeHairline)
+                RoundedRectangle(cornerRadius: Radius.radiusCard, style: .continuous)
+                    .strokeBorder(
+                        contrast == .increased ? Brand.borderStrong : Brand.navBorder, lineWidth: Stroke.strokeHairline)
             }
         }
     }
@@ -385,9 +632,11 @@ struct WorkspaceDrawer: View {
             }
             .padding(.horizontal, Spacing.space4)
             .padding(.vertical, Spacing.space3)
+            .frame(minHeight: Size.sizeTouch)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .hoverEffect(.highlight)
     }
 
     private func drawerAvatar(user: CurrentUser?, deepWork: Bool) -> some View {
@@ -412,7 +661,7 @@ struct WorkspaceDrawer: View {
                 .fill(deepWork ? Brand.warning : Brand.success)
                 .frame(width: 11, height: 11)
                 .overlay {
-                    Circle().strokeBorder(Brand.surface000, lineWidth: 2)
+                    Circle().strokeBorder(Brand.navSurface, lineWidth: 2)
                 }
         }
     }

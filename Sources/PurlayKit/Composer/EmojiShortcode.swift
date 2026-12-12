@@ -1,20 +1,23 @@
-#if os(macOS)
 import Foundation
 
-/// An emoji written by its name after a colon, as the web client offers it: `:smi` lists 😄 and its kin, and choosing one puts the
-/// emoji in place of what was typed. Only at the start of a word, and only once two letters say what is meant, so a time (`10:30`),
-/// an address or a lone colon opens nothing.
-enum EmojiShortcode {
-    struct Query: Equatable {
-        /// Where the colon is, in UTF-16 units: what is replaced runs from here to the caret.
-        let start: Int
-        let words: String
+/// An emoji written by its name after a colon (`:smi` lists matching emoji and picks replace the token).
+/// Only triggers at word start once at least two characters are typed, so times (`10:30`), URLs, or lone colons stay quiet.
+public enum EmojiShortcode {
+    public struct Query: Equatable, Sendable {
+        /// UTF-16 offset of the leading colon; replaced text spans from here to the caret.
+        public let start: Int
+        public let words: String
+
+        public init(start: Int, words: String) {
+            self.start = start
+            self.words = words
+        }
     }
 
-    static let shownMax = 8
+    public static let shownMax = 8
     private static let wordsMin = 2
 
-    static func query(_ text: String, caret: Int) -> Query? {
+    public static func query(_ text: String, caret: Int) -> Query? {
         let units = Array(text.utf16)
         guard caret > 0, caret <= units.count else { return nil }
         var index = caret - 1
@@ -34,17 +37,23 @@ enum EmojiShortcode {
         return Query(start: index, words: words)
     }
 
-    /// The text with the emoji in place of `:words`, and where the caret goes: just after it.
-    static func insert(_ symbol: String, for query: Query, in text: String, caret: Int) -> (text: String, caret: Int) {
+    /// Returns the text with the chosen emoji replacing `:words`, and the updated caret UTF-16 offset.
+    public static func insert(
+        _ symbol: String,
+        for query: Query,
+        in text: String,
+        caret: Int,
+        trailingSpace: Bool = false
+    ) -> (text: String, caret: Int) {
         let units = Array(text.utf16)
         let head = String(decoding: units[..<query.start], as: UTF16.self)
         let tail = String(decoding: units[caret...], as: UTF16.self)
-        return (head + symbol + tail, query.start + symbol.utf16.count)
+        let suffix = trailingSpace ? " " : ""
+        return (head + symbol + suffix + tail, query.start + symbol.utf16.count + suffix.utf16.count)
     }
 
-    /// What the catalogue finds, those whose name begins with the words first (`:rock` is 🚀 before 🤘, whose keyword it only
-    /// is), each group in the catalogue's order.
-    static func matches(_ query: Query) -> [ReactionEmoji] {
+    /// Matching reactions from `ReactionEmojiCatalog`, prioritizing anchored prefix name matches before keyword hits.
+    public static func matches(_ query: Query) -> [ReactionEmoji] {
         let words = query.words.replacingOccurrences(of: "_", with: " ")
         let found = ReactionEmojiCatalog.matching(words)
         let named = found.filter {
@@ -56,9 +65,8 @@ enum EmojiShortcode {
         return Array((named + rest).prefix(shownMax))
     }
 
-    /// Letters of any script (a Turkish name is a name), digits, and the joiners names are written with.
+    /// Letters of any script, digits, and shortcode joiner characters (`_`, `-`, `+`).
     private static func isNameCharacter(_ scalar: Unicode.Scalar) -> Bool {
         CharacterSet.alphanumerics.contains(scalar) || scalar == "_" || scalar == "-" || scalar == "+"
     }
 }
-#endif

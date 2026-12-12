@@ -1,34 +1,9 @@
 import Foundation
 
-/// A curated Unicode catalogue. The wire value remains the emoji itself, shared by every client.
-struct ReactionEmoji: Identifiable, Sendable {
-    let symbol: String
-    let name: String
-    let keywords: String
-    let category: EmojiCategory
-    var id: String { symbol }
-}
-
-enum EmojiCategory: String, CaseIterable, Identifiable {
-    case smileys, hearts, nature, food, activities, objects, symbols
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .smileys: "Faces & People"
-        case .hearts: "Hearts"
-        case .nature: "Nature"
-        case .food: "Food & Drink"
-        case .activities: "Activities"
-        case .objects: "Travel & Objects"
-        case .symbols: "Symbols & Flags"
-        }
-    }
-}
-
-enum ReactionEmojiCatalog {
-    static let quick = ["👍", "👎", "❤️", "😄", "🎉", "🚀", "👀", "🙏"]
-    static let all: [ReactionEmoji] = [
+/// Curated Unicode emoji catalogue shared across iPhone, iPad and Mac.
+public enum ReactionEmojiCatalog {
+    public static let quick = ["👍", "👎", "❤️", "😄", "🎉", "🚀", "👀", "🙏"]
+    public static let all: [ReactionEmoji] = [
         .init(symbol: "😀", name: "Grinning face", keywords: "gülümse mutlu happy smile", category: .smileys),
         .init(symbol: "😄", name: "Laughing face", keywords: "gülmek neşe laugh happy", category: .smileys),
         .init(symbol: "😁", name: "Beaming face", keywords: "gülümse diş grin", category: .smileys),
@@ -263,7 +238,7 @@ enum ReactionEmojiCatalog {
         (emoji, normalized("\(emoji.symbol) \(emoji.name) \(emoji.keywords)"))
     }
 
-    static func matching(_ query: String, category: EmojiCategory? = nil) -> [ReactionEmoji] {
+    public static func matching(_ query: String, category: EmojiCategory? = nil) -> [ReactionEmoji] {
         let terms = normalized(query).split(whereSeparator: \.isWhitespace)
         return searchable.compactMap { entry in
             guard category == nil || entry.emoji.category == category else { return nil }
@@ -271,7 +246,7 @@ enum ReactionEmojiCatalog {
         }
     }
 
-    static func recent(_ stored: String) -> [ReactionEmoji] {
+    public static func recent(_ stored: String) -> [ReactionEmoji] {
         var seen = Set<String>()
         return stored.split(separator: "|").compactMap { symbol in
             guard seen.insert(String(symbol)).inserted else { return nil }
@@ -279,7 +254,7 @@ enum ReactionEmojiCatalog {
         }.prefix(16).map { $0 }
     }
 
-    static func recording(_ symbol: String, in stored: String) -> String {
+    public static func recording(_ symbol: String, in stored: String) -> String {
         guard all.contains(where: { $0.symbol == symbol }) else { return stored }
         return ([symbol] + recent(stored).map(\.symbol).filter { $0 != symbol })
             .prefix(16).joined(separator: "|")

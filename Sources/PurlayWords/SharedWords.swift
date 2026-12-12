@@ -11,6 +11,7 @@ public enum SharedWords {
     /// Product term shared verbatim in both English and Turkish per the server glossary.
     public static let deepWork = LocalizedStringResource("Deep Work", bundle: .module)
     public static let starred = LocalizedStringResource("Starred", bundle: .module)
+    public static let chat = LocalizedStringResource("Chat", bundle: .module)
     public static let channels = LocalizedStringResource("Channels", bundle: .module)
     public static let jumpToLatest = LocalizedStringResource("Jump to Latest", bundle: .module)
     public static let loadEarlier = LocalizedStringResource("Load Earlier Messages", bundle: .module)
@@ -76,6 +77,7 @@ public enum SharedWords {
     public static let createChannel = LocalizedStringResource("Create Channel", bundle: .module)
     public static let browseChannels = LocalizedStringResource("Browse Channels", bundle: .module)
     public static let join = LocalizedStringResource("Join", bundle: .module)
+    public static let openInApp = LocalizedStringResource("Open in App", bundle: .module)
 
     /// Who is writing in a channel now.
     public static func typing(_ name: String) -> LocalizedStringResource {
@@ -94,11 +96,11 @@ public enum SharedWords {
 
     /// The fixed sentences, so a test can look at each in every language.
     public static let fixed: [LocalizedStringResource] = [
-        cancel, refresh, workspace, workspaces, starred, channels, jumpToLatest, loadEarlier, sending, sent,
+        cancel, refresh, workspace, workspaces, starred, chat, channels, jumpToLatest, loadEarlier, sending, sent,
         messageNotSent,
         signOutEverywhere, signOutEverywhereMenu, twoStepVerificationRequired, markAllRead, star, muted, online, edited,
         severalTyping, inbox, search, saved, all, unreadLabel, mentions, dms, threads, done, archived, newChannel,
         createChannel,
-        browseChannels, join,
+        browseChannels, join, openInApp,
     ]
 }

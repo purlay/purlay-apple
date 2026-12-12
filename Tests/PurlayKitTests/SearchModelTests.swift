@@ -127,7 +127,7 @@ struct SearchModelTests {
         #expect(h.model.searchStatus == .idle)
         #expect(h.model.searchQuery == "migration")
         #expect(h.model.searchResults.isEmpty)
-        #expect(h.model.searchIssues.isEmpty)
+        #expect(h.model.searchWorkItems.isEmpty)
         #expect(!h.model.searchHasMore)
         #expect(!h.model.loadingMoreResults)
 

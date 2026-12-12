@@ -1,4 +1,5 @@
 #if os(macOS)
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import SwiftUI
@@ -55,17 +56,21 @@ enum SlashWords {
 /// The commands the first word could be, above the box, as the list of people is for an `@`.
 struct CommandList: View {
     let state: ComposerState
+    @State private var hoveredIndex: Int?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: Spacing.space0_5) {
             ForEach(Array(state.commands.enumerated()), id: \.element) { index, command in
+                let selected = index == state.highlighted
+                let hovered = hoveredIndex == index
                 Button {
                     state.chooseCommand?(command)
                 } label: {
                     HStack(spacing: Spacing.space3) {
                         Text("/\(command.rawValue)")
-                            .typeStyle(Typography.code).foregroundStyle(.primary)
-                        Text(SlashWords.summary(command)).foregroundStyle(.secondary).lineLimit(1)
+                            .typeStyle(Typography.code).foregroundStyle(Brand.ink)
+                        Text(SlashWords.summary(command)).foregroundStyle(Brand.inkMuted).lineLimit(1)
                         Spacer()
                     }
                     .typeStyle(Typography.body)
@@ -73,13 +78,19 @@ struct CommandList: View {
                     .padding(.vertical, Spacing.space1)
                     .contentShape(.rect)
                     .background {
-                        if index == state.highlighted {
-                            RoundedRectangle(cornerRadius: Radius.radiusMd).fill(.fill.secondary)
+                        if selected {
+                            RoundedRectangle(cornerRadius: Radius.radiusMd).fill(Brand.navSelected)
+                        } else if hovered {
+                            RoundedRectangle(cornerRadius: Radius.radiusMd).fill(Brand.navHover)
                         }
                     }
                 }
                 .buttonStyle(.plain)
-                .accessibilityAddTraits(index == state.highlighted ? .isSelected : [])
+                .onHover { isHovered in
+                    hoveredIndex = isHovered ? index : (hoveredIndex == index ? nil : hoveredIndex)
+                }
+                .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hoveredIndex)
+                .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
         .padding(Spacing.space1)

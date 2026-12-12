@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import SwiftUI
@@ -32,7 +33,7 @@ struct NotificationPermissionSection: View {
                     "Purlay has not asked to tell you things yet, so it is not in System Settings.",
                     systemImage: "bell"
                 )
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Brand.inkMuted)
                 // macOS lists an app under Notifications only once it has asked, so this is the way to get on that list.
                 Button("Allow Notifications") {
                     Task {

@@ -77,7 +77,7 @@ public struct TokenColor: Hashable, Sendable {
 /// A step on the type scale. Leading is a multiple of the size and tracking a fraction of it, as CSS writes them; the weight
 /// is CSS's 100…900.
 public struct TypeStyle: Hashable, Sendable {
-    public enum Family: Sendable { case sans, mono }
+    public enum Family: Sendable { case sans, mono, work }
 
     public let name: String
     public let family: Family
@@ -117,34 +117,54 @@ public struct CubicBezier: Hashable, Sendable {
     }
 }
 
-/// One appearance's shadow: offset, blur, spread and colour, as CSS writes a box shadow.
+/// One appearance's shadow layer: offset, blur, spread, colour and whether it is inset, as CSS writes a box shadow.
 public struct ShadowValue: Hashable, Sendable {
     public let x: Double
     public let y: Double
     public let blur: Double
     public let spread: Double
     public let colour: RGBA
+    public let inset: Bool
 
-    public init(x: Double, y: Double, blur: Double, spread: Double, colour: RGBA) {
+    public init(x: Double, y: Double, blur: Double, spread: Double, colour: RGBA, inset: Bool = false) {
         self.x = x
         self.y = y
         self.blur = blur
         self.spread = spread
         self.colour = colour
+        self.inset = inset
     }
 }
 
 public struct TokenShadow: Hashable, Sendable {
     public let name: String
-    public let light: ShadowValue
-    public let dark: ShadowValue
-    public let midnight: ShadowValue
+    public let lightLayers: [ShadowValue]
+    public let darkLayers: [ShadowValue]
+    public let midnightLayers: [ShadowValue]
+
+    public var light: ShadowValue { Self.primaryLayer(from: lightLayers) }
+    public var dark: ShadowValue { Self.primaryLayer(from: darkLayers) }
+    public var midnight: ShadowValue { Self.primaryLayer(from: midnightLayers) }
 
     public init(name: String, light: ShadowValue, dark: ShadowValue, midnight: ShadowValue) {
         self.name = name
-        self.light = light
-        self.dark = dark
-        self.midnight = midnight
+        self.lightLayers = [light]
+        self.darkLayers = [dark]
+        self.midnightLayers = [midnight]
+    }
+
+    public init(name: String, lightLayers: [ShadowValue], darkLayers: [ShadowValue], midnightLayers: [ShadowValue]) {
+        self.name = name
+        self.lightLayers = lightLayers
+        self.darkLayers = darkLayers
+        self.midnightLayers = midnightLayers
+    }
+
+    public func layers(in appearance: Appearance) -> [ShadowValue] {
+        switch appearance {
+        case .light: lightLayers
+        case .dark: darkLayers
+        }
     }
 
     public func value(in appearance: Appearance) -> ShadowValue {
@@ -153,6 +173,11 @@ public struct TokenShadow: Hashable, Sendable {
         case .dark: dark
         }
     }
+
+    private static func primaryLayer(from layers: [ShadowValue]) -> ShadowValue {
+        layers.first(where: { !$0.inset }) ?? layers.first
+            ?? ShadowValue(x: 0, y: 0, blur: 0, spread: 0, colour: RGBA(0, 0, 0, 0))
+    }
 }
 
 /// A foreground and the background it is read on, and the contrast it needs (`pairs.json`).
@@ -160,12 +185,19 @@ public struct ContrastPair: Sendable {
     public let foreground: TokenColor
     public let background: TokenColor
     public let minimum: Double
+    public let maximum: Double?
+    public let theme: String?
     public let why: String
 
-    public init(foreground: TokenColor, background: TokenColor, minimum: Double, why: String) {
+    public init(
+        foreground: TokenColor, background: TokenColor, minimum: Double, maximum: Double? = nil,
+        theme: String? = nil, why: String
+    ) {
         self.foreground = foreground
         self.background = background
         self.minimum = minimum
+        self.maximum = maximum
+        self.theme = theme
         self.why = why
     }
 

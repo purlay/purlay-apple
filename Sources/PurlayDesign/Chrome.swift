@@ -17,13 +17,12 @@ private struct PurlayCanvasModifier: ViewModifier {
     @Environment(\.colorSchemeContrast) private var contrast
 
     /// How far down the wash reaches before it is the plain surface.
-    private static let washHeight: CGFloat = 300
+    private static let washHeight: CGFloat = 380
 
-    /// The wash at its strongest, at the top edge. Dark surfaces take more of it to read as blue at all; with Increase
-    /// Contrast the canvas is the plain surface.
+    /// The wash at its strongest, at the top edge, kept calibrated so `inkPlaceholder` keeps >= 4.5:1 AA contrast.
     private var washOpacity: Double {
         if contrast == .increased { return 0 }
-        return colorScheme == .dark ? 0.28 : 0.16
+        return colorScheme == .dark ? 0.12 : 0.09
     }
 
     func body(content: Content) -> some View {
@@ -33,8 +32,15 @@ private struct PurlayCanvasModifier: ViewModifier {
                 Brand.surface100
                     .overlay(alignment: .top) {
                         LinearGradient(
-                            colors: [Brand.accent.opacity(washOpacity), Brand.accent.opacity(0)],
-                            startPoint: .top, endPoint: .bottom
+                            stops: [
+                                .init(color: Brand.accent.opacity(washOpacity), location: 0.0),
+                                .init(color: Brand.accent.opacity(washOpacity * 0.65), location: 0.25),
+                                .init(color: Brand.accent.opacity(washOpacity * 0.32), location: 0.50),
+                                .init(color: Brand.accent.opacity(washOpacity * 0.10), location: 0.75),
+                                .init(color: Brand.accent.opacity(0), location: 1.0),
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
                         )
                         .frame(height: Self.washHeight)
                     }

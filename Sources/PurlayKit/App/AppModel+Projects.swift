@@ -1,0 +1,608 @@
+import Foundation
+import PurlayContract
+
+extension AppModel {
+    // MARK: The projects module (0.10.2)
+
+    public var projectsAvailable: Bool { hasModule(.projects) }
+
+    public var activeProjects: [Project] {
+        projects.filter { $0.archivedAt == nil }
+    }
+
+    public var archivedProjects: [Project] {
+        projects.filter { $0.archivedAt != nil }
+    }
+
+    public var workspaceTimeZone: String {
+        projectDashboard?.zone ?? me?.profile.timeZone ?? TimeZone.current.identifier
+    }
+
+    public var projectsTodayKey: String {
+        projectDashboard?.today ?? ProjectDateKey.todayString(timeZoneIdentifier: workspaceTimeZone)
+    }
+
+    public func openProjects(section: ProjectSection? = nil) async {
+        guard projectsAvailable else { return }
+        navigationGeneration += 1
+        closePages(except: .projects)
+        projectsOpen = true
+        if let section { projectSection = section }
+        closeThread()
+        await reloadProjectsData(for: projectSection)
+    }
+
+    public func selectProjectSection(_ section: ProjectSection) async {
+        guard projectsAvailable else { return }
+        projectsOpen = true
+        projectSection = section
+        await reloadProjectsData(for: section)
+    }
+
+    public func reloadProjectsData(for section: ProjectSection? = nil) async {
+        let target = section ?? projectSection
+        async let projectsTask: Void = reloadProjects()
+        async let overviewTask: Void = reloadProjectOverview()
+        switch target {
+        case .overview:
+            async let dashboardTask: Void = reloadProjectDashboard()
+            _ = await (projectsTask, overviewTask, dashboardTask)
+        case .myWork:
+            async let myWorkTask: Void = reloadMyWork()
+            _ = await (projectsTask, overviewTask, myWorkTask)
+        case .noProject:
+            async let itemsTask: Void = reloadWorkItems(projectID: nil)
+            _ = await (projectsTask, overviewTask, itemsTask)
+        case .project(let projectID):
+            async let detailTask: Void = loadProjectDetail(projectID)
+            async let itemsTask: Void = reloadWorkItems(projectID: projectID)
+            _ = await (projectsTask, overviewTask, detailTask, itemsTask)
+        }
+    }
+
+    public func reloadProjects() async {
+        guard let api, let workspace else { return }
+        projectsGeneration += 1
+        let generation = projectsGeneration
+        projectsStatus = .loading
+        do {
+            let activePage = try await api.listProjects(
+                workspaceId: workspace.id.value,
+                query: ProjectQuery(archived: false, limit: ContractConstants.pageLimit.default))
+            let archivedPage = try await api.listProjects(
+                workspaceId: workspace.id.value,
+                query: ProjectQuery(archived: true, limit: ContractConstants.pageLimit.default))
+            guard generation == projectsGeneration else { return }
+            projects = activePage.data + archivedPage.data
+            projectsStatus = .loaded
+        } catch {
+            guard generation == projectsGeneration else { return }
+            projectsStatus = .failed
+        }
+    }
+
+    public func reloadProjectOverview() async {
+        guard let api, let workspace else { return }
+        do {
+            projectOverview = try await api.getProjectOverview(
+                workspaceId: workspace.id.value,
+                query: OverviewQuery(detail: .cause, today: projectsTodayKey))
+        } catch {
+            if projectOverview == nil { projectOverview = nil }
+        }
+    }
+
+    public func reloadProjectDashboard() async {
+        guard let api, let workspace else { return }
+        let zone = me?.profile.timeZone ?? TimeZone.current.identifier
+        let today = ProjectDateKey.todayString(timeZoneIdentifier: zone)
+        do {
+            projectDashboard = try await api.getProjectDashboard(
+                workspaceId: workspace.id.value,
+                query: DashboardQuery(today: today, zone: zone))
+        } catch {
+            // Keep prior dashboard on transient failure.
+        }
+    }
+
+    public func loadProjectDetail(_ projectID: Uuid) async {
+        guard let api, let workspace else { return }
+        do {
+            let detail = try await api.getProject(workspaceId: workspace.id.value, projectId: projectID.value)
+            projectDetails[projectID] = detail
+        } catch {
+            // Transient failures leave cached detail intact.
+        }
+    }
+
+    public func reloadMyWork(state: MyWorkQuery.State? = nil) async {
+        guard let api, let workspace else { return }
+        myWorkGeneration += 1
+        let generation = myWorkGeneration
+        myWorkStatus = .loading
+        do {
+            let page = try await api.listMyWork(
+                workspaceId: workspace.id.value,
+                query: MyWorkQuery(limit: ContractConstants.pageLimit.default, state: state ?? .`open`))
+            guard generation == myWorkGeneration else { return }
+            myWorkItems = page.data
+            myWorkPlacements = page.placements
+            if let blocked = page.blocked { myWorkBlocked.merge(blocked) { _, new in new } }
+            myWorkStatus = .loaded
+        } catch {
+            guard generation == myWorkGeneration else { return }
+            myWorkStatus = .failed
+        }
+    }
+
+    public func reloadWorkItems(projectID: Uuid?) async {
+        guard let api, let workspace else { return }
+        workItemsGeneration += 1
+        let generation = workItemsGeneration
+        workItemsStatus = .loading
+        do {
+            let query = WorkItemQuery(
+                limit: ContractConstants.pageLimit.default,
+                project: projectID?.value ?? "none")
+            let page = try await api.listWorkItems(workspaceId: workspace.id.value, query: query)
+            guard generation == workItemsGeneration else { return }
+            if let projectID {
+                workItemsByProject[projectID] = page.data
+            } else {
+                noProjectItems = page.data
+            }
+            if let blocked = page.blocked { myWorkBlocked.merge(blocked) { _, new in new } }
+            workItemsStatus = .loaded
+        } catch {
+            guard generation == workItemsGeneration else { return }
+            workItemsStatus = .failed
+        }
+    }
+
+    @discardableResult
+    public func createProject(
+        name: String,
+        key: String?,
+        templateID: String = "software",
+        leadID: Uuid? = nil,
+        startsOn: String? = nil,
+        dueOn: String? = nil
+    ) async -> ProjectDetail? {
+        guard let api, let workspace else { return nil }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let cleanKey = key?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        do {
+            let created = try await api.createProject(
+                workspaceId: workspace.id.value,
+                body: CreateProjectRequest(
+                    dueOn: dueOn.map { .some($0) },
+                    key: cleanKey?.isEmpty == false ? cleanKey : nil,
+                    leadId: leadID.map { .some($0) },
+                    name: trimmed,
+                    startsOn: startsOn.map { .some($0) },
+                    templateId: templateID))
+            projectDetails[created.id] = created
+            let summary = Project(
+                archivedAt: created.archivedAt, createdAt: created.createdAt, createdBy: created.createdBy,
+                description: created.description, dueOn: created.dueOn, id: created.id, key: created.key,
+                leadId: created.leadId, name: created.name, startsOn: created.startsOn,
+                templateName: created.templateName, updatedAt: created.updatedAt)
+            projects.insert(summary, at: 0)
+            await reloadProjectOverview()
+            return created
+        } catch {
+            say(.projectFailed)
+            return nil
+        }
+    }
+
+    @discardableResult
+    public func updateProject(
+        _ projectID: Uuid,
+        name: String? = nil,
+        description: String? = nil,
+        archived: Bool? = nil,
+        startsOn: String?? = nil,
+        dueOn: String?? = nil
+    ) async -> ProjectDetail? {
+        guard let api, let workspace else { return nil }
+        do {
+            let updated = try await api.updateProject(
+                workspaceId: workspace.id.value,
+                projectId: projectID.value,
+                body: UpdateProjectRequest(
+                    archived: archived, description: description, dueOn: dueOn, name: name, startsOn: startsOn))
+            projectDetails[projectID] = updated
+            if let index = projects.firstIndex(where: { $0.id == projectID }) {
+                projects[index] = Project(
+                    archivedAt: updated.archivedAt, createdAt: updated.createdAt, createdBy: updated.createdBy,
+                    description: updated.description, dueOn: updated.dueOn, id: updated.id, key: updated.key,
+                    leadId: updated.leadId, name: updated.name, startsOn: updated.startsOn,
+                    templateName: updated.templateName, updatedAt: updated.updatedAt)
+            }
+            await reloadProjectOverview()
+            return updated
+        } catch {
+            say(.projectFailed)
+            return nil
+        }
+    }
+
+    @discardableResult
+    public func deleteProject(_ projectID: Uuid) async -> Bool {
+        guard let api, let workspace else { return false }
+        do {
+            try await api.deleteProject(workspaceId: workspace.id.value, projectId: projectID.value)
+            projects.removeAll { $0.id == projectID }
+            projectDetails.removeValue(forKey: projectID)
+            workItemsByProject.removeValue(forKey: projectID)
+            if case .project(projectID) = projectSection { projectSection = .overview }
+            await reloadProjectOverview()
+            return true
+        } catch {
+            say(.projectFailed)
+            return false
+        }
+    }
+
+    @discardableResult
+    public func createWorkItem(
+        title: String,
+        body: String = "",
+        projectID: Uuid?,
+        statusID: Uuid? = nil,
+        typeID: Uuid? = nil,
+        assigneeID: Uuid? = nil,
+        priority: WorkItemPriority = .none,
+        dueOn: String? = nil,
+        parentID: Uuid? = nil
+    ) async -> WorkItem? {
+        guard let api, let workspace else { return nil }
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count <= 200 else { return nil }
+        do {
+            let made = try await api.createWorkItem(
+                workspaceId: workspace.id.value,
+                body: CreateWorkItemRequest(
+                    assigneeId: assigneeID.map { .some($0) },
+                    body: body.isEmpty ? nil : body,
+                    bodyFormat: .markdown,
+                    dueOn: dueOn.map { .some($0) },
+                    parentId: parentID,
+                    priority: CreateWorkItemRequest.Priority(rawValue: priority.rawValue),
+                    projectId: projectID,
+                    statusId: statusID,
+                    title: trimmed,
+                    typeId: typeID))
+            insertWorkItem(made)
+            return made
+        } catch {
+            say(.projectFailed)
+            return nil
+        }
+    }
+
+    @discardableResult
+    public func updateWorkItem(
+        _ item: WorkItem,
+        title: String? = nil,
+        body: String? = nil,
+        state: WorkItemState? = nil,
+        statusID: Uuid? = nil,
+        priority: WorkItemPriority? = nil,
+        assigneeID: Uuid?? = nil,
+        startsOn: String?? = nil,
+        dueOn: String?? = nil,
+        estimateMinutes: Int?? = nil,
+        projectID: Uuid?? = nil
+    ) async -> WorkItem? {
+        guard let api, let workspace else { return nil }
+        let context = contextGeneration
+        var optimistic = item
+        if let title { optimistic.title = title }
+        if let body { optimistic.body = body }
+        if let state { optimistic.state = state }
+        if let statusID { optimistic.statusId = statusID }
+        if let priority { optimistic.priority = priority }
+        if let assigneeID { optimistic.assigneeId = assigneeID }
+        if let startsOn { optimistic.startsOn = startsOn }
+        if let dueOn { optimistic.dueOn = dueOn }
+        if let estimateMinutes { optimistic.estimateMinutes = estimateMinutes }
+        if let projectID { optimistic.projectId = projectID }
+        applyWorkItemUpdate(optimistic)
+
+        do {
+            let changed = try await api.updateWorkItem(
+                workspaceId: workspace.id.value,
+                itemId: item.id.value,
+                body: UpdateWorkItemRequest(
+                    assigneeId: assigneeID,
+                    body: body,
+                    bodyFormat: body == nil ? nil : .markdown,
+                    dueOn: dueOn,
+                    estimateMinutes: estimateMinutes,
+                    priority: priority.map { UpdateWorkItemRequest.Priority(rawValue: $0.rawValue) },
+                    projectId: projectID,
+                    startsOn: startsOn,
+                    state: state.map { UpdateWorkItemRequest.State(rawValue: $0.rawValue) },
+                    status: statusID,
+                    title: title))
+            let saved = WorkItem(changed: changed)
+            applyWorkItemUpdate(saved)
+            return saved
+        } catch {
+            guard context == contextGeneration else { return nil }
+            applyWorkItemUpdate(item)
+            say(.projectFailed)
+            return nil
+        }
+    }
+
+    @discardableResult
+    public func deleteWorkItem(_ item: WorkItem) async -> Bool {
+        guard let api, let workspace else { return false }
+        let context = contextGeneration
+        removeWorkItem(item.id)
+        do {
+            try await api.deleteWorkItem(workspaceId: workspace.id.value, itemId: item.id.value)
+            if selectedWorkItem?.id == item.id { selectedWorkItem = nil }
+            return true
+        } catch {
+            guard context == contextGeneration else { return false }
+            insertWorkItem(item)
+            say(.projectFailed)
+            return false
+        }
+    }
+
+    public func placeMyWorkItem(_ item: WorkItem, in bucket: MyWorkBucket) async {
+        guard let api, let workspace else { return }
+        let previous = myWorkPlacements[item.id.value]
+        let context = contextGeneration
+        if let key = bucket.sectionKey {
+            myWorkPlacements[item.id.value] = MyWorkPlacement(
+                rank: previous?.rank ?? "a0", section: key, updatedAt: Timestamp(.now))
+            do {
+                let result = try await api.placeMyWorkItem(
+                    workspaceId: workspace.id.value,
+                    itemId: item.id.value,
+                    body: PlaceMyWorkRequest(section: key))
+                myWorkPlacements[item.id.value] = result.placement
+            } catch {
+                guard context == contextGeneration else { return }
+                myWorkPlacements[item.id.value] = previous
+                say(.projectFailed)
+            }
+        } else {
+            myWorkPlacements.removeValue(forKey: item.id.value)
+            do {
+                try await api.unplaceMyWorkItem(workspaceId: workspace.id.value, itemId: item.id.value)
+            } catch {
+                guard context == contextGeneration else { return }
+                if let previous { myWorkPlacements[item.id.value] = previous }
+                say(.projectFailed)
+            }
+        }
+    }
+
+    public func placeMyWorkItems(_ items: [WorkItem], in bucket: MyWorkBucket) async {
+        guard let api, let workspace, !items.isEmpty else { return }
+        let previous = myWorkPlacements
+        let context = contextGeneration
+        for item in items {
+            if let key = bucket.sectionKey {
+                myWorkPlacements[item.id.value] = MyWorkPlacement(
+                    rank: previous[item.id.value]?.rank ?? "a0", section: key, updatedAt: Timestamp(.now))
+            } else {
+                myWorkPlacements.removeValue(forKey: item.id.value)
+            }
+        }
+        do {
+            let entries = items.map {
+                PlaceMyWorkBulkRequest.PlacementsItem(itemId: $0.id, section: bucket.sectionKey)
+            }
+            let response = try await api.placeMyWorkItems(
+                workspaceId: workspace.id.value,
+                body: PlaceMyWorkBulkRequest(placements: entries))
+            for entry in response.placements {
+                if let placement = entry.placement {
+                    myWorkPlacements[entry.itemId.value] = placement
+                } else {
+                    myWorkPlacements.removeValue(forKey: entry.itemId.value)
+                }
+            }
+        } catch {
+            guard context == contextGeneration else { return }
+            myWorkPlacements = previous
+            say(.projectFailed)
+        }
+    }
+
+    @discardableResult
+    public func setWorkspaceTimeZone(_ zoneIdentifier: String?) async -> Bool {
+        guard let api, let workspace else { return false }
+        do {
+            _ = try await api.setWorkspaceTimeZone(
+                workspaceId: workspace.id.value,
+                body: SetWorkspaceTimeZoneRequest(timeZone: zoneIdentifier))
+            await reloadProjectDashboard()
+            return true
+        } catch {
+            say(.projectFailed)
+            return false
+        }
+    }
+
+    public func openWorkItem(id: Uuid) async {
+        if let cached = findCachedWorkItem(id: id) {
+            selectedWorkItem = cached
+            return
+        }
+        guard let api, let workspace else { return }
+        do {
+            let fetched = try await api.getWorkItem(workspaceId: workspace.id.value, itemId: id.value)
+            insertWorkItem(fetched)
+            selectedWorkItem = fetched
+        } catch {
+            say(.projectFailed)
+        }
+    }
+
+    public func openWorkItem(key: String) async {
+        let normalized = key.uppercased()
+        let allItems = Array(workItemsByProject.values.joined()) + noProjectItems + myWorkItems
+        for item in allItems {
+            guard let number = item.number, let pid = item.projectId,
+                let projKey = projects.first(where: { $0.id == pid })?.key
+            else { continue }
+            if "\(projKey.uppercased())-\(number)" == normalized {
+                selectedWorkItem = item
+                return
+            }
+        }
+        guard let api, let workspace else { return }
+        do {
+            let page = try await api.listWorkItems(
+                workspaceId: workspace.id.value,
+                query: WorkItemQuery(key: normalized, limit: 1))
+            if let found = page.data.first {
+                insertWorkItem(found)
+                selectedWorkItem = found
+            }
+        } catch {
+            say(.projectFailed)
+        }
+    }
+
+    public func workItemKey(for item: WorkItem) -> String? {
+        guard let number = item.number, let pid = item.projectId,
+            let projKey = projects.first(where: { $0.id == pid })?.key
+        else { return nil }
+        return "\(projKey)-\(number)"
+    }
+
+    func findCachedWorkItem(id: Uuid) -> WorkItem? {
+        if let found = myWorkItems.first(where: { $0.id == id }) { return found }
+        if let found = noProjectItems.first(where: { $0.id == id }) { return found }
+        for items in workItemsByProject.values {
+            if let found = items.first(where: { $0.id == id }) { return found }
+        }
+        return nil
+    }
+
+    private func insertWorkItem(_ item: WorkItem) {
+        if let projectID = item.projectId {
+            var list = workItemsByProject[projectID] ?? []
+            if let at = list.firstIndex(where: { $0.id == item.id }) {
+                list[at] = item
+            } else {
+                list.insert(item, at: 0)
+            }
+            workItemsByProject[projectID] = list
+        } else if let at = noProjectItems.firstIndex(where: { $0.id == item.id }) {
+            noProjectItems[at] = item
+        } else {
+            noProjectItems.insert(item, at: 0)
+        }
+        if item.assigneeId == me?.user.id {
+            if let at = myWorkItems.firstIndex(where: { $0.id == item.id }) {
+                myWorkItems[at] = item
+            } else if item.state == .`open` {
+                myWorkItems.insert(item, at: 0)
+            }
+        }
+    }
+
+    private func applyWorkItemUpdate(_ item: WorkItem) {
+        if let projectID = item.projectId {
+            for (pid, var list) in workItemsByProject where pid != projectID {
+                list.removeAll { $0.id == item.id }
+                workItemsByProject[pid] = list
+            }
+            noProjectItems.removeAll { $0.id == item.id }
+            var list = workItemsByProject[projectID] ?? []
+            if let at = list.firstIndex(where: { $0.id == item.id }) {
+                list[at] = item
+            } else {
+                list.insert(item, at: 0)
+            }
+            workItemsByProject[projectID] = list
+        } else {
+            for (pid, var list) in workItemsByProject {
+                list.removeAll { $0.id == item.id }
+                workItemsByProject[pid] = list
+            }
+            if let at = noProjectItems.firstIndex(where: { $0.id == item.id }) {
+                noProjectItems[at] = item
+            } else {
+                noProjectItems.insert(item, at: 0)
+            }
+        }
+        if let at = myWorkItems.firstIndex(where: { $0.id == item.id }) {
+            myWorkItems[at] = item
+        }
+        if selectedWorkItem?.id == item.id { selectedWorkItem = item }
+    }
+
+    private func removeWorkItem(_ id: Uuid) {
+        for (pid, var list) in workItemsByProject {
+            list.removeAll { $0.id == id }
+            workItemsByProject[pid] = list
+        }
+        noProjectItems.removeAll { $0.id == id }
+        myWorkItems.removeAll { $0.id == id }
+        myWorkPlacements.removeValue(forKey: id.value)
+    }
+
+    func clearProjects() {
+        projectsGeneration += 1
+        myWorkGeneration += 1
+        workItemsGeneration += 1
+        projectsOpen = false
+        projectSection = .overview
+        projects = []
+        projectDetails = [:]
+        projectsStatus = .idle
+        projectOverview = nil
+        projectDashboard = nil
+        myWorkItems = []
+        myWorkPlacements = [:]
+        myWorkBlocked = [:]
+        myWorkStatus = .idle
+        workItemsByProject = [:]
+        noProjectItems = []
+        workItemsStatus = .idle
+        selectedWorkItem = nil
+    }
+}
+
+extension WorkItem {
+    init(changed: ChangedWorkItem) {
+        self.init(
+            assigneeId: changed.assigneeId,
+            body: changed.body,
+            bodyFormat: changed.bodyFormat,
+            commentCount: changed.commentCount,
+            completedAt: changed.completedAt,
+            createdAt: changed.createdAt,
+            createdBy: changed.createdBy,
+            depth: changed.depth,
+            dueOn: changed.dueOn,
+            estimateMinutes: changed.estimateMinutes,
+            id: changed.id,
+            number: changed.number,
+            parentId: changed.parentId,
+            priority: changed.priority,
+            projectId: changed.projectId,
+            rank: changed.rank,
+            remainingMinutes: changed.remainingMinutes,
+            startsOn: changed.startsOn,
+            state: changed.state,
+            statusId: changed.statusId,
+            title: changed.title,
+            typeId: changed.typeId,
+            updatedAt: changed.updatedAt,
+            updatedBy: changed.updatedBy)
+    }
+}

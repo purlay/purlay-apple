@@ -12,4 +12,5 @@ public struct ModuleID: RawRepresentable, Hashable, Sendable, ExpressibleByStrin
 extension ModuleID {
     public static let chat: ModuleID = "chat"
     public static let issues: ModuleID = "issues"
+    public static let projects: ModuleID = "projects"
 }

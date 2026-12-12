@@ -1,6 +1,7 @@
 #if os(macOS)
 import AppKit
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import PurlayWords
@@ -23,37 +24,35 @@ public struct SettingsView: View {
     @AppStorage("appearance") private var appearance = AppAppearance.system
     @AppStorage("messages.compact") private var compact = false
     @AppStorage("messages.timestamps") private var timestamps = false
-    @AppStorage("composer.formatting") private var formatting = false
     @AppStorage("composer.hints") private var hints = true
     @AppStorage("sidebar.translucent") private var translucentSidebar = true
     @AppStorage(LiquidGlass.key) private var liquidGlass = true
     @State private var copied = false
     @Environment(\.openURL) private var openURL
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var navNamespace
 
     public init(model: AppModel) { self.model = model }
 
     public var body: some View {
         HStack(spacing: 0) {
-            List(selection: selection) {
-                ForEach(SettingsPage.Group.allCases, id: \.self) { group in
-                    let pages = model.availableSettingsPages.filter { $0.group == group }
-                    if !pages.isEmpty {
-                        Section(group.title) {
-                            ForEach(pages) { item in
-                                Label(item.title, systemImage: item.image).labelStyle(SettingsRowLabel()).tag(item)
-                            }
-                        }
-                    }
-                }
-            }
-            .listStyle(.sidebar)
-            .frame(width: 190)
-            .accessibilityLabel("Settings pages")
-            Divider()
+            settingsSidebar
+            Rectangle()
+                .fill(Brand.navBorder)
+                .frame(width: Stroke.strokeHairline)
             page
+                .id(model.settingsPage)
+                .transition(.opacity.combined(with: .offset(y: 4)))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background {
+                    Brand.surface100
+                        .contentShape(.rect)
+                        .onTapGesture { PurlayFocus.clear() }
+                }
         }
-        .frame(width: 760, height: 560)
+        .frame(minWidth: 760, idealWidth: 840, minHeight: 540, idealHeight: 600)
+        .background(Brand.surface100)
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: model.settingsPage)
         .modifier(AppearancePreference())
         .onAppear {
             model.refreshLoginItem()
@@ -65,8 +64,44 @@ public struct SettingsView: View {
         }
     }
 
-    private var selection: Binding<SettingsPage?> {
-        Binding(get: { model.settingsPage }, set: { if let page = $0 { model.selectSettingsPage(page) } })
+    private var settingsSidebar: some View {
+        ScrollView(.vertical) {
+            VStack(alignment: .leading, spacing: Spacing.space4) {
+                ForEach(SettingsPage.Group.allCases, id: \.self) { group in
+                    let pages = model.availableSettingsPages.filter { $0.group == group }
+                    if !pages.isEmpty {
+                        VStack(alignment: .leading, spacing: Spacing.space0_5) {
+                            Text(group.title)
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(Brand.inkSubtle)
+                                .padding(.horizontal, Spacing.space2)
+                                .padding(.bottom, Spacing.space0_5)
+
+                            ForEach(pages) { item in
+                                SettingsNavRow(
+                                    title: item.title,
+                                    systemImage: item.image,
+                                    selected: model.settingsPage == item,
+                                    namespace: navNamespace
+                                ) {
+                                    PurlayFocus.clear()
+                                    withAnimation(Motion.snappy.animation(reduceMotion: reduceMotion)) {
+                                        model.selectSettingsPage(item)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, Spacing.space3)
+            .padding(.vertical, Spacing.space4)
+        }
+        .scrollIndicators(.automatic)
+        .frame(width: 224)
+        .frame(maxHeight: .infinity)
+        .background(Brand.navSurface)
+        .accessibilityLabel("Settings pages")
     }
 
     private func validateSelection() {
@@ -75,11 +110,22 @@ public struct SettingsView: View {
 
     @ViewBuilder private var page: some View {
         if model.availableSettingsPages.contains(model.settingsPage) {
-            switch model.settingsPage {
-            case .general: generalPage
-            case .appearance: appearancePage
-            case .notifications: notificationsPage
-            default: serverPage(model.settingsPage)
+            VStack(spacing: 0) {
+                SettingsPageHeader(page: model.settingsPage)
+                Rectangle()
+                    .fill(Brand.borderSubtle)
+                    .frame(height: Stroke.strokeHairline)
+                Group {
+                    switch model.settingsPage {
+                    case .general: generalPage
+                    case .appearance: appearancePage
+                    case .notifications: notificationsPage
+                    default: serverPage(model.settingsPage)
+                    }
+                }
+                .formStyle(.grouped)
+                .scrollContentBackground(.hidden)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         } else {
             ContentUnavailableView(
@@ -88,7 +134,6 @@ public struct SettingsView: View {
     }
 
     private var generalPage: some View {
-
         Form {
             Section("Startup") {
                 Toggle(
@@ -100,37 +145,44 @@ public struct SettingsView: View {
                 .disabled(model.launchAtLogin == .unavailable)
                 if model.launchAtLogin == .requiresApproval {
                     Text("Approve Purlay in System Settings to finish enabling this.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(Brand.inkMuted)
                     Button("Open System Settings") { model.openLoginItemSettings() }
+                        .purlayActionButton(.secondary, compact: true, shape: .capsule)
                 }
             }
             Section("Writing") {
-                Toggle("Show formatting tools", isOn: $formatting)
                 Toggle("Show keyboard hints below the composer", isOn: $hints)
-                Text("Drafts are saved automatically. Use Return to send and Shift-Return for a new line.")
-                    .font(.caption).foregroundStyle(.secondary)
+                HStack(spacing: Spacing.space2) {
+                    Text("Drafts are saved automatically. Use ↩ to send and ⇧↩ for a new line.")
+                        .font(.caption)
+                        .foregroundStyle(Brand.inkMuted)
+                    Spacer(minLength: Spacing.space2)
+                    KeycapPill("↩")
+                    KeycapPill("⇧↩")
+                }
             }
             Section("Support") {
                 LabeledContent(
                     "Version",
                     value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—")
-                Button(
-                    copied ? "Diagnostics Copied" : "Copy Diagnostics",
-                    systemImage: copied ? "checkmark" : "doc.on.doc"
-                ) {
-                    DiagnosticsPasteboard.copy(model)
-                    copied = true
+                HStack {
+                    Spacer()
+                    Button(
+                        copied ? "Diagnostics Copied" : "Copy Diagnostics",
+                        systemImage: copied ? "checkmark" : "doc.on.doc"
+                    ) {
+                        DiagnosticsPasteboard.copy(model)
+                        copied = true
+                    }
+                    .purlayActionButton(.secondary, compact: true, shape: .capsule)
                 }
                 Text("Includes versions and connection status. Messages and server addresses are excluded.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(Brand.inkMuted)
             }
         }
-        .formStyle(.grouped)
-
     }
 
     private var appearancePage: some View {
-
         Form {
             Section("Window") {
                 Picker("Appearance", selection: $appearance) {
@@ -142,7 +194,7 @@ public struct SettingsView: View {
                 Text(
                     "Controls, lists and buttons use the system's translucent glass. Off, they are solid. Reduce Transparency always wins."
                 )
-                .font(.callout).foregroundStyle(.secondary)
+                .font(.callout).foregroundStyle(Brand.inkMuted)
             }
             Section("Messages") {
                 Picker("Message spacing", selection: $compact) {
@@ -153,34 +205,49 @@ public struct SettingsView: View {
                 Toggle("Always show timestamps", isOn: $timestamps)
             }
             Section {
-                VStack(alignment: .leading, spacing: compact ? 4 : 12) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "person.crop.circle.fill").font(.title).foregroundStyle(.tint)
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack {
-                                Text("You").font(.headline)
-                                Text("9:41 AM").font(.caption).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: compact ? Spacing.space1 : Spacing.space3) {
+                    HStack(alignment: .top, spacing: Spacing.space2_5) {
+                        Image(systemName: "person.crop.circle.fill")
+                            .font(.title2)
+                            .foregroundStyle(Brand.accentText)
+                            .frame(width: Size.sizeAvatarLg, height: Size.sizeAvatarLg)
+                        VStack(alignment: .leading, spacing: Spacing.space0_5) {
+                            HStack(spacing: Spacing.space1_5) {
+                                Text("You").font(.callout.weight(.semibold)).foregroundStyle(Brand.ink)
+                                Text("9:41 AM").font(.caption).foregroundStyle(Brand.inkSubtle)
                             }
-                            Text("A little more room for good conversations.").font(.callout)
+                            Text("A little more room for good conversations.")
+                                .font(.callout)
+                                .foregroundStyle(Brand.ink)
                         }
                     }
-                    HStack(spacing: 8) {
-                        Text(timestamps ? "9:42" : " ").font(.caption2).foregroundStyle(.secondary).frame(
-                            width: 28)
-                        Text("Make Purlay feel like home.").font(.callout)
+                    HStack(spacing: Spacing.space2_5) {
+                        Text(timestamps ? "9:42" : " ")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(Brand.inkSubtle)
+                            .frame(width: Size.sizeAvatarLg, alignment: .trailing)
+                        Text("Make Purlay feel like home.")
+                            .font(.callout)
+                            .foregroundStyle(Brand.ink)
                     }
                 }
-                .padding(.vertical, 8)
+                .padding(Spacing.space2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Brand.surface100, in: .rect(cornerRadius: Radius.radiusLg))
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.radiusLg)
+                        .strokeBorder(Brand.borderSubtle, lineWidth: Stroke.strokeHairline)
+                }
+                .padding(.vertical, Spacing.space1)
+                .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: compact)
+                .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: timestamps)
             } header: {
                 Text("Preview")
             }
         }
-        .formStyle(.grouped)
-
     }
 
     private var notificationsPage: some View {
-
         Form {
             NotificationPermissionSection()
             Section("On This Mac") {
@@ -191,31 +258,27 @@ public struct SettingsView: View {
                 Text(
                     "Notifications show where you're needed, without revealing message contents. Your Dock badge stays up to date either way."
                 )
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(Brand.inkMuted)
             }
             Section("Time to Focus") {
                 Label("Deep Work keeps interruptions quiet", systemImage: "moon")
-                Text(
-                    "Start a focus session from the toolbar or press Shift-Command-D. Your messages will be waiting when you're ready."
-                )
-                .font(.callout).foregroundStyle(.secondary)
+                HStack(spacing: Spacing.space2) {
+                    Text(
+                        "Start a focus session from the toolbar or press Shift-Command-D. Your messages will be waiting when you're ready."
+                    )
+                    .font(.callout).foregroundStyle(Brand.inkMuted)
+                    KeycapPill("⇧⌘D")
+                }
             }
             Section("Per Channel") {
                 Text("Open Channel Details to choose all messages, mentions and replies, or mute a channel.")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(Brand.inkMuted)
             }
         }
-        .formStyle(.grouped)
-
     }
 
     private func serverPage(_ page: SettingsPage) -> some View {
         Form {
-            Section {
-                Label(page.title, systemImage: page.image)
-                    .font(.title2.weight(.semibold))
-                Text(page.detail).foregroundStyle(.secondary)
-            }
             if page == .profile { ProfileForm(model: model) }
             if page == .account, let me = model.me {
                 Section("Signed In") {
@@ -232,13 +295,20 @@ public struct SettingsView: View {
                 } header: {
                     Text(SharedWords.workspace)
                 }
+                if page == .workspace {
+                    WorkspaceTimeZoneSection(model: model)
+                }
             }
             if page == .members {
                 SettingsMembersSection(model: model)
                     .id(model.workspace?.id)
                 Section {
-                    Button("Invite People…", systemImage: "person.badge.plus") {
-                        model.selectSettingsPage(.invitations)
+                    HStack {
+                        Spacer()
+                        Button("Invite People…", systemImage: "person.badge.plus") {
+                            model.selectSettingsPage(.invitations)
+                        }
+                        .purlayActionButton(.secondary, compact: true, shape: .capsule)
                     }
                 }
             }
@@ -250,25 +320,106 @@ public struct SettingsView: View {
                     Text(
                         "Links last seven days and can be used by more than one person. Revoke a link when you no longer need it."
                     )
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(Brand.inkMuted)
                 }
             }
             Section {
-                Button {
-                    guard model.availableSettingsPages.contains(page),
-                        let destination = page.webPage, let url = model.webURL(destination)
-                    else { return }
-                    openURL(url)
-                } label: {
-                    Label(page.action, systemImage: "arrow.up.right.square")
+                HStack {
+                    Text("Opens in your browser. You may be asked to sign in there.")
+                        .font(.caption).foregroundStyle(Brand.inkMuted)
+                    Spacer(minLength: Spacing.space2)
+                    Button {
+                        guard model.availableSettingsPages.contains(page),
+                            let destination = page.webPage, let url = model.webURL(destination)
+                        else { return }
+                        openURL(url)
+                    } label: {
+                        Label(page.action, systemImage: "arrow.up.right.square")
+                    }
+                    .purlayActionButton(.secondary, compact: true, shape: .capsule)
+                    .disabled(page.webPage.flatMap { model.webURL($0) } == nil)
                 }
-                .disabled(page.webPage.flatMap { model.webURL($0) } == nil)
-                Text("Opens in your browser. You may be asked to sign in there.")
-                    .font(.caption).foregroundStyle(.secondary)
             }
         }
-        .formStyle(.grouped)
         .textSelection(.enabled)
+    }
+}
+
+private struct SettingsPageHeader: View {
+    let page: SettingsPage
+
+    var body: some View {
+        HStack(spacing: Spacing.space3) {
+            Image(systemName: page.image)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(Brand.accentText)
+                .frame(width: Size.sizeAvatarLg, height: Size.sizeAvatarLg)
+                .background(Brand.accentSoft, in: .rect(cornerRadius: Radius.radiusLg))
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: Spacing.space0_5) {
+                Text(page.title)
+                    .purlayType(Typography.pageTitleNarrow)
+                    .foregroundStyle(Brand.ink)
+                if page.hasSubtitle {
+                    Text(page.detail)
+                        .font(.callout)
+                        .foregroundStyle(Brand.inkMuted)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, Spacing.space6)
+        .padding(.vertical, Spacing.space4)
+        .background(Brand.surface100)
+    }
+}
+
+private struct SettingsNavRow: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    let selected: Bool
+    let namespace: Namespace.ID
+    let action: () -> Void
+
+    @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Spacing.space2) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(selected ? Brand.accentText : (hovering ? Brand.ink : Brand.inkMuted))
+                    .frame(width: Size.sizeIconLg, height: Size.sizeIconLg)
+                    .accessibilityHidden(true)
+
+                Text(title)
+                    .font(.system(size: 13, weight: selected ? .semibold : .regular))
+                    .foregroundStyle(selected || hovering ? Brand.ink : Brand.inkMuted)
+                    .lineLimit(1)
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, Spacing.space2_5)
+            .frame(maxWidth: .infinity, minHeight: Size.sizeSmall)
+            .background {
+                if selected {
+                    RoundedRectangle(cornerRadius: Radius.radiusLg)
+                        .fill(Brand.navSelected)
+                        .matchedGeometryEffect(id: "settings.nav.active", in: namespace)
+                } else if hovering {
+                    RoundedRectangle(cornerRadius: Radius.radiusLg)
+                        .fill(Brand.navHover)
+                }
+            }
+            .contentShape(.rect(cornerRadius: Radius.radiusLg))
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: selected)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -314,6 +465,13 @@ extension SettingsPage {
         case .audit: "list.clipboard"
         case .data: "externaldrive"
         case .server: "server.rack"
+        }
+    }
+
+    fileprivate var hasSubtitle: Bool {
+        switch self {
+        case .general, .appearance, .notifications: false
+        default: true
         }
     }
 
@@ -366,14 +524,15 @@ private struct SettingsMembersSection: View {
             if loading {
                 ProgressView("Loading members…")
             } else if failed {
-                Text("Members couldn’t be loaded. Try again.").foregroundStyle(.secondary)
+                Text("Members couldn’t be loaded. Try again.").foregroundStyle(Brand.inkMuted)
                 Button {
                     request += 1
                 } label: {
                     Text(EngineWords.tryAgain)
                 }
+                .purlayActionButton(.secondary, compact: true, shape: .capsule)
             } else if members.isEmpty {
-                Text("No members to show.").foregroundStyle(.secondary)
+                Text("No members to show.").foregroundStyle(Brand.inkMuted)
             } else {
                 ForEach(members, id: \.user.id) { member in
                     HStack {
@@ -383,14 +542,14 @@ private struct SettingsMembersSection: View {
                                 Text(member.user.displayName).fontWeight(.medium)
                                 if let emoji = member.profile.statusEmoji { Text(emoji) }
                             }
-                            Text(subtitle(of: member)).font(.caption).foregroundStyle(.secondary)
+                            Text(subtitle(of: member)).font(.caption).foregroundStyle(Brand.inkMuted)
                         }
                         Spacer()
                         if member.accessKind == .guest {
                             Text("Guest").font(.caption).padding(.horizontal, Spacing.space2)
-                                .background(.quaternary, in: .capsule)
+                                .background(Brand.surface200, in: .capsule)
                         }
-                        Text(role(member.role)).foregroundStyle(.secondary)
+                        Text(role(member.role)).foregroundStyle(Brand.inkMuted)
                     }
                 }
             }
@@ -421,17 +580,6 @@ private struct SettingsMembersSection: View {
         case .member: "Member"
         case .unknown: "Other Role"
         }
-    }
-}
-
-/// A page's symbol in a column of one width, so the titles start on one line whatever the symbol's own width, and the rows are one height.
-private struct SettingsRowLabel: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: Spacing.space2) {
-            configuration.icon.frame(width: Size.sizeIconLg, height: Size.sizeIconLg)
-            configuration.title
-        }
-        .frame(minHeight: Size.sizeIconLg + Spacing.space1)
     }
 }
 #endif

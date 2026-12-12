@@ -1,5 +1,6 @@
 #if os(macOS)
 import PurlayDesign
+import PurlayKit
 import PurlayTokens
 import SwiftUI
 
@@ -27,7 +28,7 @@ struct ReactionEmojiPicker: View {
                 Spacer()
                 Button("Close", systemImage: "xmark") { dismiss() }
                     .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
+                    .purlayActionButton(.ghost, compact: true, shape: .circle)
                     .help("Close emoji picker")
             }
             TextField("Search emoji…", text: $query)
@@ -88,7 +89,7 @@ struct ReactionEmojiPicker: View {
 
     private func section(_ title: String, emoji: [ReactionEmoji]) -> some View {
         VStack(alignment: .leading, spacing: Spacing.space2) {
-            Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            Text(title).font(.caption.weight(.semibold)).foregroundStyle(Brand.inkMuted)
                 .accessibilityAddTraits(.isHeader)
             grid(emoji)
         }
@@ -116,6 +117,7 @@ private struct ReactionEmojiButton: View {
     let selected: Bool
     let action: () -> Void
     @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: action) {
@@ -124,7 +126,7 @@ private struct ReactionEmojiButton: View {
                 .frame(width: ReactionEmojiPicker.cell, height: ReactionEmojiPicker.cell, alignment: .center)
                 .background {
                     RoundedRectangle(cornerRadius: Radius.radiusMd)
-                        .fill(selected ? NativePalette.selection.style : NativePalette.hover.style)
+                        .fill(selected ? Brand.accentSoft : Brand.navHover)
                         .opacity(selected || hovering ? 1 : 0)
                 }
                 .overlay {
@@ -135,8 +137,9 @@ private struct ReactionEmojiButton: View {
                 }
                 .contentShape(.rect)
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(.plain)
         .onHover { hovering = $0 }
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
         .help(entry.name)
         .accessibilityLabel(entry.name)
         .accessibilityValue(selected ? Text("Reacted") : Text("Not reacted"))

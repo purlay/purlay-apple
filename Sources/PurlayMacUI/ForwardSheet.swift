@@ -1,5 +1,6 @@
 #if os(macOS)
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import PurlayWords
@@ -57,6 +58,7 @@ struct ForwardSheet: View {
                         .tag(channel.id)
                 }
                 .listStyle(.bordered)
+                .scrollContentBackground(.hidden)
                 .alternatingRowBackgrounds(.disabled)
                 .frame(minHeight: 180)
             }
@@ -72,17 +74,20 @@ struct ForwardSheet: View {
                     .font(.callout)
                     .foregroundStyle(Colors.dangerText.style)
             }
-            HStack {
+            HStack(spacing: Spacing.space2) {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
+                    .purlayActionButton(.secondary)
                 Button("Forward", action: forward)
                     .keyboardShortcut(.defaultAction)
+                    .purlayActionButton(.primary)
                     .disabled(target == nil || link == nil || tooLong)
             }
         }
         .padding(Spacing.space5)
         .frame(width: 440, height: 520)
+        .background(Brand.surface100)
         .onAppear { searching = true }
         // A conversation the search hides is no longer the one chosen, so Forward never sends where the person cannot see.
         .onChange(of: query) {

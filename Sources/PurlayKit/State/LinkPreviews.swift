@@ -9,6 +9,13 @@ public struct LinkPreviewCard: Equatable, Sendable {
     public let summary: String?
     public let imageURL: URL?
     public var host: String { url.host(percentEncoded: false) ?? url.absoluteString }
+
+    public init(url: URL, title: String, summary: String?, imageURL: URL?) {
+        self.url = url
+        self.title = title
+        self.summary = summary
+        self.imageURL = imageURL
+    }
 }
 
 /// Which links of a message may be asked about: the first two distinct public https links of what is written, never one in code,

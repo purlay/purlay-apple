@@ -1,0 +1,196 @@
+import Foundation
+import Observation
+import PurlayContract
+import PurlayKit
+import PurlayWords
+
+/// Coordinates display preferences, filtering, bucket grouping, and multi-select state across Projects screens.
+@Observable
+@MainActor
+public final class ProjectsViewModel {
+    public enum ViewMode: String, CaseIterable, Identifiable, Hashable, Sendable {
+        case list
+        case board
+
+        public var id: String { rawValue }
+
+        public var title: LocalizedStringResource {
+            switch self {
+            case .list: ProjectsWords.listMode
+            case .board: ProjectsWords.boardMode
+            }
+        }
+
+        public var systemImage: String {
+            switch self {
+            case .list: "list.bullet"
+            case .board: "rectangle.split.3x1"
+            }
+        }
+    }
+
+    public enum CardDensity: String, CaseIterable, Identifiable, Hashable, Sendable {
+        case compact
+        case comfortable
+        case spacious
+
+        public var id: String { rawValue }
+
+        public var title: LocalizedStringResource {
+            switch self {
+            case .compact: ProjectsWords.densityCompact
+            case .comfortable: ProjectsWords.densityComfortable
+            case .spacious: ProjectsWords.densitySpacious
+            }
+        }
+    }
+
+    public var viewMode: ViewMode = .list
+    public var cardDensity: CardDensity = .comfortable
+    public var searchText: String = ""
+    public var mineOnly: Bool = false
+    public var overdueOnly: Bool = false
+    public var hideCompleted: Bool = false
+    public var selectedPriority: WorkItemPriority?
+    public var selectedItemIDs: Set<Uuid> = []
+    public var isSelecting: Bool = false
+    public var collapsedGroupIDs: Set<String> = []
+
+    public init() {}
+
+    public func isGroupCollapsed(_ groupID: String) -> Bool {
+        collapsedGroupIDs.contains(groupID)
+    }
+
+    public func toggleGroupCollapsed(_ groupID: String) {
+        if collapsedGroupIDs.contains(groupID) {
+            collapsedGroupIDs.remove(groupID)
+        } else {
+            collapsedGroupIDs.insert(groupID)
+        }
+    }
+
+    public func shortName(for user: User) -> String {
+        let trimmed = user.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return user.username }
+        let parts = trimmed.split(whereSeparator: \.isWhitespace)
+        guard parts.count > 1, let first = parts.first, let lastInitial = parts.last?.first else {
+            return trimmed
+        }
+        return "\(first) \(String(lastInitial).uppercased())."
+    }
+
+    public var hasActiveFilters: Bool {
+        !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || mineOnly
+            || overdueOnly
+            || hideCompleted
+            || selectedPriority != nil
+    }
+
+    public func resetFilters() {
+        searchText = ""
+        mineOnly = false
+        overdueOnly = false
+        hideCompleted = false
+        selectedPriority = nil
+    }
+
+    public func isOverdue(_ item: WorkItem, todayKey: String) -> Bool {
+        guard item.state != .done else { return false }
+        return ProjectDateKey.urgency(dueOn: item.dueOn, today: todayKey) == .overdue
+    }
+
+    public func dueUrgency(for item: WorkItem, todayKey: String) -> ProjectDateKey.DueUrgency {
+        guard item.state != .done else { return .none }
+        return ProjectDateKey.urgency(dueOn: item.dueOn, today: todayKey)
+    }
+
+    public func formattedKey(for item: WorkItem, projects: [Project]) -> String? {
+        guard let number = item.number, let projectID = item.projectId,
+            let projectKey = projects.first(where: { $0.id == projectID })?.key
+        else {
+            return nil
+        }
+        return "\(projectKey.uppercased())-\(number)"
+    }
+
+    public func filteredItems(
+        _ items: [WorkItem],
+        projects: [Project] = [],
+        currentUserID: Uuid?,
+        todayKey: String
+    ) -> [WorkItem] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return items.filter { item in
+            if hideCompleted && item.state == .done {
+                return false
+            }
+            if mineOnly {
+                guard let currentUserID, item.assigneeId == currentUserID else { return false }
+            }
+            if overdueOnly && !isOverdue(item, todayKey: todayKey) {
+                return false
+            }
+            if let selectedPriority, item.priority != selectedPriority {
+                return false
+            }
+            if !query.isEmpty {
+                let matchesTitle = item.title.localizedStandardContains(query)
+                let matchesBody = item.body.localizedStandardContains(query)
+                let matchesKey = formattedKey(for: item, projects: projects)?.localizedStandardContains(query) ?? false
+                if !matchesTitle && !matchesBody && !matchesKey {
+                    return false
+                }
+            }
+            return true
+        }
+    }
+
+    public func groupMyWorkItems(
+        _ items: [WorkItem],
+        placements: [String: MyWorkPlacement]
+    ) -> [MyWorkBucket: [WorkItem]] {
+        var grouped: [MyWorkBucket: [WorkItem]] = [:]
+        for bucket in MyWorkBucket.allCases {
+            grouped[bucket] = []
+        }
+        for item in items {
+            let bucket = MyWorkBucket(placement: placements[item.id.value])
+            grouped[bucket, default: []].append(item)
+        }
+        for bucket in MyWorkBucket.allCases {
+            grouped[bucket]?.sort { lhs, rhs in
+                let lhsRank = placements[lhs.id.value]?.rank ?? lhs.rank ?? ""
+                let rhsRank = placements[rhs.id.value]?.rank ?? rhs.rank ?? ""
+                if lhsRank != rhsRank {
+                    return lhsRank < rhsRank
+                }
+                return lhs.updatedAt.date > rhs.updatedAt.date
+            }
+        }
+        return grouped
+    }
+
+    public func toggleSelection(for itemID: Uuid) {
+        if selectedItemIDs.contains(itemID) {
+            selectedItemIDs.remove(itemID)
+        } else {
+            selectedItemIDs.insert(itemID)
+        }
+    }
+
+    public func selectItems(_ itemIDs: [Uuid]) {
+        isSelecting = true
+        selectedItemIDs.formUnion(itemIDs)
+    }
+
+    public func clearSelection() {
+        selectedItemIDs.removeAll()
+        isSelecting = false
+    }
+
+    public func selectedItems(from items: [WorkItem]) -> [WorkItem] {
+        items.filter { selectedItemIDs.contains($0.id) }
+    }
+}

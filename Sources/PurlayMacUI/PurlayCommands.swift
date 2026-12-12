@@ -43,7 +43,7 @@ public struct PurlayCommands: Commands {
     private var ready: Bool { model.phase == .ready }
     private var chatReady: Bool { ready && model.chatAvailable }
     private var channel: Channel? {
-        guard ready, !model.inboxOpen, !model.unresolvedOpen, !model.issuesOpen else { return nil }
+        guard ready, !model.inboxOpen, !model.unresolvedOpen, !model.projectsOpen else { return nil }
         return model.selectedChannel.flatMap { model.chat.channels[$0] }
     }
     /// The message the keyboard is on in the feed (↑ ↓): what the Message menu acts on.
@@ -119,9 +119,19 @@ public struct PurlayCommands: Commands {
                 DeepWorkItems(model: model)
             }
         }
-        if model.chatAvailable || (model.me?.memberships.count ?? 0) > 1 {
+        if model.chatAvailable || model.projectsAvailable || (model.me?.memberships.count ?? 0) > 1 {
             CommandMenu("Go") {
                 if model.chatAvailable { goItems }
+                if model.projectsAvailable {
+                    if model.chatAvailable { Divider() }
+                    Button {
+                        Task { await model.openProjects() }
+                    } label: {
+                        Text(ProjectsWords.projects)
+                    }
+                    .keyboardShortcut("p", modifiers: [.command, .option])
+                    .disabled(!ready)
+                }
                 workspaceItems
             }
         }

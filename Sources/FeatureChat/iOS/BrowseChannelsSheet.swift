@@ -60,16 +60,20 @@ struct BrowseChannelsSheet: View {
                                 }
                             }
                             .purlayButton(.secondary)
+                            .purlayPointerHover()
                             .disabled(joiningID != nil)
                         }
                         .frame(minHeight: Size.sizeTouch)
+                        .listRowBackground(Brand.surface100)
                     }
+                    .scrollContentBackground(.hidden)
                     #if os(iOS)
                     .listStyle(.insetGrouped)
                     #endif
                 }
             }
-            .background(Brand.surface000)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Brand.surface000.ignoresSafeArea())
             .navigationTitle(Text(words.browseChannels))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -81,7 +85,7 @@ struct BrowseChannelsSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
-        .presentationBackground(Brand.surface100)
+        .presentationBackground(Brand.surface000)
     }
 
     private func join(_ channel: Channel) async {

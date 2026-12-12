@@ -393,4 +393,25 @@ struct GeneratorTests {
             "\(error)".contains("x")
         }
     }
+
+    @Test("a union of Uuid and a sentinel string widens to String")
+    func stringUnionWidens() throws {
+        let schemas = #"""
+            {
+              "Uuid": { "type": "string", "format": "uuid" },
+              "Query": {
+                "type": "object",
+                "properties": {
+                  "person": { "anyOf": [{ "$ref": "Uuid" }, { "type": "string", "const": "none" }] }
+                }
+              }
+            }
+            """#
+        let data = Data(schemas.utf8)
+        let json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let declarations = try Resolver(schemas: json).declarations()
+        var emitter = Emitter()
+        for d in declarations { emitter.emit(d) }
+        #expect(emitter.text.contains("public var person: String?"))
+    }
 }

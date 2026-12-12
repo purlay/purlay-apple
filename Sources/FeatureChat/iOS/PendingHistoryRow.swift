@@ -41,6 +41,7 @@ struct PendingHistoryRow: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .purlayPointerHover()
                     .accessibilityIdentifier("chat.outbox.retry")
                 }
             }
@@ -71,7 +72,7 @@ struct PendingHistoryRow: View {
 extension PendingHistoryRow {
     /// A sent message keeps the id the app made for it, so the row it arrives as would share the waiting row's identity in the
     /// same list, and a lazy stack kept drawing "Sending…" in its place. The waiting row is named apart.
-    static func rowID(_ id: Uuid) -> String { "pending-\(id.value)" }
+    nonisolated static func rowID(_ id: Uuid) -> String { "pending-\(id.value)" }
 }
 
 extension PendingMessage {

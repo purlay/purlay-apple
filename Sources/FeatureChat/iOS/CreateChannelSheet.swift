@@ -70,6 +70,7 @@ struct CreateChannelSheet: View {
                     }
                     .lineLimit(1...3)
                 }
+                .listRowBackground(Brand.surface100)
 
                 Section {
                     Toggle(isOn: $isPrivate) {
@@ -84,14 +85,18 @@ struct CreateChannelSheet: View {
                     Text(words.privateChannelHint)
                         .foregroundStyle(Brand.subtleInk(contrast))
                 }
+                .listRowBackground(Brand.surface100)
 
                 if let errorMessage {
                     Section {
                         Text(errorMessage)
                             .foregroundStyle(Brand.dangerText)
                     }
+                    .listRowBackground(Brand.surface100)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Brand.surface000.ignoresSafeArea())
             .navigationTitle(Text(words.newChannel))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -116,7 +121,7 @@ struct CreateChannelSheet: View {
         }
         .presentationDetents([.medium, .large])
         // A form is read against its own ground: what is under the sheet does not show through its fields.
-        .presentationBackground(Brand.surface100)
+        .presentationBackground(Brand.surface000)
     }
 
     private func create() async {

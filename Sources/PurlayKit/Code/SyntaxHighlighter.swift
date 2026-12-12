@@ -74,6 +74,7 @@ public enum SyntaxHighlighter {
         var backtick = false
         /// A word before `(` is a function; a capitalised word is a type.
         var calls = true
+        var jsonKeys = false
 
         static let c: Set<String> = [
             "if", "else", "for", "while", "do", "switch", "case", "default", "break", "continue", "return", "goto",
@@ -151,7 +152,8 @@ public enum SyntaxHighlighter {
                     "export", "local", "echo", "cd", "set", "unset", "source", "alias", "true", "false", "sudo",
                 ], lineComments: ["#"], block: nil, backtick: true, calls: false),
             "json": Profile(
-                keywords: ["true", "false", "null"], lineComments: [], block: nil, quotes: ["\""], calls: false),
+                keywords: ["true", "false", "null"], lineComments: [], block: nil, quotes: ["\""], calls: false,
+                jsonKeys: true),
             "yaml": Profile(
                 keywords: ["true", "false", "null", "yes", "no"], lineComments: ["#"], block: nil, calls: false),
             "toml": Profile(keywords: ["true", "false"], lineComments: ["#"], block: nil, calls: false),
@@ -227,7 +229,9 @@ public enum SyntaxHighlighter {
                     i = end
                 } else if profile.quotes.contains(chars[i]) || (profile.backtick && chars[i] == "`") {
                     let end = string(at: i)
-                    emit(.string, chars[i..<end])
+                    let tokenKind: SyntaxKind =
+                        (profile.jsonKeys && isFollowedByColon(after: end)) ? .function : .string
+                    emit(tokenKind, chars[i..<end])
                     i = end
                 } else if chars[i].isNumber, !isWordPart(before: i) {
                     var end = i
@@ -261,6 +265,14 @@ public enum SyntaxHighlighter {
             guard i > 0 else { return false }
             let previous = chars[i - 1]
             return previous.isLetter || previous == "_"
+        }
+
+        private func isFollowedByColon(after index: Int) -> Bool {
+            var j = index
+            while j < chars.count && (chars[j] == " " || chars[j] == "\t") {
+                j += 1
+            }
+            return j < chars.count && chars[j] == ":"
         }
 
         private func kind(of word: String, endingAt end: Int) -> SyntaxKind {

@@ -27,6 +27,9 @@ struct PurlayApp: App {
         WindowGroup {
             RootView(sessions: sessions)
                 .task { await sessions.launch() }
+                .onOpenURL { url in
+                    Task { await sessions.handleOpenURL(url) }
+                }
         }
     }
 }

@@ -1,6 +1,7 @@
 #if os(macOS)
 import AppKit
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import PurlayWords
@@ -20,7 +21,7 @@ struct WorkspaceTile: View {
             RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).fill(background.style)
             Text(Avatar.initials(workspace.name))
                 .font(.system(size: size * 0.4, weight: .bold, design: .rounded))
-                .foregroundStyle(NativePalette.ink.style)
+                .foregroundStyle(Brand.ink)
                 .minimumScaleFactor(0.5)
             if showsPicture, let url = pictureURL {
                 AsyncImage(
@@ -36,7 +37,7 @@ struct WorkspaceTile: View {
         .frame(width: size, height: size)
         .overlay {
             RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-                .strokeBorder(NativePalette.border.style, lineWidth: Stroke.strokeHairline)
+                .strokeBorder(Brand.borderDefault, lineWidth: Stroke.strokeHairline)
         }
         .accessibilityHidden(true)
     }

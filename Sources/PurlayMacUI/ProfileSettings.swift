@@ -1,5 +1,6 @@
 #if os(macOS)
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import SwiftUI
@@ -60,7 +61,7 @@ struct ProfileForm: View {
                         .disabled(model.nameFollowsGitHub)
                     if model.nameFollowsGitHub {
                         Text("Your name comes from your GitHub account. Change it on GitHub and it updates here.")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(Brand.inkMuted)
                     }
                     LabeledContent("Handle", value: "@" + me.user.username)
                     TextField("Title", text: binding.title, prompt: Text("What you do here"))
@@ -70,17 +71,38 @@ struct ProfileForm: View {
                 }
                 Section("Status") {
                     HStack(spacing: Spacing.space2) {
-                        Menu {
-                            ForEach(suggestedEmoji, id: \.self) { emoji in
-                                Button(emoji) { binding.statusEmoji.wrappedValue = emoji }
-                            }
-                            Divider()
-                            Button("No Emoji") { binding.statusEmoji.wrappedValue = "" }
-                        } label: {
+                        PurlayDropdownMenu(arrowEdge: .bottom, minWidth: 168) { isOpen in
                             Text(binding.wrappedValue.statusEmoji.isEmpty ? "🙂" : binding.wrappedValue.statusEmoji)
                                 .opacity(binding.wrappedValue.statusEmoji.isEmpty ? 0.35 : 1)
+                                .frame(width: Size.sizeControl, height: Size.sizeControl)
+                                .background(
+                                    isOpen ? Brand.navSelected : Brand.surface200.opacity(0.75),
+                                    in: .rect(cornerRadius: Radius.radiusControl)
+                                )
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: Radius.radiusControl)
+                                        .strokeBorder(
+                                            isOpen ? Brand.controlEdgeHover : Brand.borderSubtle,
+                                            lineWidth: Stroke.strokeHairline
+                                        )
+                                }
+                        } content: { dismiss in
+                            ForEach(suggestedEmoji, id: \.self) { emoji in
+                                PurlayDropdownItem(isSelected: binding.statusEmoji.wrappedValue == emoji) {
+                                    binding.statusEmoji.wrappedValue = emoji
+                                    dismiss()
+                                } label: {
+                                    Text(verbatim: emoji)
+                                }
+                            }
+                            PurlayDropdownDivider()
+                            PurlayDropdownItem(isSelected: binding.statusEmoji.wrappedValue.isEmpty) {
+                                binding.statusEmoji.wrappedValue = ""
+                                dismiss()
+                            } label: {
+                                Text("No Emoji")
+                            }
                         }
-                        .menuStyle(.button).fixedSize()
                         .accessibilityLabel("Status emoji")
                         TextField("Status", text: binding.status, prompt: Text("What are you up to?"))
                     }
@@ -93,7 +115,7 @@ struct ProfileForm: View {
                     .disabled(binding.wrappedValue.status.isEmpty && binding.wrappedValue.statusEmoji.isEmpty)
                     if duration == .keep, let until = binding.wrappedValue.statusUntil {
                         Text("Clears \(until.formatted(date: .abbreviated, time: .shortened)).")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(Brand.inkMuted)
                     }
                 }
                 Section("Time Zone") {
@@ -102,22 +124,24 @@ struct ProfileForm: View {
                         ForEach(Self.zones(including: binding.wrappedValue.timeZone), id: \.self) { Text($0).tag($0) }
                     }
                     Button("Use This Mac’s Time Zone") { binding.timeZone.wrappedValue = TimeZone.current.identifier }
+                        .purlayActionButton(.secondary, compact: true, shape: .capsule)
                         .disabled(binding.wrappedValue.timeZone == TimeZone.current.identifier)
                 }
                 Section {
                     HStack {
                         if saving { ProgressView().controlSize(.small) }
                         if saved && !changed {
-                            Label("Changes Saved", systemImage: "checkmark").foregroundStyle(.secondary)
+                            Label("Changes Saved", systemImage: "checkmark").foregroundStyle(Brand.inkMuted)
                         }
                         Spacer()
                         Button("Revert") {
                             edit = original
                             duration = .keep
                         }
+                        .purlayActionButton(.secondary, compact: true)
                         .disabled(!changed || saving)
                         Button("Save", action: save)
-                            .buttonStyle(.borderedProminent)
+                            .purlayActionButton(.primary, compact: true)
                             .keyboardShortcut(.defaultAction)
                             .disabled(!changed || saving || binding.wrappedValue.problem != nil)
                     }

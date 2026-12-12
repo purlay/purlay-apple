@@ -27,7 +27,7 @@ struct SearchView: View {
             .environment(\.dynamicTypeSize, dynamicTypeSize)
             .navigationTitle(Text(SharedWords.search))
             #if os(iOS)
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
             #endif
             // The page's own control: always shown, at every text size (the automatic drawer started folded at the largest).
             .searchable(
@@ -110,13 +110,14 @@ struct SearchView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .hoverEffect(.highlight)
                     .accessibilityIdentifier("search.filter.reset")
                 }
             }
             .padding(.horizontal, Spacing.space4)
         }
         .scrollClipDisabled()
-        .padding(.bottom, Spacing.space1)
+        .padding(.vertical, Spacing.space1)
     }
 
     private var channelFilter: some View {
@@ -208,13 +209,14 @@ struct SearchView: View {
         .foregroundStyle(isSet ? Brand.onAccent : Brand.ink)
         .padding(.horizontal, 14)
         .frame(minHeight: 36)
-        .background(isSet ? Brand.accent : Brand.surface000, in: Capsule())
+        .background(isSet ? Brand.accent : Brand.surface200, in: Capsule())
         .overlay {
             Capsule()
                 .strokeBorder(isSet ? Color.clear : Brand.hairline(contrast), lineWidth: Stroke.strokeHairline)
         }
         .frame(minHeight: Size.sizeTouch)
         .contentShape(Rectangle())
+        .hoverEffect(.highlight)
         .accessibilityAddTraits(isSet ? .isSelected : [])
     }
 
@@ -316,6 +318,7 @@ struct SearchView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .hoverEffect(.highlight)
                     .listRowBackground(Color.clear)
                 }
             } header: {
@@ -330,10 +333,11 @@ struct SearchView: View {
                     } label: {
                         Text(Words.clearRecentQueries)
                             .font(.subheadline)
-                            .frame(minHeight: Size.sizeTouch)
+                            .frame(minWidth: Size.sizeTouch, minHeight: Size.sizeTouch)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .hoverEffect(.highlight)
                     .foregroundStyle(Brand.accentText)
                 }
             }
@@ -356,6 +360,7 @@ struct SearchView: View {
                     resultRow(message)
                 }
                 .buttonStyle(.plain)
+                .hoverEffect(.highlight)
                 .listRowBackground(Color.clear)
             }
             if model.searchHasMore {

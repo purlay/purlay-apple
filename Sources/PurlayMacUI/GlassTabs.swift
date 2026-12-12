@@ -1,61 +1,74 @@
 #if os(macOS)
+import PurlayDesign
 import PurlayTokens
 import SwiftUI
 
-/// A row of tabs on a capsule of glass, the chosen one a raised pill that slides to the next choice rather than jumping. Lighter
-/// than the system's segmented control, whose grey track reads heavy on a white inspector.
+/// A row of tabs on a tonal capsule track, with a sliding active pill and crisp pointer hover feedback.
 struct GlassTabs<Tab: Hashable>: View {
     let tabs: [Tab]
     @Binding var selection: Tab
     let title: (Tab) -> Text
-    /// A symbol beside each title, where the tabs are pages of their own (Settings) rather than views of one thing.
+    /// A symbol beside each title, where the tabs are pages of their own rather than views of one thing.
     var image: ((Tab) -> String)? = nil
     @Namespace private var pill
+    @State private var hoveredTab: Tab?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        HStack(spacing: 0) {
+        let strokeColor = contrast == .increased ? Brand.borderStrong : Brand.workBorder
+        HStack(spacing: Spacing.space0_5) {
             ForEach(tabs, id: \.self) { tab in
                 let chosen = tab == selection
+                let hovered = hoveredTab == tab
                 Button {
-                    selection = tab
+                    withAnimation(Motion.snappy.animation(reduceMotion: reduceMotion)) {
+                        selection = tab
+                    }
                 } label: {
-                    label(tab)
+                    label(tab, chosen: chosen)
                         .font(.callout.weight(chosen ? .semibold : .regular))
-                        .foregroundStyle(NativePalette.ink.style)
+                        .foregroundStyle(chosen || hovered ? Brand.ink : Brand.inkMuted)
                         .padding(.horizontal, Spacing.space3)
-                        .frame(maxWidth: .infinity, minHeight: Size.sizeControl - Spacing.space1)
+                        .frame(maxWidth: .infinity, minHeight: Size.sizeControlS)
                         .background {
                             if chosen {
                                 Capsule()
-                                    .fill(NativePalette.segmentKnob.style)
+                                    .fill(Brand.workSurface)
                                     .overlay {
-                                        Capsule().strokeBorder(
-                                            NativePalette.border.style, lineWidth: Stroke.strokeHairline)
+                                        Capsule().strokeBorder(strokeColor, lineWidth: Stroke.strokeHairline)
                                     }
-                                    .tokenShadow(Shadows.shadowCard)
+                                    .purlayTokenShadow(Shadows.shadowWorkSegment, intensity: 1.0)
                                     .matchedGeometryEffect(id: "pill", in: pill)
+                            } else if hovered {
+                                Capsule().fill(Brand.tintHover)
                             }
                         }
                         .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
+                .onHover { isHovered in
+                    hoveredTab = isHovered ? tab : (hoveredTab == tab ? nil : hoveredTab)
+                }
+                .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hoveredTab)
                 .accessibilityAddTraits(chosen ? .isSelected : [])
             }
         }
-        .padding(Stroke.strokeFocus)
-        // A track that is darker than the chosen pill in both appearances, so the choice reads without colour: the glass alone is as
-        // light as the pill on a white page.
-        .background(Color.primary.opacity(0.07), in: Capsule())
-        .modifier(ControlSurface(radius: Radius.radiusPill))
+        .padding(Spacing.space0_5)
+        .background(Brand.workPage, in: Capsule())
+        .overlay {
+            Capsule().strokeBorder(strokeColor, lineWidth: Stroke.strokeHairline)
+        }
         .accessibilityElement(children: .contain)
     }
 
-    @ViewBuilder private func label(_ tab: Tab) -> some View {
+    @ViewBuilder private func label(_ tab: Tab, chosen: Bool) -> some View {
         if let image {
             Label {
                 title(tab)
             } icon: {
                 Image(systemName: image(tab))
+                    .foregroundStyle(chosen ? Brand.accentText : Brand.inkMuted)
             }
         } else {
             title(tab)

@@ -64,34 +64,6 @@ struct SnapshotTests {
         }
         return image
     }
-
-    private func issue(_ n: Int, _ title: String, body: String = "", status: String = "open", assignee: String? = nil)
-        -> PurlayContract.Issue
-    {
-        decoded(
-            PurlayContract.Issue.self,
-            """
-            {"id":"00000000-0000-4000-8000-0000000010\(String(format: "%02d", n))","title":"\(title)","body":"\(body)",\
-            "status":"\(status)","assigneeId":\(assignee.map { "\"\($0)\"" } ?? "null"),\
-            "createdBy":null,"createdAt":"2026-11-10T12:00:00.000Z","updatedAt":"2026-11-10T12:00:00.000Z"}
-            """)
-    }
-
-    @Test("the issues page, with issues, empty and failed")
-    func issues() throws {
-        let m = model()
-        m.issuesStatus = .loaded
-        m.issueItems = [
-            issue(1, "Giriş sayfası titriyor", body: "Safari’de görülüyor"),
-            issue(2, "Onboarding metnini güncelle"),
-            issue(3, "Yayın notlarını hazırla", status: "done"),
-        ]
-        for dark in [true, false] { _ = try draw(IssuesPage(model: m), dark: dark, named: "issues") }
-        m.issueItems = []
-        _ = try draw(IssuesPage(model: m), named: "issues-empty")
-        m.issuesStatus = .failed
-        _ = try draw(IssuesPage(model: m), named: "issues-failed")
-    }
 }
 
 extension SnapshotTests {
@@ -112,7 +84,7 @@ extension SnapshotTests {
     }
 
     private func update(
-        _ n: Int, kind: String = "issue_assigned", module: String = "issues", read: Bool = false, title: String?
+        _ n: Int, kind: String = "work_item_assigned", module: String = "projects", read: Bool = false, title: String?
     )
         -> InboxUpdateRow
     {
@@ -122,7 +94,7 @@ extension SnapshotTests {
                 InboxEntry.self,
                 """
                 {"id":"00000000-0000-4000-8000-0000000020\(String(format: "%02d", n))","module":"\(module)","kind":"\(kind)",\
-                "actorId":null,"subject":{"type":"issue","id":"00000000-0000-4000-8000-0000000030\(String(format: "%02d", n))"},\
+                "actorId":null,"subject":{"type":"work_item","id":"00000000-0000-4000-8000-0000000030\(String(format: "%02d", n))"},\
                 "params":\(params),"readAt":\(read ? "\"2026-11-10T10:00:00.000Z\"" : "null"),\
                 "createdAt":"2026-11-10T10:00:00.000Z"}
                 """))
@@ -295,10 +267,10 @@ extension SnapshotTests {
             """)
     }
 
-    @Test("a channel that could not be loaded says so, and the sidebar offers Issues where the module runs")
+    @Test("a channel that could not be loaded says so, and the sidebar offers Projects where the module runs")
     func loadFailed() throws {
         let m = workspaceWindow()
-        m.me = me(modules: ["chat", "issues"])
+        m.me = me(modules: ["chat", "projects"])
         let general = Uuid("00000000-0000-4000-8000-0000000000c1")!
         var chat = m.chat
         chat.windows[general] = nil

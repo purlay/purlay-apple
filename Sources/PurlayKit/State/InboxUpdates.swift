@@ -5,8 +5,13 @@ import PurlayContract
 /// notifications, which are bound to a message and a channel.
 public struct InboxUpdateRow: Identifiable, Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
-        /// Somebody gave the person an issue.
-        case issueAssigned
+        /// Somebody assigned a work item to the person.
+        case workItemAssigned
+        case workItemMentioned
+        case workItemCommented
+        case workItemStatusChanged
+        case workItemUnblocked
+        case projectDueChanged
         /// A kind this app was not built for — a newer server's, or a module it has no screen for: said by the module's name.
         case other(module: String)
     }
@@ -14,7 +19,7 @@ public struct InboxUpdateRow: Identifiable, Equatable, Sendable {
     public let id: Uuid
     public let kind: Kind
     public let actor: Uuid?
-    /// What the notice is about, in the words of the module that wrote it (an issue's title). Never a body.
+    /// What the notice is about, in the words of the module that wrote it (a work item's title). Never a body.
     public let title: String?
     public let subject: Uuid
     public var isUnread: Bool
@@ -30,7 +35,12 @@ public enum InboxUpdates {
 
     private static func kind(of entry: InboxEntry) -> InboxUpdateRow.Kind {
         switch (entry.module, entry.kind) {
-        case ("issues", "issue_assigned"): .issueAssigned
+        case ("projects", "work_item_assigned"), ("issues", "issue_assigned"): .workItemAssigned
+        case ("projects", "work_item_mentioned"): .workItemMentioned
+        case ("projects", "work_item_commented"): .workItemCommented
+        case ("projects", "work_item_status_changed"): .workItemStatusChanged
+        case ("projects", "work_item_unblocked"): .workItemUnblocked
+        case ("projects", "project_due_changed"): .projectDueChanged
         default: .other(module: entry.module)
         }
     }

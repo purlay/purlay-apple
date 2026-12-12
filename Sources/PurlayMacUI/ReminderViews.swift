@@ -1,5 +1,6 @@
 #if os(macOS)
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import PurlayWords
@@ -25,14 +26,16 @@ struct ReminderSheet: View {
             Text(message.content.isEmpty ? "Attachment message" : message.content).lineLimit(4)
             FutureTimePicker(date: $date)
             Text("Only you will be reminded. Allow Purlay notifications to receive a reminder while the app is closed.")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(Brand.inkMuted)
             if let feedback { feedback }
-            HStack {
+            HStack(spacing: Spacing.space2) {
                 Button {
                     dismiss()
                 } label: {
                     Text(SharedWords.cancel)
-                }.keyboardShortcut(.cancelAction)
+                }
+                .keyboardShortcut(.cancelAction)
+                .purlayActionButton(.secondary)
                 Spacer()
                 if busy { ProgressView().controlSize(.small) }
                 Button("Set Reminder") {
@@ -45,15 +48,23 @@ struct ReminderSheet: View {
                             dismiss()
                         } catch { feedback = TimingActionFeedback(error) }
                     }
-                }.keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)
+                }
+                .keyboardShortcut(.defaultAction)
+                .purlayActionButton(.primary)
             }
-        }.padding(24).frame(width: 440).disabled(busy).interactiveDismissDisabled(busy)
+        }
+        .padding(24)
+        .frame(width: 440)
+        .background(Brand.surface100)
+        .disabled(busy)
+        .interactiveDismissDisabled(busy)
     }
 }
 
 struct RemindersSheet: View {
     let model: AppModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPage) private var isPage
     @State private var busy: Uuid?
     @State private var feedback: TimingActionFeedback?
 
@@ -92,49 +103,90 @@ struct RemindersSheet: View {
                 }
             } else {
                 List(model.reminderItems, id: \.id) { reminder in
-                    HStack(alignment: .top, spacing: 12) {
-                        Button {
+                    ReminderRow(
+                        model: model,
+                        reminder: reminder,
+                        busy: busy == reminder.id,
+                        open: {
                             Task {
                                 await model.openMessage(reminder.message)
                                 dismiss()
                             }
-                        } label: {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text(
-                                    model.chat.channels[reminder.message.channelId].map(Words.channelLabel)
-                                        ?? "Conversation"
-                                ).font(.headline)
-                                Text(reminder.message.content.isEmpty ? "Attachment message" : reminder.message.content)
-                                    .lineLimit(3)
-                                Label(
-                                    reminder.remindAt.date.formatted(date: .abbreviated, time: .shortened),
-                                    systemImage: "bell"
-                                )
-                                .font(.caption).foregroundStyle(.secondary)
-                            }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-                        }.buttonStyle(.plain)
-                        Menu {
-                            // The window owns this editor so a refresh that closes the list cannot close it too.
-                            Button("Change Time…") { model.reminderTarget = reminder.message }
-                            Button("Cancel Reminder", role: .destructive) {
-                                Task {
-                                    busy = reminder.id
-                                    feedback = nil
-                                    defer { busy = nil }
-                                    do { try await model.cancelReminder(reminder) } catch {
-                                        feedback = TimingActionFeedback(error)
-                                    }
+                        },
+                        cancel: {
+                            Task {
+                                busy = reminder.id
+                                feedback = nil
+                                defer { busy = nil }
+                                do { try await model.cancelReminder(reminder) } catch {
+                                    feedback = TimingActionFeedback(error)
                                 }
                             }
-                        } label: {
-                            Image(systemName: "ellipsis")
-                        }.menuStyle(.borderlessButton).fixedSize()
-                            .accessibilityLabel("Reminder actions").disabled(busy == reminder.id)
-                    }.padding(.vertical, 6)
+                        }
+                    )
+                    .frame(maxWidth: isPage ? 880 : .infinity)
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
                 }
+                .listStyle(.inset)
+                .scrollContentBackground(.hidden)
             }
-        }.modifier(ModalFrame(width: 600, height: 500))
-            .task { await model.loadReminders() }
+        }
+        .background(Brand.surface100)
+        .modifier(ModalFrame(width: 600, height: 500))
+        .task { await model.loadReminders() }
+    }
+}
+
+private struct ReminderRow: View {
+    let model: AppModel
+    let reminder: MessageReminder
+    let busy: Bool
+    let open: () -> Void
+    let cancel: () -> Void
+    @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Button(action: open) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(
+                        model.chat.channels[reminder.message.channelId].map(Words.channelLabel)
+                            ?? "Conversation"
+                    )
+                    .font(.headline)
+                    .foregroundStyle(Brand.ink)
+                    Text(reminder.message.content.isEmpty ? "Attachment message" : reminder.message.content)
+                        .foregroundStyle(Brand.ink)
+                        .lineLimit(3)
+                    Label(
+                        reminder.remindAt.date.formatted(date: .abbreviated, time: .shortened),
+                        systemImage: "bell"
+                    )
+                    .font(.caption).foregroundStyle(Brand.inkMuted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            Menu {
+                // The window owns this editor so a refresh that closes the list cannot close it too.
+                Button("Change Time…") { model.reminderTarget = reminder.message }
+                Button("Cancel Reminder", role: .destructive, action: cancel)
+            } label: {
+                Image(systemName: "ellipsis")
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .accessibilityLabel("Reminder actions")
+            .disabled(busy)
+        }
+        .padding(.horizontal, Spacing.space2)
+        .padding(.vertical, 6)
+        .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusLg))
+        .onHover { hovering = $0 }
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
     }
 }
 #endif

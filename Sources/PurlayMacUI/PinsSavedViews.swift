@@ -1,5 +1,6 @@
 #if os(macOS)
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import PurlayWords
@@ -23,6 +24,7 @@ struct PinsSheet: View {
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(width: Size.sizePalette, height: Size.sizeDialog - Spacing.space10)
+        .background(Brand.surface100)
         .task(id: revision) {
             loading = true
             let success = await model.refreshPins()
@@ -45,7 +47,8 @@ struct PinsSheet: View {
                     revision &+= 1
                 } label: {
                     Text(EngineWords.tryAgain)
-                }.glassButton()
+                }
+                .purlayActionButton(.primary)
             }
         } else if model.pinnedMessages.isEmpty {
             EmptyState(
@@ -53,31 +56,51 @@ struct PinsSheet: View {
                 description: Text("Pin a message to keep it where the channel can find it."))
         } else {
             List(model.pinnedMessages, id: \.message.id) { pin in
-                HStack(alignment: .top, spacing: Spacing.space3) {
-                    Button {
-                        dismiss()
-                        Task { await model.openMessage(pin.message) }
-                    } label: {
-                        CollectionMessagePreview(
-                            message: pin.message,
-                            detail: pin.pinnedBy.map { String(localized: "Pinned by \($0.displayName)") })
-                    }
-                    .buttonStyle(.plain)
-                    Button("Unpin", systemImage: "pin.slash") {
-                        Task { await model.setPinned(false, pin.message) }
-                    }
-                    .labelStyle(.iconOnly).buttonStyle(.borderless).help("Unpin")
+                PinRow(model: model, pin: pin) {
+                    dismiss()
+                    Task { await model.openMessage(pin.message) }
                 }
-                .padding(.vertical, Spacing.space2)
+                .listRowBackground(Color.clear)
             }
             .listStyle(.inset).scrollContentBackground(.hidden)
         }
     }
 }
 
+private struct PinRow: View {
+    let model: AppModel
+    let pin: PinnedMessage
+    let open: () -> Void
+    @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Spacing.space3) {
+            Button(action: open) {
+                CollectionMessagePreview(
+                    message: pin.message,
+                    detail: pin.pinnedBy.map { String(localized: "Pinned by \($0.displayName)") })
+            }
+            .buttonStyle(.plain)
+            Button("Unpin", systemImage: "pin.slash") {
+                Task { await model.setPinned(false, pin.message) }
+            }
+            .labelStyle(.iconOnly)
+            .purlayActionButton(.ghost, compact: true, shape: .circle)
+            .help("Unpin")
+        }
+        .padding(.horizontal, Spacing.space2)
+        .padding(.vertical, Spacing.space2)
+        .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusLg))
+        .onHover { hovering = $0 }
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
+    }
+}
+
 struct SavedSheet: View {
     let model: AppModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPage) private var isPage
     @State private var state = SavedState.inProgress
     @State private var revision = 0
 
@@ -96,11 +119,13 @@ struct SavedSheet: View {
                 case .unknown: Text("Other")
                 }
             }
+            .frame(maxWidth: isPage ? 880 : .infinity)
             .padding(.horizontal, Spacing.space5)
             .padding(.bottom, Spacing.space4)
             Divider()
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .background(Brand.surface100)
         .modifier(ModalFrame(width: Size.sizePalette, height: Size.sizeDialog - Spacing.space10))
         .task(id: "\(state.rawValue)-\(revision)") { await model.loadSaved(state) }
     }
@@ -119,7 +144,8 @@ struct SavedSheet: View {
                     revision &+= 1
                 } label: {
                     Text(EngineWords.tryAgain)
-                }.glassButton()
+                }
+                .purlayActionButton(.primary)
             }
         case .loaded:
             if model.savedItems.isEmpty {
@@ -132,6 +158,9 @@ struct SavedSheet: View {
                 List {
                     ForEach(model.savedItems, id: \.id) { item in
                         SavedRow(model: model, item: item) { dismiss() }
+                            .frame(maxWidth: isPage ? 880 : .infinity)
+                            .frame(maxWidth: .infinity)
+                            .listRowBackground(Color.clear)
                     }
                     if model.savedHasMore {
                         VStack(spacing: Spacing.space2) {
@@ -148,9 +177,12 @@ struct SavedSheet: View {
                                     Text("Load More")
                                 }
                             }
-                            .glassButton().disabled(model.loadingMoreSaved)
+                            .purlayActionButton(.secondary)
+                            .disabled(model.loadingMoreSaved)
                         }
-                        .frame(maxWidth: .infinity).padding(.vertical, Spacing.space2)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, Spacing.space2)
+                        .listRowBackground(Color.clear)
                     }
                 }
                 .listStyle(.inset).scrollContentBackground(.hidden)
@@ -181,6 +213,8 @@ private struct SavedRow: View {
     let close: () -> Void
     @State private var changing = false
     @State private var outcome: AppModel.SavedWriteOutcome?
+    @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.space2) {
@@ -217,7 +251,11 @@ private struct SavedRow: View {
             }
             if let feedback = outcome?.feedback { feedback.font(.caption) }
         }
+        .padding(.horizontal, Spacing.space2)
         .padding(.vertical, Spacing.space2)
+        .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusLg))
+        .onHover { hovering = $0 }
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
     }
 
     private func move(_ state: SavedState) {
@@ -258,15 +296,14 @@ private struct CollectionMessagePreview: View {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.space2) {
                     Text(message.sender?.displayName ?? "Purlay").font(.callout.weight(.semibold)).lineLimit(1)
                     Spacer(minLength: Spacing.space1)
-                    Text(message.createdAt.date, style: .date).font(.caption).foregroundStyle(
-                        NativePalette.secondary.style
-                    ).fixedSize()
+                    Text(message.createdAt.date, style: .date).font(.caption).foregroundStyle(Brand.inkMuted)
+                        .fixedSize()
                 }
                 if let detail, !detail.isEmpty {
-                    Text(detail).font(.caption).foregroundStyle(NativePalette.secondary.style).lineLimit(1)
+                    Text(detail).font(.caption).foregroundStyle(Brand.inkMuted).lineLimit(1)
                 }
                 if message.deletedAt != nil {
-                    Text("This message was deleted.").font(.callout).foregroundStyle(NativePalette.secondary.style)
+                    Text("This message was deleted.").font(.callout).foregroundStyle(Brand.inkMuted)
                 } else if !message.content.isEmpty {
                     Text(message.content).font(.callout).lineLimit(3)
                 } else if let file = message.attachments.first {

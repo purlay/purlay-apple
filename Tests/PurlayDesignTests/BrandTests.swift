@@ -125,7 +125,7 @@ struct BrandTests {
 
     @Test("the crimson danger fill meets the contrast its white ink needs")
     func dangerFillContrast() {
-        // Danger badges use flat deep crimson (Colors.dangerText.light) against white onAccent >= 4.5 AA.
-        #expect(RGBA.contrast(Colors.onAccent.value(in: .light), Colors.dangerText.value(in: .light)) >= 4.5)
+        #expect(RGBA.contrast(Colors.onAccent.value(in: .light), Colors.dangerFill.value(in: .light)) >= 4.5)
+        #expect(RGBA.contrast(Colors.onAccent.value(in: .dark), Colors.dangerFill.value(in: .dark)) >= 4.5)
     }
 }

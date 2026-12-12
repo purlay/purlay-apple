@@ -70,11 +70,18 @@ struct TokensTests {
         #expect(throws: GenerationError.self) { try TokenGenerator.points("12", token: "t") }
     }
 
-    @Test("a shadow is offset, blur, spread and colour")
+    @Test("a shadow is offset, blur, spread and colour, supporting multi-layer, inset and hex")
     func shadow() throws {
         #expect(
             try TokenGenerator.shadow("0 4px 12px 0 rgba(0, 0, 0, 0.05)", token: "s")
                 == "ShadowValue(x: 0, y: 4, blur: 12, spread: 0, colour: RGBA(hex: 0x000000, alpha: 0.05))")
+        #expect(
+            try TokenGenerator.shadowLayers(
+                "inset 0 0 0 1px #2563eb, 0 1px 2px 0 rgba(16, 16, 24, 0.05)", token: "s")
+                == [
+                    "ShadowValue(x: 0, y: 0, blur: 0, spread: 1, colour: RGBA(hex: 0x2563eb), inset: true)",
+                    "ShadowValue(x: 0, y: 1, blur: 2, spread: 0, colour: RGBA(hex: 0x101018, alpha: 0.05))",
+                ])
         #expect(throws: GenerationError.self) { try TokenGenerator.shadow("0 4px rgba(0, 0, 0, 1)", token: "s") }
     }
 

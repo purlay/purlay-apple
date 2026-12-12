@@ -77,20 +77,24 @@ struct NewMessageSheet: View {
                                     Spacer()
                                     Image(systemName: chosen ? "checkmark.circle.fill" : "circle")
                                         .font(.title3)
-                                        .foregroundStyle(chosen ? Brand.accent : Brand.borderStrong)
+                                        .foregroundStyle(chosen ? Brand.accentText : Brand.borderStrong)
                                 }
                                 .frame(minHeight: Size.sizeTouch)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            .purlayPointerHover()
+                            .listRowBackground(Brand.surface100)
                         }
+                        .scrollContentBackground(.hidden)
                         #if os(iOS)
                         .listStyle(.insetGrouped)
                         #endif
                     }
                 }
             }
-            .background(Brand.surface000)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Brand.surface000.ignoresSafeArea())
             .navigationTitle(Text(words.newMessage))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -115,7 +119,9 @@ struct NewMessageSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
-        .presentationBackground(Brand.surface100)
+        .presentationBackground(Brand.surface000)
+        .purlayAnimation(.snappy, value: selectedIDs)
+        .sensoryFeedback(.selection, trigger: selectedIDs)
         .task {
             loading = true
             _ = await model.refreshPeople()
@@ -141,12 +147,15 @@ struct NewMessageSheet: View {
                         .padding(.horizontal, Spacing.space3)
                         .padding(.vertical, 6)
                         .background(Brand.accentSubtle, in: Capsule())
+                        .frame(minHeight: Size.sizeTouch)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .purlayPointerHover()
                 }
             }
             .padding(.horizontal, Spacing.space4)
-            .padding(.vertical, Spacing.space2)
+            .padding(.vertical, Spacing.space1)
         }
     }
 

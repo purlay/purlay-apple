@@ -1,0 +1,416 @@
+import PurlayContract
+import PurlayDesign
+import PurlayKit
+import PurlayTokens
+import PurlayWords
+import SwiftUI
+
+/// Inspector and modal editor for viewing, editing, completing, and deleting a `WorkItem`.
+@MainActor
+public struct WorkItemDetailView: View {
+    private let model: AppModel
+    private let item: WorkItem
+    private let embeddedInInspector: Bool
+    private let onDismiss: (() -> Void)?
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.timeZone) private var timeZone
+
+    @State private var title: String
+    @State private var descriptionText: String
+    @State private var selectedState: WorkItemState
+    @State private var selectedStatusID: Uuid?
+    @State private var selectedPriority: WorkItemPriority
+    @State private var selectedAssigneeID: Uuid?
+    @State private var hasStartDate: Bool
+    @State private var startDate: Date
+    @State private var hasDueDate: Bool
+    @State private var dueDate: Date
+    @State private var estimateMinutes: Int?
+    @State private var isSaving = false
+    @State private var isConfirmingDelete = false
+    @State private var showUpdatedBadge = false
+    @State private var errorMessage: LocalizedStringResource?
+
+    public init(
+        model: AppModel,
+        item: WorkItem,
+        embeddedInInspector: Bool = false,
+        onDismiss: (() -> Void)? = nil
+    ) {
+        self.model = model
+        self.item = item
+        self.embeddedInInspector = embeddedInInspector
+        self.onDismiss = onDismiss
+        _title = State(initialValue: item.title)
+        _descriptionText = State(initialValue: item.body)
+        _selectedState = State(initialValue: item.state)
+        _selectedStatusID = State(initialValue: item.statusId)
+        _selectedPriority = State(initialValue: item.priority)
+        _selectedAssigneeID = State(initialValue: item.assigneeId)
+        _hasStartDate = State(initialValue: item.startsOn != nil)
+        _startDate = State(initialValue: ProjectDateKey.date(from: item.startsOn) ?? .now)
+        _hasDueDate = State(initialValue: item.dueOn != nil)
+        _dueDate = State(initialValue: ProjectDateKey.date(from: item.dueOn) ?? .now)
+        _estimateMinutes = State(initialValue: item.estimateMinutes)
+    }
+
+    private var trimmedTitle: String {
+        title.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var canSave: Bool {
+        !trimmedTitle.isEmpty && trimmedTitle.count <= 200 && !isSaving
+    }
+
+    private var itemKey: String? {
+        model.workItemKey(for: item)
+    }
+
+    private var projectStatuses: [ProjectStatus] {
+        guard let projectID = item.projectId else { return [] }
+        return (model.projectDetails[projectID]?.statuses ?? []).sorted { $0.position < $1.position }
+    }
+
+    private var people: [User] {
+        ProjectPersonLookup.allPeople(model: model, projectID: item.projectId)
+    }
+
+    private var resolvedNavigationTitle: Text {
+        if let itemKey {
+            return Text(itemKey)
+        }
+        if !trimmedTitle.isEmpty {
+            return Text(trimmedTitle)
+        }
+        return Text(ProjectsWords.itemTitlePlaceholder)
+    }
+
+    public var body: some View {
+        Group {
+            if embeddedInInspector {
+                VStack(spacing: 0) {
+                    editorContent
+                    inspectorBottomBar
+                }
+            } else {
+                NavigationStack {
+                    editorContent
+                        .navigationTitle(resolvedNavigationTitle)
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                PurlayCloseButton(Text(SharedWords.cancel), action: closeView)
+                            }
+
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button(action: saveAndClose) {
+                                    Text(SharedWords.done)
+                                }
+                                .disabled(!canSave)
+                            }
+                        }
+                }
+                #if os(macOS)
+                .frame(minWidth: Size.sizeDialog, minHeight: 420)
+                #endif
+            }
+        }
+        .background(Brand.surface100)
+        .confirmationDialog(
+            ProjectsWords.deleteItem,
+            isPresented: $isConfirmingDelete,
+            titleVisibility: .visible
+        ) {
+            Button(role: .destructive, action: deleteItem) {
+                Text(ProjectsWords.deleteItem)
+            }
+            Button(role: .cancel) {
+            } label: {
+                Text(SharedWords.cancel)
+            }
+        } message: {
+            Text(ProjectsWords.deleteItemConfirm)
+        }
+        .onChange(of: item.id) { _, _ in
+            syncFromItem()
+        }
+        .task(id: item.id) {
+            if let projectID = item.projectId, model.projectDetails[projectID] == nil {
+                await model.loadProjectDetail(projectID)
+            }
+        }
+    }
+
+    private var editorContent: some View {
+        VStack(spacing: 0) {
+            if let errorMessage {
+                PurlayNoticeBanner(
+                    message: Text(errorMessage),
+                    dismissLabel: Text(EngineWords.dismiss),
+                    onDismiss: { self.errorMessage = nil }
+                )
+                .padding(.horizontal, Spacing.space4)
+                .padding(.top, Spacing.space2)
+            }
+
+            Form {
+                Section {
+                    HStack(spacing: Spacing.space2) {
+                        if let itemKey {
+                            PurlayBadge(Text(itemKey), prominent: true)
+                        }
+
+                        Button(action: toggleCompletion) {
+                            Label {
+                                Text(selectedState == .done ? ProjectsWords.reopenItem : ProjectsWords.markComplete)
+                            } icon: {
+                                Image(
+                                    systemName: selectedState == .done
+                                        ? "checkmark.circle.fill"
+                                        : "circle"
+                                )
+                            }
+                        }
+                        .purlayActionButton(
+                            selectedState == .done ? .secondary : .ghost, compact: true, shape: .capsule)
+
+                        Spacer(minLength: 0)
+
+                        if showUpdatedBadge {
+                            PurlayStatusPill(Text(ProjectsWords.workItemUpdated), tone: .green, showDot: true)
+                        }
+                    }
+
+                    TextField("", text: $title, prompt: Text(ProjectsWords.itemTitlePlaceholder))
+                        .purlayType(Typography.dialogTitle)
+                        .foregroundStyle(Brand.ink)
+
+                    if !trimmedTitle.isEmpty {
+                        HStack {
+                            Spacer(minLength: 0)
+                            Text("\(trimmedTitle.count)/200")
+                                .font(.caption2.weight(.medium))
+                                .monospacedDigit()
+                                .foregroundStyle(trimmedTitle.count >= 180 ? Brand.dangerText : Brand.inkSubtle)
+                        }
+                    }
+
+                    TextField(
+                        "",
+                        text: $descriptionText,
+                        prompt: Text(ProjectsWords.itemDescriptionPlaceholder),
+                        axis: .vertical
+                    )
+                    .font(.system(size: Typography.row.size))
+                    .lineLimit(4...10)
+                }
+
+                Section {
+                    if !projectStatuses.isEmpty {
+                        Picker(selection: $selectedStatusID) {
+                            ForEach(projectStatuses, id: \.id) { status in
+                                Label {
+                                    Text(status.name)
+                                } icon: {
+                                    Image(systemName: ProjectToneMapping.systemImage(for: status.glyph))
+                                }
+                                .tag(Uuid?.some(status.id))
+                            }
+                        } label: {
+                            Text(ProjectsWords.statusLabel)
+                        }
+                    }
+
+                    Picker(selection: $selectedPriority) {
+                        ForEach(WorkItemPriority.known, id: \.rawValue) { priority in
+                            Label {
+                                Text(ProjectToneMapping.title(for: priority))
+                            } icon: {
+                                Image(systemName: ProjectToneMapping.systemImage(for: priority))
+                            }
+                            .tag(priority)
+                        }
+                    } label: {
+                        Text(ProjectsWords.priorityLabel)
+                    }
+
+                    Picker(selection: $selectedAssigneeID) {
+                        Text(ProjectsWords.unassigned)
+                            .tag(Uuid?.none)
+
+                        ForEach(people, id: \.id) { person in
+                            Text(person.displayName)
+                                .tag(Uuid?.some(person.id))
+                        }
+                    } label: {
+                        Text(ProjectsWords.assigneeLabel)
+                    }
+                }
+
+                Section {
+                    Toggle(isOn: $hasStartDate) {
+                        Text(ProjectsWords.startDateLabel)
+                    }
+
+                    if hasStartDate {
+                        DatePicker(selection: $startDate, displayedComponents: .date) {
+                            Text(ProjectsWords.startDateLabel)
+                        }
+                    }
+
+                    Toggle(isOn: $hasDueDate) {
+                        Text(ProjectsWords.dueDateLabel)
+                    }
+
+                    if hasDueDate {
+                        DatePicker(selection: $dueDate, displayedComponents: .date) {
+                            Text(ProjectsWords.dueDateLabel)
+                        }
+                    }
+
+                    LabeledContent {
+                        TextField(
+                            "", value: $estimateMinutes, format: .number, prompt: Text(ProjectsWords.estimateMinutes(0))
+                        )
+                        .multilineTextAlignment(.trailing)
+                    } label: {
+                        Text(ProjectsWords.estimateLabel)
+                    }
+                }
+
+                if !embeddedInInspector {
+                    Section {
+                        Button(role: .destructive) {
+                            isConfirmingDelete = true
+                        } label: {
+                            Label {
+                                Text(ProjectsWords.deleteItem)
+                            } icon: {
+                                Image(systemName: "trash")
+                            }
+                        }
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .background(Brand.surface100)
+            .listRowBackground(Brand.workSurface)
+        }
+    }
+
+    private var inspectorBottomBar: some View {
+        VStack(spacing: 0) {
+            Rectangle()
+                .fill(Brand.workDivider)
+                .frame(height: Stroke.strokeHairline)
+
+            HStack(spacing: Spacing.space2) {
+                Button(role: .destructive) {
+                    isConfirmingDelete = true
+                } label: {
+                    Label {
+                        Text(ProjectsWords.deleteItem)
+                    } icon: {
+                        Image(systemName: "trash")
+                    }
+                }
+                .purlayActionButton(.destructive, compact: true, shape: .capsule)
+
+                Spacer(minLength: Spacing.space2)
+
+                Button(action: saveAndClose) {
+                    Text(SharedWords.done)
+                }
+                .purlayActionButton(.primary, compact: true, shape: .capsule)
+                .disabled(!canSave)
+            }
+            .padding(.horizontal, Spacing.space4)
+            .padding(.vertical, Spacing.space2_5)
+            .background(Brand.workSurface)
+        }
+    }
+
+    private func syncFromItem() {
+        title = item.title
+        descriptionText = item.body
+        selectedState = item.state
+        selectedStatusID = item.statusId
+        selectedPriority = item.priority
+        selectedAssigneeID = item.assigneeId
+        hasStartDate = item.startsOn != nil
+        startDate = ProjectDateKey.date(from: item.startsOn) ?? .now
+        hasDueDate = item.dueOn != nil
+        dueDate = ProjectDateKey.date(from: item.dueOn) ?? .now
+        estimateMinutes = item.estimateMinutes
+        isSaving = false
+        isConfirmingDelete = false
+        showUpdatedBadge = false
+        errorMessage = nil
+    }
+
+    private func toggleCompletion() {
+        let previousState = selectedState
+        let nextState: WorkItemState = selectedState == .done ? .open : .done
+        selectedState = nextState
+        errorMessage = nil
+        Task {
+            if await model.updateWorkItem(item, state: nextState) != nil {
+                showUpdatedBadge = true
+            } else {
+                selectedState = previousState
+                errorMessage = EngineWords.notice(.projectFailed)
+            }
+        }
+    }
+
+    private func saveAndClose() {
+        guard canSave else { return }
+        isSaving = true
+        errorMessage = nil
+        let startsOnValue: String? = hasStartDate ? ProjectDateKey.string(from: startDate, timeZone: timeZone) : nil
+        let dueOnValue: String? = hasDueDate ? ProjectDateKey.string(from: dueDate, timeZone: timeZone) : nil
+        let clampedEstimate: Int? = estimateMinutes.map { max(0, $0) }
+
+        Task {
+            defer { isSaving = false }
+            let updated = await model.updateWorkItem(
+                item,
+                title: trimmedTitle,
+                body: descriptionText,
+                state: selectedState,
+                statusID: selectedStatusID,
+                priority: selectedPriority,
+                assigneeID: .some(selectedAssigneeID),
+                startsOn: .some(startsOnValue),
+                dueOn: .some(dueOnValue),
+                estimateMinutes: .some(clampedEstimate)
+            )
+            if updated != nil {
+                showUpdatedBadge = true
+                closeView()
+            } else {
+                errorMessage = EngineWords.notice(.projectFailed)
+            }
+        }
+    }
+
+    private func deleteItem() {
+        errorMessage = nil
+        Task {
+            if await model.deleteWorkItem(item) {
+                closeView()
+            } else {
+                errorMessage = EngineWords.notice(.projectFailed)
+            }
+        }
+    }
+
+    private func closeView() {
+        if let onDismiss {
+            onDismiss()
+        } else {
+            dismiss()
+        }
+    }
+}

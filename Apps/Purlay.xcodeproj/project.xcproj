@@ -102,6 +102,9 @@
           "product-name": "FeatureChat",
           "build-phase": { "build-phase": "frameworks" },
         }, {
+          "product-name": "FeatureProjects",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
           "product-name": "PurlayContract",
           "build-phase": { "build-phase": "frameworks" },
         }, {
@@ -185,7 +188,13 @@
       ],
       "package-product-members": [
         {
+          "product-name": "FeatureProjects",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
           "product-name": "PurlayContract",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "PurlayDesign",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "product-name": "PurlayKit",
@@ -194,7 +203,13 @@
           "product-name": "PurlayMacUI",
           "build-phase": { "build-phase": "frameworks" },
         }, {
+          "product-name": "PurlayModuleAPI",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
           "product-name": "PurlayTokens",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "PurlayWords",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "Sparkle",

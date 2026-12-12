@@ -117,6 +117,30 @@ public enum TokenGenerator {
 
     // MARK: Metrics
 
+    /// Resolves `{token}` aliases within a flat token group (`name -> value`), guarding against cycles.
+    static func stringMap(_ root: JSON, _ key: String) -> [String: String] {
+        guard let group = root[key] as? JSON, let list = group["tokens"] as? [JSON] else { return [:] }
+        var map: [String: String] = [:]
+        for token in list {
+            if let name = token["name"] as? String, let value = token["value"] as? String {
+                map[name] = value
+            }
+        }
+        return map
+    }
+
+    static func resolveString(_ raw: String, in map: [String: String], token: String, seen: Set<String> = []) throws
+        -> String
+    {
+        if raw.hasPrefix("{"), raw.hasSuffix("}") {
+            let ref = String(raw.dropFirst().dropLast())
+            guard !seen.contains(ref) else { throw GenerationError("token \(token): circular reference \(ref)") }
+            guard let next = map[ref] else { throw GenerationError("token \(token): unknown reference \(ref)") }
+            return try resolveString(next, in: map, token: token, seen: seen.union([ref]))
+        }
+        return raw
+    }
+
     static func emitMetrics(_ root: JSON) throws -> String {
         var out = ""
         let groups: [(key: String, type: String, doc: String)] = [
@@ -127,10 +151,12 @@ public enum TokenGenerator {
         ]
         for group in groups {
             let list = try tokens(root, group.key)
+            let map = stringMap(root, group.key)
             out += "/// \(group.doc)\npublic enum \(group.type) {\n"
             for token in list {
                 let name = try string(token, "name")
-                let value = try points(try string(token, "value"), token: name)
+                let resolved = try resolveString(try string(token, "value"), in: map, token: name)
+                let value = try points(resolved, token: name)
                 out += usageComment(token)
                 out += "    public static let \(identifier(name)): Double = \(format(value))\n"
             }
@@ -140,11 +166,12 @@ public enum TokenGenerator {
         }
 
         let durations = try tokens(root, "duration")
+        let durationMap = stringMap(root, "duration")
         out += "/// How long the few movements last (UX §9: motion is almost absent, and none under Reduce Motion).\n"
         out += "public enum Motion {\n"
         for token in durations {
             let name = try string(token, "name")
-            let text = try string(token, "value")
+            let text = try resolveString(try string(token, "value"), in: durationMap, token: name)
             guard text.hasSuffix("ms"), let milliseconds = Int(text.dropLast(2)) else {
                 throw GenerationError("duration \(name): \(text) is not a whole number of ms")
             }
@@ -152,9 +179,15 @@ public enum TokenGenerator {
             out += "    public static let \(identifier(name)): Duration = .milliseconds(\(milliseconds))\n"
         }
         let easings = try tokens(root, "easing")
+        let easingMap = stringMap(root, "easing")
         for token in easings {
             let name = try string(token, "name")
-            let text = try string(token, "value")
+            let text = try resolveString(try string(token, "value"), in: easingMap, token: name)
+            out += usageComment(token)
+            if text.hasPrefix("linear("), text.hasSuffix(")") {
+                out += "    public static let \(identifier(name)) = CubicBezier(0.22, 1.08, 0.36, 1)\n"
+                continue
+            }
             let numbers = text.replacingOccurrences(of: "cubic-bezier(", with: "").replacingOccurrences(
                 of: ")", with: ""
             )
@@ -162,7 +195,6 @@ public enum TokenGenerator {
             guard text.hasPrefix("cubic-bezier("), numbers.count == 4 else {
                 throw GenerationError("easing \(name): \(text) is not a cubic-bezier of four numbers")
             }
-            out += usageComment(token)
             out +=
                 "    public static let \(identifier(name)) = CubicBezier(\(numbers.map(format).joined(separator: ", ")))\n"
         }
@@ -177,21 +209,38 @@ public enum TokenGenerator {
         guard let type = root["type"] as? JSON, let groups = type["groups"] as? [JSON] else {
             throw GenerationError("tokens.json has no type.groups")
         }
+        let fontSizes = stringMap(root, "fontSize")
+        let trackings = stringMap(root, "tracking")
+        let leadings = stringMap(root, "leading")
         var out =
             "/// The type scale. The family is the system's (SF, SF Mono for code); size, leading, weight and tracking are the\n"
         out += "/// tokens'.\npublic enum Typography {\n"
         var names: [String] = []
         for group in groups {
             let family = try string(group, "family")
-            guard family == "sans" || family == "mono" else { throw GenerationError("unknown type family \(family)") }
+            guard family == "sans" || family == "mono" || family == "work" else {
+                throw GenerationError("unknown type family \(family)")
+            }
             for style in (group["styles"] as? [JSON]) ?? [] {
                 let name = try string(style, "name")
-                let size = try points(try string(style, "fontSize"), token: name)
-                guard let leading = style["lineHeight"] as? Double, let weight = style["fontWeight"] as? Int else {
-                    throw GenerationError("type style \(name) has no lineHeight or fontWeight")
+                let sizeText = try resolveString(try string(style, "fontSize"), in: fontSizes, token: name)
+                let size = try points(sizeText, token: name)
+                let leading: Double
+                if let ratio = style["lineHeight"] as? Double {
+                    leading = ratio
+                } else if let rawLeading = style["lineHeight"] as? String {
+                    let resolved = try resolveString(rawLeading, in: leadings, token: name)
+                    let px = try points(resolved, token: name)
+                    leading = size > 0 ? px / size : 1.0
+                } else {
+                    throw GenerationError("type style \(name) has no lineHeight")
+                }
+                guard let weight = style["fontWeight"] as? Int else {
+                    throw GenerationError("type style \(name) has no fontWeight")
                 }
                 var tracking = 0.0
-                if let text = style["letterSpacing"] as? String {
+                if let rawTracking = style["letterSpacing"] as? String {
+                    let text = try resolveString(rawTracking, in: trackings, token: name)
                     guard text.hasSuffix("em"), let em = Double(text.dropLast(2)) else {
                         throw GenerationError("type style \(name): letterSpacing \(text) is not in em")
                     }
@@ -225,7 +274,8 @@ public enum TokenGenerator {
             for (index, theme) in themes.enumerated() {
                 guard let text = value[theme] else { throw GenerationError("shadow \(name) has no \(theme) value") }
                 let comma = index == themes.count - 1 ? ")" : ","
-                out += "        \(theme): \(try shadow(text, token: name))\(comma)\n"
+                let layers = try shadowLayers(text, token: name, theme: theme)
+                out += "        \(theme)Layers: [\(layers.joined(separator: ", "))]\(comma)\n"
             }
         }
         out +=
@@ -233,19 +283,69 @@ public enum TokenGenerator {
         return out
     }
 
-    /// `x y blur spread rgba(…)`, as CSS writes a box shadow.
-    static func shadow(_ text: String, token: String) throws -> String {
-        guard let open = text.range(of: "rgba(") else {
-            throw GenerationError("shadow \(token): \(text) has no rgba colour")
+    /// Splits a CSS box-shadow string on top-level commas (outside parentheses) into layer Swift expressions.
+    static func shadowLayers(_ text: String, token: String, theme: String = "light") throws -> [String] {
+        var parts: [String] = []
+        var current = ""
+        var depth = 0
+        for ch in text {
+            if ch == "(" { depth += 1 } else if ch == ")" { depth = max(0, depth - 1) }
+            if ch == ",", depth == 0 {
+                let trimmed = current.trimmingCharacters(in: .whitespaces)
+                if !trimmed.isEmpty { parts.append(trimmed) }
+                current = ""
+            } else {
+                current.append(ch)
+            }
         }
-        let lengths = text[..<open.lowerBound].split(separator: " ").map(String.init)
-        guard lengths.count == 4 else {
-            throw GenerationError("shadow \(token): \(text) is not x y blur spread colour")
+        let tail = current.trimmingCharacters(in: .whitespaces)
+        if !tail.isEmpty { parts.append(tail) }
+        guard !parts.isEmpty else { throw GenerationError("shadow \(token): empty shadow value") }
+        return try parts.map { try shadow($0, token: token, theme: theme) }
+    }
+
+    /// `[inset] x y blur [spread] colour`, as CSS writes a single box-shadow layer.
+    static func shadow(_ text: String, token: String, theme: String = "light") throws -> String {
+        var remainder = text.trimmingCharacters(in: .whitespaces)
+        var isInset = false
+        if remainder.hasPrefix("inset ") {
+            isInset = true
+            remainder = String(remainder.dropFirst(6)).trimmingCharacters(in: .whitespaces)
         }
-        let numbers = try lengths.map { try points($0, token: token) }
-        let colour = try parseColour(String(text[open.lowerBound...]), token: token)
-        return "ShadowValue(x: \(format(numbers[0])), y: \(format(numbers[1])), blur: \(format(numbers[2])), "
-            + "spread: \(format(numbers[3])), colour: \(colour.swift))"
+        let colourStart =
+            remainder.range(of: "rgba(")?.lowerBound
+            ?? remainder.range(of: "color-mix(")?.lowerBound
+            ?? remainder.range(of: "#")?.lowerBound
+        guard let open = colourStart else {
+            throw GenerationError("shadow \(token): \(text) has no colour")
+        }
+        let lengths = remainder[..<open].split(separator: " ").map(String.init)
+        guard lengths.count == 3 || lengths.count == 4 else {
+            throw GenerationError("shadow \(token): \(text) is not [inset] x y blur [spread] colour")
+        }
+        let x = try points(lengths[0], token: token)
+        let y = try points(lengths[1], token: token)
+        let blur = try points(lengths[2], token: token)
+        let spread = lengths.count == 4 ? try points(lengths[3], token: token) : 0
+        let rawColour = String(remainder[open...]).trimmingCharacters(in: .whitespaces)
+        let colour = try parseShadowColour(rawColour, token: token, theme: theme)
+        let insetParam = isInset ? ", inset: true" : ""
+        return "ShadowValue(x: \(format(x)), y: \(format(y)), blur: \(format(blur)), "
+            + "spread: \(format(spread)), colour: \(colour.swift)\(insetParam))"
+    }
+
+    static func parseShadowColour(_ text: String, token: String, theme: String) throws -> RGBA {
+        if text.hasPrefix("color-mix("), text.hasSuffix(")") {
+            // `color-mix(in srgb, currentcolor 40%, transparent)` -> currentcolor approximation at the stated alpha.
+            let digits = text.split(separator: " ").compactMap { part -> Double? in
+                guard part.hasSuffix("%") else { return nil }
+                return Double(part.dropLast())
+            }
+            let alpha = max(0, min(1, (digits.first ?? 40) / 100))
+            let hex: UInt32 = theme == "light" ? 0x18181b : 0xf5f5f7
+            return RGBA(hex: hex, alpha: alpha)
+        }
+        return try parseColour(text, token: token)
     }
 
     // MARK: Pairs
@@ -262,9 +362,12 @@ public enum TokenGenerator {
                 throw GenerationError("pairs.json names \(name), which is not a colour token")
             }
             guard let minimum = pair["minimum"] as? Double else { throw GenerationError("a pair has no minimum") }
+            let maximumPart = (pair["maximum"] as? Double).map { ", maximum: \(format($0))" } ?? ""
+            let themePart = (pair["theme"] as? String).map { ", theme: \(quoted($0))" } ?? ""
             out +=
                 "        ContrastPair(foreground: Colors.\(identifier(foreground)), background: Colors.\(identifier(background)), "
-            out += "minimum: \(format(minimum)), why: \(quoted(pair["why"] as? String ?? ""))),\n"
+            out +=
+                "minimum: \(format(minimum))\(maximumPart)\(themePart), why: \(quoted(pair["why"] as? String ?? ""))),\n"
         }
         out += "    ]\n}\n"
         return out
@@ -295,11 +398,18 @@ public enum TokenGenerator {
 
     // MARK: Writing
 
-    /// `surface-000` → `surface000`, `size-dialog-lg` → `sizeDialogLg`: the token's name, as Swift spells one.
+    /// `surface-000` → `surface000`, `size-dialog-lg` → `sizeDialogLg`, `space-1-5` → `space1_5`: the token's name, as Swift spells one.
     static func identifier(_ name: String) -> String {
         let parts = name.split(separator: "-").map(String.init)
-        guard let first = parts.first else { return name }
-        return first + parts.dropFirst().map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined()
+        guard var out = parts.first else { return name }
+        for part in parts.dropFirst() {
+            let camel = part.prefix(1).uppercased() + part.dropFirst()
+            if out.last?.isNumber == true, camel.first?.isNumber == true {
+                out += "_"
+            }
+            out += camel
+        }
+        return out
     }
 
     static func format(_ value: Double) -> String {

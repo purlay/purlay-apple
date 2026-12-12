@@ -1,5 +1,6 @@
 #if os(macOS)
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import PurlayWords
@@ -13,10 +14,17 @@ struct InboxPage: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                GlassTabs(tabs: Inbox.Category.allCases, selection: category) { Text(title(of: $0)) }
-                    .frame(maxWidth: 460)
-                Spacer(minLength: 0)
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    GlassTabs(tabs: Inbox.Category.allCases, selection: category) { Text(title(of: $0)) }
+                        .frame(maxWidth: 460)
+                    Spacer(minLength: 0)
+                }
+                ScrollView(.horizontal) {
+                    GlassTabs(tabs: Inbox.Category.allCases, selection: category) { Text(title(of: $0)) }
+                        .fixedSize()
+                }
+                .scrollIndicators(.hidden)
             }
             .padding(.horizontal, Spacing.space4)
             .padding(.vertical, Spacing.space3)
@@ -24,7 +32,7 @@ struct InboxPage: View {
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(NativePalette.canvas.style)
+        .background(Brand.surface100)
         .navigationTitle(Text(SharedWords.inbox))
         .navigationSubtitle(subtitle)
         .toolbar {
@@ -91,19 +99,19 @@ struct InboxPage: View {
                 } label: {
                     Text(EngineWords.tryAgain)
                 }
-                .glassButton(prominent: true)
+                .purlayActionButton(.primary)
             }
         case .loaded:
             if model.inboxRows.isEmpty {
                 ContentUnavailableView {
                     Label {
-                        Text(emptyTitle).foregroundStyle(NativePalette.ink.style)
+                        Text(emptyTitle).foregroundStyle(Brand.ink)
                     } icon: {
                         Image(systemName: model.inboxHasMore ? "line.3.horizontal.decrease" : "tray")
-                            .foregroundStyle(NativePalette.secondary.style)
+                            .foregroundStyle(Brand.inkMuted)
                     }
                 } description: {
-                    Text(emptyDescription).foregroundStyle(NativePalette.secondary.style)
+                    Text(emptyDescription).foregroundStyle(Brand.inkMuted)
                 } actions: {
                     if model.inboxHasMore { loadMore }
                 }
@@ -143,7 +151,7 @@ struct InboxPage: View {
                 Text(model.inboxLoadingMore ? "Loading…" : "Load More")
             }
         }
-        .glassButton()
+        .purlayActionButton(.secondary)
         .disabled(model.inboxLoadingMore)
     }
 
@@ -157,11 +165,11 @@ struct InboxPage: View {
                         Text(group.section == .today ? "Today" : "Earlier")
                             .typeStyle(Typography.label)
                             .fontWeight(.semibold)
-                            .foregroundStyle(NativePalette.secondary.style)
+                            .foregroundStyle(Brand.inkMuted)
                             .padding(.horizontal, Spacing.space4)
                             .padding(.vertical, Spacing.space2)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(NativePalette.canvas.style)
+                            .background(Brand.surface100)
                     }
                 }
                 if model.inboxHasMore {
@@ -189,7 +197,7 @@ private struct InboxRowView: View {
         } label: {
             HStack(alignment: .top, spacing: Spacing.space3) {
                 Circle()
-                    .fill(row.isUnread ? Colors.accent.style : NativePalette.canvas.style)
+                    .fill(row.isUnread ? Brand.accent : .clear)
                     .frame(width: Size.sizeDot, height: Size.sizeDot)
                     .padding(.top, Spacing.space3)
                     .accessibilityHidden(true)
@@ -199,21 +207,22 @@ private struct InboxRowView: View {
                         Text(Words.inboxHeadline(row, me: model.me?.user.id))
                             .typeStyle(Typography.body)
                             .fontWeight(row.isUnread ? .semibold : .regular)
-                            .foregroundStyle(row.isUnread ? NativePalette.ink.style : NativePalette.secondary.style)
+                            .foregroundStyle(row.isUnread ? Brand.ink : Brand.inkMuted)
                             .lineLimit(1)
                         Text(place)
                             .typeStyle(Typography.caption)
-                            .foregroundStyle(NativePalette.secondary.style)
+                            .foregroundStyle(Brand.inkMuted)
                             .padding(.horizontal, Spacing.space2)
                             .padding(.vertical, Stroke.strokeFocus)
-                            .background(NativePalette.fill.style, in: Capsule())
+                            .background(Brand.surface200, in: Capsule())
                         Spacer(minLength: Spacing.space2)
                         Text(row.at.date, style: Calendar.current.isDateInToday(row.at.date) ? .time : .date)
                             .typeStyle(Typography.caption)
-                            .foregroundStyle(NativePalette.secondary.style)
+                            .foregroundStyle(Brand.inkMuted)
+                            .opacity(row.isUnread && hovering ? 0 : 1)
                     }
                     if let subject = Words.inboxSubject(row) {
-                        Text(subject).typeStyle(Typography.caption).foregroundStyle(NativePalette.secondary.style)
+                        Text(subject).typeStyle(Typography.caption).foregroundStyle(Brand.inkMuted)
                             .lineLimit(1)
                     }
                     Text(
@@ -221,28 +230,27 @@ private struct InboxRowView: View {
                             ? row.message.content : String(localized: "This message was deleted.")
                     )
                     .typeStyle(Typography.body)
-                    .foregroundStyle(row.isUnread ? NativePalette.ink.style : NativePalette.secondary.style)
+                    .foregroundStyle(row.isUnread ? Brand.ink : Brand.inkMuted)
                     .lineLimit(2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, Spacing.space4)
             .padding(.vertical, Spacing.space3)
-            .background(hovering ? NativePalette.hover.style : NativePalette.canvas.style)
+            .background(hovering ? Brand.surface050 : Brand.surface100)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .overlay(alignment: .topTrailing) {
             if row.isUnread && hovering {
                 Button("Mark Read", systemImage: "checkmark") { Task { await model.markInboxRead(row) } }
-                    .glassButton()
-                    .controlSize(.small)
+                    .purlayActionButton(.secondary, compact: true, shape: .capsule)
                     .padding(Spacing.space2)
                     .transition(.opacity)
             }
         }
         .overlay(alignment: .bottom) {
-            Rectangle().fill(NativePalette.divider.style).frame(height: Stroke.strokeHairline)
+            Rectangle().fill(Brand.borderSubtle).frame(height: Stroke.strokeHairline)
                 .padding(.leading, Spacing.space4 * 2 + Size.sizeAvatarLg + Size.sizeDot)
         }
         .onHover { hovering = $0 }
@@ -341,7 +349,7 @@ private struct UpdatesList: View {
                 } label: {
                     Text(EngineWords.tryAgain)
                 }
-                .glassButton(prominent: true)
+                .purlayActionButton(.primary)
             }
         case .loaded:
             if model.updateRows.isEmpty {
@@ -375,7 +383,7 @@ private struct UpdatesList: View {
                             Text(model.updatesLoadingMore ? "Loading…" : "Load More")
                         }
                     }
-                    .glassButton()
+                    .purlayActionButton(.secondary)
                     .disabled(model.updatesLoadingMore)
                     .padding(Spacing.space4)
                     .frame(maxWidth: .infinity)
@@ -393,12 +401,13 @@ private struct UpdateRowView: View {
     let row: InboxUpdateRow
     let open: () -> Void
     @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: open) {
             HStack(alignment: .top, spacing: Spacing.space3) {
                 Circle()
-                    .fill(row.isUnread ? Colors.accent.style : NativePalette.canvas.style)
+                    .fill(row.isUnread ? Brand.accent : .clear)
                     .frame(width: Size.sizeDot, height: Size.sizeDot)
                     .padding(.top, Spacing.space3)
                     .accessibilityHidden(true)
@@ -412,16 +421,16 @@ private struct UpdateRowView: View {
                         Text(Words.updateHeadline(row, who: actor?.displayName))
                             .typeStyle(Typography.body)
                             .fontWeight(row.isUnread ? .semibold : .regular)
-                            .foregroundStyle(row.isUnread ? NativePalette.ink.style : NativePalette.secondary.style)
+                            .foregroundStyle(row.isUnread ? Brand.ink : Brand.inkMuted)
                             .lineLimit(1)
                         Spacer(minLength: Spacing.space2)
                         Text(row.at.date, style: Calendar.current.isDateInToday(row.at.date) ? .time : .date)
                             .typeStyle(Typography.caption)
-                            .foregroundStyle(NativePalette.secondary.style)
+                            .foregroundStyle(Brand.inkMuted)
                     }
                     if let title = row.title {
                         Text(title).typeStyle(Typography.body)
-                            .foregroundStyle(row.isUnread ? NativePalette.ink.style : NativePalette.secondary.style)
+                            .foregroundStyle(row.isUnread ? Brand.ink : Brand.inkMuted)
                             .lineLimit(2)
                     }
                 }
@@ -429,15 +438,16 @@ private struct UpdateRowView: View {
             }
             .padding(.horizontal, Spacing.space4)
             .padding(.vertical, Spacing.space3)
-            .background(hovering ? NativePalette.hover.style : NativePalette.canvas.style)
+            .background(hovering ? Brand.surface050 : Brand.surface100)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .overlay(alignment: .bottom) {
-            Rectangle().fill(NativePalette.divider.style).frame(height: Stroke.strokeHairline)
+            Rectangle().fill(Brand.borderSubtle).frame(height: Stroke.strokeHairline)
                 .padding(.leading, Spacing.space4 * 2 + Size.sizeAvatarLg + Size.sizeDot)
         }
         .onHover { hovering = $0 }
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
         .contextMenu {
             if row.isUnread {
                 Button("Mark Read", systemImage: "checkmark") { Task { await model.markUpdateRead(row.id) } }
@@ -453,11 +463,16 @@ private struct UpdateRowView: View {
 }
 
 extension Words {
-    /// Who and what: "Ada assigned an issue to you"; a kind this app does not know is said by its module's name.
+    /// Who and what: "Ada assigned a work item to you"; a kind this app does not know is said by its module's name.
     static func updateHeadline(_ row: InboxUpdateRow, who: String?) -> String {
         let name = who ?? String(localized: "Somebody")
         switch row.kind {
-        case .issueAssigned: return String(localized: "\(name) assigned an issue to you")
+        case .workItemAssigned: return String(localized: "\(name) assigned a work item to you")
+        case .workItemMentioned: return String(localized: "\(name) mentioned you in a work item")
+        case .workItemCommented: return String(localized: "\(name) commented on a work item")
+        case .workItemStatusChanged: return String(localized: "\(name) updated a work item status")
+        case .workItemUnblocked: return String(localized: "\(name) unblocked a work item")
+        case .projectDueChanged: return String(localized: "\(name) updated a project due date")
         case .other(let module): return String(localized: "\(Words.moduleName(module)) has an update for you")
         }
     }
@@ -478,7 +493,9 @@ private struct ModuleGlyph: View {
 
     private var symbol: String {
         switch kind {
-        case .issueAssigned: "checklist"
+        case .workItemAssigned, .workItemStatusChanged, .workItemUnblocked: "checklist"
+        case .workItemMentioned, .workItemCommented: "text.bubble"
+        case .projectDueChanged: "calendar"
         case .other: "bell"
         }
     }
@@ -486,9 +503,9 @@ private struct ModuleGlyph: View {
     var body: some View {
         Image(systemName: symbol)
             .font(.system(size: size * 0.46, weight: .medium))
-            .foregroundStyle(NativePalette.secondary.style)
+            .foregroundStyle(Brand.inkMuted)
             .frame(width: size, height: size)
-            .background(NativePalette.fill.style, in: Circle())
+            .background(Brand.surface200, in: Circle())
             .accessibilityHidden(true)
     }
 }

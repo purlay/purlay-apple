@@ -1,5 +1,6 @@
 #if os(macOS)
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import PurlayWords
@@ -19,8 +20,6 @@ struct ComposerView: View {
     /// The draft is read once the box appears, not while it is made: a read in `init` is a read in the parent's body, and the
     /// feed above would be drawn again at every save of the draft.
     @State private var draftLoaded = false
-    /// The formatting row, shown or hidden as the person last left it: out of the way until wanted.
-    @AppStorage("composer.formatting") private var formatting = false
     @AppStorage("composer.hints") private var showHints = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var previewing = false
@@ -53,7 +52,7 @@ struct ComposerView: View {
             if model.isWaiting(channel: channel, parent: parent) {
                 Label("Goes when the files are up", systemImage: "clock")
                     .typeStyle(Typography.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Brand.inkMuted)
             }
             card
             if !compact && showHints { hints }
@@ -107,17 +106,18 @@ struct ComposerView: View {
     /// scrolls under it is softened by the scroll edge and never read through it; its edge is the accent while it has the keyboard.
     private var card: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if formatting {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    FormatRow(state: state, previewing: $previewing)
-                }
+            FormatRow(state: state, previewing: $previewing)
                 .padding(.horizontal, Spacing.space2)
                 .padding(.top, Spacing.space1 + Stroke.strokeFocus)
-                .transition(.opacity.combined(with: .move(edge: .top)))
-            }
+                .padding(.bottom, Spacing.space1)
+            Rectangle()
+                .fill(Brand.borderSubtle)
+                .frame(height: Stroke.strokeHairline)
             if previewing {
                 HStack {
-                    Label("Preview", systemImage: "eye").font(.caption).foregroundStyle(.secondary)
+                    Label("Preview", systemImage: "eye")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Brand.inkMuted)
                     Spacer()
                     Button("Back to Editing") { previewing = false }
                         .buttonStyle(.link)
@@ -125,10 +125,28 @@ struct ComposerView: View {
                 }
                 .padding(.horizontal, Spacing.space3)
                 .padding(.top, Spacing.space2)
-                MessageBody(text: state.text.isEmpty ? " " : state.text)
+                .padding(.bottom, Spacing.space1)
+                ScrollView(.vertical) {
+                    Group {
+                        if state.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Text(placeholder)
+                                .typeStyle(Typography.body)
+                                .foregroundStyle(Brand.inkSubtle)
+                        } else {
+                            MessageBody(text: state.text)
+                        }
+                    }
                     .padding(.horizontal, Spacing.space3)
                     .padding(.vertical, Spacing.space2)
-                    .frame(maxWidth: .infinity, minHeight: Typography.body.lineHeightPoints * 2, alignment: .topLeading)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                }
+                .scrollIndicators(.automatic)
+                .frame(
+                    maxWidth: .infinity,
+                    minHeight: Typography.body.lineHeightPoints * 2,
+                    maxHeight: 260,
+                    alignment: .topLeading
+                )
             } else {
                 ComposerTextView(
                     state: state, placeholder: placeholder, candidates: { model.mentionCandidates }, onSend: send,
@@ -140,58 +158,53 @@ struct ComposerView: View {
                     minRows: compact ? 2 : 3
                 )
                 .padding(.horizontal, Spacing.space2)
+                .padding(.top, Spacing.space1)
             }
             actions
         }
-        // Glass floating over the feed's foot, as the system's own message fields; a ring only while it has the keyboard or a drop.
-        .modifier(ControlSurface(radius: Radius.radius2xl + Spacing.space1))
-        .overlay {
-            RoundedRectangle(cornerRadius: Radius.radius2xl + Spacing.space1)
-                .strokeBorder(
-                    NativePalette.focusRing.style, lineWidth: dropping ? Stroke.strokeFocus : Stroke.strokeHairline
-                )
-                .opacity(dropping || state.isFocused ? 1 : 0)
-                .allowsHitTesting(false)
-        }
-        .animation(reduceMotion ? nil : Motion.easingStandard.animation(Motion.durationHover), value: state.isFocused)
-        .animation(reduceMotion ? nil : Motion.easingStandard.animation(Motion.durationOverlay), value: formatting)
+        // Floating glass composer dock with tonal elevation and focus ring.
+        .modifier(
+            ControlSurface(
+                radius: Radius.radius2xl,
+                borderColor: dropping ? Brand.accent : (state.isFocused ? Brand.composerFocus : Brand.composerRest),
+                borderWidth: dropping ? Stroke.strokeFocus : Stroke.strokeHairline
+            )
+        )
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: state.isFocused)
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: dropping)
     }
 
     private var actions: some View {
         HStack(spacing: Spacing.space1) {
             Button(action: attach) {
-                Image(systemName: "plus").frame(width: Size.sizeIconLg + Spacing.space1, height: Size.sizeIconLg)
+                Image(systemName: "plus")
             }
+            .purlayActionButton(.ghost, compact: true, shape: .circle)
             .help("Attach files")
             .accessibilityLabel("Attach files")
             Button {
                 state.insertMarkdown?(.mention)
             } label: {
-                Image(systemName: "at").frame(width: Size.sizeIconLg + Spacing.space1, height: Size.sizeIconLg)
+                Image(systemName: "at")
             }
+            .purlayActionButton(.ghost, compact: true, shape: .circle)
             .help("Mention someone")
             .accessibilityLabel("Mention someone")
             .disabled(previewing)
             Button {
                 state.showEmoji?()
             } label: {
-                Image(systemName: "face.smiling").frame(
-                    width: Size.sizeIconLg + Spacing.space1, height: Size.sizeIconLg)
+                Image(systemName: "face.smiling")
             }
+            .purlayActionButton(.ghost, compact: true, shape: .circle)
             .help("Emoji and Symbols").accessibilityLabel("Emoji and Symbols")
             .disabled(previewing)
-            Toggle(isOn: $formatting) {
-                Image(systemName: "textformat").frame(width: Size.sizeIconLg + Spacing.space1, height: Size.sizeIconLg)
-            }
-            .toggleStyle(.button)
-            .help(formatting ? "Hide formatting" : "Show formatting")
-            .accessibilityLabel("Formatting")
             Spacer(minLength: Spacing.space2)
             if let left = ComposerText.unitsLeft(state.text) {
                 Text(left, format: .number)
                     .typeStyle(Typography.caption)
                     .monospacedDigit()
-                    .foregroundStyle(left < 0 ? AnyShapeStyle(Colors.dangerText.style) : AnyShapeStyle(.tertiary))
+                    .foregroundStyle(left < 0 ? AnyShapeStyle(Colors.dangerText.style) : AnyShapeStyle(Brand.inkSubtle))
                     .accessibilityLabel(
                         left < 0 ? Text("\(-left) characters over the limit") : Text("\(left) characters left"))
             }
@@ -201,44 +214,56 @@ struct ComposerView: View {
                 } label: {
                     Image(systemName: "clock")
                 }
+                .purlayActionButton(.ghost, compact: true, shape: .circle)
                 .help("Schedule message…").accessibilityLabel("Schedule message")
                 .disabled(!model.canSchedule(text: state.text, channel: channel, parent: parent) || state.isRewriting)
             }
             Button(action: send) {
                 Image(systemName: "arrow.up")
-                    .fontWeight(.semibold)
-                    .frame(width: Size.sizeIconLg, height: Size.sizeIconLg)
+                    .font(.system(size: 13, weight: .bold))
             }
-            .glassButton(prominent: true)
-            .tint(NativePalette.brand.color)
-            .buttonBorderShape(.circle)
+            .purlayActionButton(.primary, compact: false, shape: .circle)
             .disabled(!canSend || over || state.isRewriting)
             .accessibilityLabel(Text(SharedWords.send))
             .help("Send  ↩")
         }
-        .buttonStyle(.borderless)
-        .foregroundStyle(.secondary)
         .padding(.horizontal, Spacing.space2)
         .padding(.bottom, Spacing.space2)
     }
 
     private var hints: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: Spacing.space1) {
+            HStack(spacing: Spacing.space2) {
                 if !state.text.isEmpty {
                     Label(
                         model.draft(for: channel, parent: parent) == state.text
                             ? "Draft saved on this Mac" : "Saving draft…", systemImage: "checkmark")
                     Spacer(minLength: Spacing.space3)
                 }
-                Text("**Return** to send")
+                HStack(spacing: Spacing.space1) {
+                    KeycapPill("↩")
+                    Text(SharedWords.send)
+                }
                 Text("·")
-                Text("**Shift-Return** for a new line")
+                HStack(spacing: Spacing.space1) {
+                    KeycapPill("⇧↩")
+                    Text("New line")
+                }
             }
-            Text("**Return** to send · **⇧Return** for a new line")
+            HStack(spacing: Spacing.space1_5) {
+                HStack(spacing: Spacing.space1) {
+                    KeycapPill("↩")
+                    Text(SharedWords.send)
+                }
+                Text("·")
+                HStack(spacing: Spacing.space1) {
+                    KeycapPill("⇧↩")
+                    Text("New line")
+                }
+            }
         }
         .typeStyle(Typography.caption)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Brand.inkMuted)
         .padding(.horizontal, Spacing.space2)
         .accessibilityHidden(true)
     }
@@ -297,40 +322,75 @@ struct ComposerView: View {
     }
 }
 
+private struct ComposerToggleButton: View {
+    let systemImage: String
+    let isActive: Bool
+    let helpText: LocalizedStringKey
+    let accessibilityText: LocalizedStringKey
+    let action: () -> Void
+    @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.callout.weight(.medium))
+                .foregroundStyle(isActive ? Brand.accentText : (hovering ? Brand.ink : Brand.inkMuted))
+                .frame(minWidth: Size.sizeControlS, minHeight: Size.sizeControlS)
+                .background(
+                    isActive ? Brand.navSelected : (hovering ? Brand.navHover : .clear),
+                    in: .circle
+                )
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isActive)
+        .help(helpText)
+        .accessibilityLabel(accessibilityText)
+        .accessibilityAddTraits(isActive ? .isSelected : [])
+    }
+}
+
 private struct FormatRow: View {
     let state: ComposerState
     @Binding var previewing: Bool
 
     var body: some View {
-        HStack(spacing: 2) {
-            button("bold", "Bold  ⌘B", .bold)
-            button("italic", "Italic  ⌘I", .italic)
-            button("strikethrough", "Strikethrough  ⇧⌘X", .strike)
-            button("chevron.left.forwardslash.chevron.right", "Code  ⌘E", .inlineCode)
-            button("link", "Link  ⇧⌘U", .link)
-            Divider().frame(height: Size.sizeIconMd).padding(.horizontal, Spacing.space1)
-            button("list.bullet", "Bulleted list  ⇧⌘8", .bullets)
-            button("list.number", "Numbered list  ⇧⌘7", .numbers)
-            button("text.quote", "Quote  ⇧⌘9", .quote)
-            button("curlybraces", "Code block", .code)
-            Spacer()
-            Toggle(isOn: $previewing) { Image(systemName: "eye") }
-                .toggleStyle(.button)
-                .buttonStyle(.borderless)
-                .controlSize(.small)
-                .help("Preview  ⇧⌘P")
-                .accessibilityLabel("Preview")
+        HStack(spacing: Spacing.space1) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Spacing.space0_5) {
+                    button("bold", "Bold  ⌘B", .bold)
+                    button("italic", "Italic  ⌘I", .italic)
+                    button("strikethrough", "Strikethrough  ⇧⌘X", .strike)
+                    button("chevron.left.forwardslash.chevron.right", "Code  ⌘E", .inlineCode)
+                    button("link", "Link  ⇧⌘U", .link)
+                    Divider().frame(height: Size.sizeIconMd).padding(.horizontal, Spacing.space1)
+                    button("list.bullet", "Bulleted list  ⇧⌘8", .bullets)
+                    button("list.number", "Numbered list  ⇧⌘7", .numbers)
+                    button("text.quote", "Quote  ⇧⌘9", .quote)
+                    button("curlybraces", "Code block", .code)
+                }
+            }
+            ComposerToggleButton(
+                systemImage: "eye",
+                isActive: previewing,
+                helpText: "Preview  ⇧⌘P",
+                accessibilityText: "Preview"
+            ) {
+                previewing.toggle()
+            }
         }
-        .controlSize(.small)
     }
 
     private func button(_ symbol: String, _ help: LocalizedStringKey, _ kind: MarkdownKind) -> some View {
         Button {
             state.insertMarkdown?(kind)
         } label: {
-            Image(systemName: symbol).frame(width: Size.sizeIconLg + Spacing.space1, height: Size.sizeIconLg)
+            Image(systemName: symbol)
         }
-        .buttonStyle(.borderless)
+        .purlayActionButton(.ghost, compact: true, shape: .circle)
         .help(help)
         .accessibilityLabel(help)
         .disabled(previewing)
@@ -340,17 +400,21 @@ private struct FormatRow: View {
 /// Who a mention written here would reach, found by name or handle without case or accents. Enter or Tab writes `@handle`.
 private struct SuggestionList: View {
     let state: ComposerState
+    @State private var hoveredIndex: Int?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: Spacing.space0_5) {
             ForEach(Array(state.suggestions.enumerated()), id: \.element.id) { index, person in
+                let selected = index == state.highlighted
+                let hovered = hoveredIndex == index
                 Button {
                     state.choose?(person)
                 } label: {
                     HStack(spacing: Spacing.space2) {
                         Avatar(user: person, size: Size.sizeAvatarSm)
-                        Text(person.displayName).foregroundStyle(.primary).lineLimit(1)
-                        Text("@\(person.username)").foregroundStyle(.secondary).lineLimit(1)
+                        Text(person.displayName).foregroundStyle(Brand.ink).lineLimit(1)
+                        Text("@\(person.username)").foregroundStyle(Brand.inkMuted).lineLimit(1)
                         Spacer()
                     }
                     .typeStyle(Typography.body)
@@ -358,13 +422,19 @@ private struct SuggestionList: View {
                     .padding(.vertical, Spacing.space1)
                     .contentShape(.rect)
                     .background {
-                        if index == state.highlighted {
-                            RoundedRectangle(cornerRadius: Radius.radiusMd).fill(.fill.secondary)
+                        if selected {
+                            RoundedRectangle(cornerRadius: Radius.radiusMd).fill(Brand.navSelected)
+                        } else if hovered {
+                            RoundedRectangle(cornerRadius: Radius.radiusMd).fill(Brand.navHover)
                         }
                     }
                 }
                 .buttonStyle(.plain)
-                .accessibilityAddTraits(index == state.highlighted ? .isSelected : [])
+                .onHover { isHovered in
+                    hoveredIndex = isHovered ? index : (hoveredIndex == index ? nil : hoveredIndex)
+                }
+                .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hoveredIndex)
+                .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
         .padding(Spacing.space1)
@@ -375,16 +445,20 @@ private struct SuggestionList: View {
 /// The emoji a `:name` could be: Enter or Tab writes the one highlighted, as the list of people does.
 private struct EmojiSuggestionList: View {
     let state: ComposerState
+    @State private var hoveredIndex: Int?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: Spacing.space0_5) {
             ForEach(Array(state.emoji.enumerated()), id: \.element.id) { index, emoji in
+                let selected = index == state.highlighted
+                let hovered = hoveredIndex == index
                 Button {
                     state.chooseEmoji?(emoji)
                 } label: {
                     HStack(spacing: Spacing.space2) {
                         Text(emoji.symbol).frame(width: Size.sizeAvatarSm)
-                        Text(emoji.name).foregroundStyle(.primary).lineLimit(1)
+                        Text(emoji.name).foregroundStyle(Brand.ink).lineLimit(1)
                         Spacer()
                     }
                     .typeStyle(Typography.body)
@@ -392,14 +466,20 @@ private struct EmojiSuggestionList: View {
                     .padding(.vertical, Spacing.space1)
                     .contentShape(.rect)
                     .background {
-                        if index == state.highlighted {
-                            RoundedRectangle(cornerRadius: Radius.radiusMd).fill(.fill.secondary)
+                        if selected {
+                            RoundedRectangle(cornerRadius: Radius.radiusMd).fill(Brand.navSelected)
+                        } else if hovered {
+                            RoundedRectangle(cornerRadius: Radius.radiusMd).fill(Brand.navHover)
                         }
                     }
                 }
                 .buttonStyle(.plain)
+                .onHover { isHovered in
+                    hoveredIndex = isHovered ? index : (hoveredIndex == index ? nil : hoveredIndex)
+                }
+                .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hoveredIndex)
                 .accessibilityLabel(Text("\(emoji.symbol) \(emoji.name)"))
-                .accessibilityAddTraits(index == state.highlighted ? .isSelected : [])
+                .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
         .padding(Spacing.space1)
@@ -414,7 +494,7 @@ struct InlineInformation: View {
     var body: some View {
         HStack {
             Image(systemName: "info.circle").accessibilityHidden(true)
-            Text(text).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+            Text(text).foregroundStyle(Brand.ink).fixedSize(horizontal: false, vertical: true)
             Spacer()
             if let dismiss {
                 Button(action: dismiss) {
@@ -423,13 +503,15 @@ struct InlineInformation: View {
                     } icon: {
                         Image(systemName: "xmark")
                     }
-                }.labelStyle(.iconOnly).buttonStyle(.borderless)
+                }
+                .labelStyle(.iconOnly)
+                .purlayActionButton(.ghost, compact: true, shape: .circle)
             }
         }
         .font(.callout)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Brand.inkMuted)
         .padding(Spacing.space2)
-        .background(.fill.tertiary, in: .rect(cornerRadius: Radius.radiusLg))
+        .background(Brand.surface200.opacity(0.75), in: .rect(cornerRadius: Radius.radiusLg))
     }
 }
 #endif

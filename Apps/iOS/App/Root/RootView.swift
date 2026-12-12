@@ -116,6 +116,7 @@ private struct ProblemView: View {
             .padding(.horizontal)
             .padding(.bottom, 8)
         }
+        .purlayCanvas()
     }
 }
 

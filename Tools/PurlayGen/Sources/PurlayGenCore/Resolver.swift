@@ -118,6 +118,11 @@ final class Resolver {
             {
                 return Resolved(type: "JSONValue", nullable: false)
             }
+            // A union of string schemas where at least one is open (e.g. Uuid | "none", or Uuid | cursor pattern)
+            // cannot be represented as Uuid alone and has no literal-only enum, so it widens to String.
+            if (try? literals(ofAll: present)) == nil, present.allSatisfy({ isStringSchema($0) }) {
+                return Resolved(type: "String", nullable: nullable)
+            }
             let declaration = try union(name: try nestedName(hint, in: nested), members: present)
             nested.append(declaration)
             return Resolved(type: declaration.name, nullable: nullable)
@@ -171,6 +176,22 @@ final class Resolver {
             ["string", "integer", "number"].contains(kind)
         else { return nil }
         return members.allSatisfy({ $0.kind == kind }) ? wider : nil
+    }
+
+    /// Whether a schema (following references and alternatives) always carries a JSON string.
+    private func isStringSchema(_ schema: JSON, depth: Int = 0) -> Bool {
+        guard depth < 16 else { return false }
+        if let target = schema.reference {
+            if Self.primitives.contains(target) { return true }
+            guard let referenced = schemas[target] as? JSON else { return false }
+            return isStringSchema(referenced, depth: depth + 1)
+        }
+        if let alternatives = schema.alternatives {
+            let nonNull = alternatives.filter { !$0.isNull }
+            return !nonNull.isEmpty && nonNull.allSatisfy { isStringSchema($0, depth: depth + 1) }
+        }
+        if case .string = schema.constant { return true }
+        return schema.kind == "string"
     }
 
     private func nestedName(_ hint: String, in nested: [Declaration]) throws -> String {

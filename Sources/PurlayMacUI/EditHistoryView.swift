@@ -1,5 +1,6 @@
 #if os(macOS)
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import SwiftUI
@@ -46,18 +47,21 @@ struct EditHistoryView: View {
                     VStack(alignment: .leading, spacing: Spacing.space1) {
                         Text("Replaced \(version.replacedAt.date.formatted(date: .abbreviated, time: .shortened))")
                             .typeStyle(Typography.caption)
-                            .foregroundStyle(NativePalette.secondary.style)
+                            .foregroundStyle(Brand.inkMuted)
                         MessageBody(text: version.content)
                     }
                     .padding(.vertical, Spacing.space1)
+                    .listRowBackground(Color.clear)
                     .accessibilityElement(children: .combine)
                 }
                 if next != nil {
                     Button("Load Earlier Versions") { Task { await load() } }
                         .disabled(loading)
+                        .listRowBackground(Color.clear)
                 }
             }
             .listStyle(.plain)
+            .scrollContentBackground(.hidden)
         }
     }
 

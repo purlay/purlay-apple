@@ -1,3 +1,4 @@
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import SwiftUI
@@ -14,17 +15,23 @@ struct DeepWorkBar: View {
             TimelineView(DeepWorkBarSchedule(end: end)) { context in
                 if context.date < end, model.deepWorkEnds != nil {
                     HStack(spacing: Spacing.space2) {
-                        Image(systemName: "moon.fill").foregroundStyle(.indigo)
+                        Image(systemName: "moon.fill").foregroundStyle(Brand.accentText)
                         Text("Deep Work until \(end, style: .time)")
-                        Text("·").foregroundStyle(.secondary)
-                        Text("\(model.deepWorkMinutesLeft) min left").foregroundStyle(.secondary)
+                        Text("·").foregroundStyle(Brand.inkMuted)
+                        Text("\(model.deepWorkMinutesLeft) min left").foregroundStyle(Brand.inkMuted)
                         Spacer()
-                        Button("End") { Task { await model.endDeepWork() } }.controlSize(.small)
+                        Button("End") { Task { await model.endDeepWork() } }
+                            .purlayActionButton(.secondary, compact: true)
                     }
                     .font(.callout)
                     .padding(.horizontal, Spacing.space4)
                     .padding(.vertical, Spacing.space1 + Stroke.strokeFocus)
-                    .background(.bar)
+                    .background(Brand.surface050)
+                    .overlay(alignment: .bottom) {
+                        Rectangle()
+                            .fill(Brand.borderSubtle)
+                            .frame(height: Stroke.strokeHairline)
+                    }
                     .accessibilityElement(children: .combine)
                 }
             }
