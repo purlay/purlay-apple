@@ -1,4 +1,20 @@
+import PurlayTokens
 import SwiftUI
+
+/// Visual variant for interactive Purlay buttons with consistent Apple HIG proportions and pointer hover feedback.
+public enum PurlayButtonVariant: Sendable {
+    case primary
+    case secondary
+    case ghost
+    case destructive
+}
+
+/// Container shape for `purlayActionButton`.
+public enum PurlayButtonShape: Sendable {
+    case rounded
+    case capsule
+    case circle
+}
 
 /// How much a button matters on its screen.
 public enum ButtonRank: Sendable {
@@ -7,9 +23,21 @@ public enum ButtonRank: Sendable {
 }
 
 extension View {
-    /// A button of the given rank. From iOS 26 the system's prominent or regular glass; before, bordered prominent or bordered.
+    /// Applies a Purlay HIG button style with pointer hover feedback, crisp borders, and responsive spring scale.
+    public func purlayActionButton(
+        _ variant: PurlayButtonVariant,
+        compact: Bool = false,
+        shape: PurlayButtonShape = .rounded
+    ) -> some View {
+        buttonStyle(PurlayActionButtonStyle(variant: variant, compact: compact, shape: shape))
+    }
+
+    /// A button of the given rank. On macOS uses hover-aware Purlay chrome; on iOS 26 uses Liquid Glass.
     @ViewBuilder
     public func purlayButton(_ rank: ButtonRank) -> some View {
+        #if os(macOS)
+        purlayActionButton(rank == .primary ? .primary : .secondary, compact: false, shape: .capsule)
+        #else
         switch rank {
         case .primary:
             if #available(iOS 26, macOS 26, *) {
@@ -24,6 +52,7 @@ extension View {
                 buttonStyle(.bordered).controlSize(.large)
             }
         }
+        #endif
     }
 
     /// Adaptive tab shell: the tabs in the bar on top on iPad (the person can open them as a sidebar), the system's floating
@@ -67,7 +96,7 @@ extension View {
     @ViewBuilder
     public func purlayFirmEdges() -> some View {
         if #available(iOS 26, macOS 26, *) {
-            scrollEdgeEffectStyle(.hard, for: [.top, .bottom])
+            scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
         } else {
             self
         }
@@ -85,13 +114,23 @@ extension View {
         }
     }
 
-    /// How a notice arrives and leaves: from iOS 26 it materializes as glass; before, it slides in from the top.
-    @ViewBuilder
+    /// How a notice arrives and leaves: from iOS 26 it materializes as glass; before, it slides in when motion allows.
     public func purlayNoticeTransition() -> some View {
+        modifier(PurlayNoticeTransitionModifier())
+    }
+}
+
+private struct PurlayNoticeTransitionModifier: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
         if #available(iOS 26, macOS 26, *) {
-            glassEffectTransition(.materialize)
+            content.glassEffectTransition(reduceMotion ? .identity : .materialize)
+        } else if reduceMotion {
+            content.transition(.opacity)
         } else {
-            transition(.move(edge: .top).combined(with: .opacity))
+            content.transition(.move(edge: .top).combined(with: .opacity))
         }
     }
 }
@@ -176,10 +215,25 @@ extension View {
     public func purlayTopFilterBar<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
         if #available(iOS 26, macOS 26, *) {
             safeAreaBar(edge: .top, spacing: 0) { bar() }
+                .scrollEdgeEffectStyle(.soft, for: .top)
         } else {
             safeAreaInset(edge: .top, spacing: 0) {
-                bar().background(Brand.surface000)
+                bar().modifier(PurlayTopFilterBarFallbackModifier())
             }
+        }
+    }
+
+    /// Interactive send button chrome: tinted Liquid Glass on iOS 26+, solid accent before; subdued surface when inactive.
+    @ViewBuilder
+    public func purlayComposerSendChrome(active: Bool) -> some View {
+        if active {
+            if #available(iOS 26, macOS 26, *) {
+                glassEffect(.regular.tint(Brand.accent).interactive(), in: Circle())
+            } else {
+                background(Brand.accent, in: Circle())
+            }
+        } else {
+            purlaySurface(.floatingControl, in: Circle())
         }
     }
 
@@ -195,6 +249,172 @@ extension View {
             buttonStyle(.borderedProminent)
                 .buttonBorderShape(.circle)
                 .tint(Brand.accent)
+        }
+    }
+}
+
+private struct PurlayTopFilterBarFallbackModifier: ViewModifier {
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        content
+            .background(.bar)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(Brand.hairline(contrast))
+                    .frame(height: Stroke.strokeHairline)
+            }
+    }
+}
+
+private struct PurlayActionButtonStyle: ButtonStyle {
+    let variant: PurlayButtonVariant
+    let compact: Bool
+    let shape: PurlayButtonShape
+
+    func makeBody(configuration: Configuration) -> some View {
+        PurlayActionButtonBody(
+            configuration: configuration,
+            variant: variant,
+            compact: compact,
+            shape: shape
+        )
+    }
+}
+
+private struct PurlayActionButtonBody: View {
+    let configuration: ButtonStyle.Configuration
+    let variant: PurlayButtonVariant
+    let compact: Bool
+    let shape: PurlayButtonShape
+
+    @State private var hovered = false
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private var minHeight: Double {
+        #if os(macOS)
+        compact ? 32 : 36
+        #else
+        Size.sizeControlTouch
+        #endif
+    }
+
+    private var horizontalPadding: Double {
+        if shape == .circle { return 0 }
+        if compact {
+            return shape == .capsule ? Spacing.space3_5 : Spacing.space3
+        }
+        return shape == .capsule ? Spacing.space4 + 2 : Spacing.space4
+    }
+
+    private var cornerRadius: Double {
+        compact ? Radius.radiusControl : Radius.radiusPrimary
+    }
+
+    private var labelFont: Font {
+        #if os(macOS)
+        compact ? .system(size: Typography.control.size, weight: .medium) : .system(size: 13.5, weight: .semibold)
+        #else
+        compact ? .subheadline.weight(.medium) : .subheadline.weight(.semibold)
+        #endif
+    }
+
+    private var foreground: Color {
+        if !isEnabled { return Brand.disabledInk }
+        switch variant {
+        case .primary:
+            return Brand.onAccent
+        case .secondary:
+            return Brand.ink
+        case .ghost:
+            return hovered || configuration.isPressed ? Brand.ink : Brand.inkMuted
+        case .destructive:
+            return hovered || configuration.isPressed ? Brand.onAccent : Brand.dangerText
+        }
+    }
+
+    private var backgroundFill: Color {
+        if !isEnabled {
+            return variant == .ghost ? .clear : Brand.disabledBg
+        }
+        switch variant {
+        case .primary:
+            if configuration.isPressed { return Brand.primaryPress }
+            return hovered ? Brand.primaryHover : Brand.primary
+        case .secondary:
+            if configuration.isPressed { return Brand.buttonPress }
+            return hovered ? Brand.buttonHover : Brand.workSurface
+        case .ghost:
+            if configuration.isPressed { return Brand.buttonPress }
+            return hovered ? Brand.tintHover : .clear
+        case .destructive:
+            if configuration.isPressed { return Brand.dangerFillHover }
+            return hovered ? Brand.dangerFill : Brand.dangerSubtle
+        }
+    }
+
+    private var borderStroke: Color {
+        if !isEnabled {
+            return variant == .secondary ? Brand.borderSubtle : .clear
+        }
+        switch variant {
+        case .primary:
+            return contrast == .increased ? Brand.focusOnFill : .clear
+        case .secondary:
+            if contrast == .increased { return Brand.borderStrong }
+            return hovered ? Brand.controlEdgeHover : Brand.controlEdge
+        case .ghost:
+            return .clear
+        case .destructive:
+            if contrast == .increased { return Brand.dangerFillHover }
+            return hovered || configuration.isPressed ? Brand.dangerFillHover : Brand.pillRedEdge
+        }
+    }
+
+    var body: some View {
+        let content = configuration.label
+            .font(labelFont)
+            .foregroundStyle(foreground)
+            .padding(.horizontal, horizontalPadding)
+            .frame(minWidth: shape == .circle ? minHeight : nil, minHeight: minHeight)
+            .contentShape(pillShape)
+
+        content
+            .background(backgroundFill, in: pillShape)
+            .overlay {
+                borderOverlay
+                    .allowsHitTesting(false)
+            }
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .onHover { hovering in
+                hovered = hovering
+            }
+            .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovered)
+            .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: configuration.isPressed)
+    }
+
+    private var pillShape: AnyShape {
+        switch shape {
+        case .rounded: AnyShape(RoundedRectangle(cornerRadius: cornerRadius))
+        case .capsule: AnyShape(Capsule())
+        case .circle: AnyShape(Circle())
+        }
+    }
+
+    @ViewBuilder
+    private var borderOverlay: some View {
+        switch shape {
+        case .rounded:
+            RoundedRectangle(cornerRadius: cornerRadius)
+                .strokeBorder(borderStroke, lineWidth: Stroke.strokeHairline)
+        case .capsule:
+            Capsule()
+                .strokeBorder(borderStroke, lineWidth: Stroke.strokeHairline)
+        case .circle:
+            Circle()
+                .strokeBorder(borderStroke, lineWidth: Stroke.strokeHairline)
         }
     }
 }

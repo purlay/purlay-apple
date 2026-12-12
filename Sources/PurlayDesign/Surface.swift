@@ -1,3 +1,4 @@
+import PurlayTokens
 import SwiftUI
 
 /// Where the system draws a floating control's background, named by what it is for and not by how it is drawn.
@@ -17,21 +18,42 @@ extension View {
     /// Glass belongs on the navigation layer, never on content, so there is no role for a row or a card.
     @ViewBuilder
     public func purlaySurface(_ role: SurfaceRole, in shape: some Shape = Capsule()) -> some View {
-        if #available(iOS 26, macOS 26, *) {
-            glassEffect(role.glass, in: shape)
-        } else {
-            background(role.fallbackMaterial, in: shape)
-        }
+        modifier(PurlaySurfaceModifier(role: role, shape: shape, interactive: false))
     }
 
     /// An interactive floating control surface (pills, floating composer clusters, quick actions).
     /// From iOS 26 it uses interactive Liquid Glass; before, a system material in the same shape.
     @ViewBuilder
     public func purlayInteractiveSurface(_ role: SurfaceRole, in shape: some Shape = Capsule()) -> some View {
-        if #available(iOS 26, macOS 26, *) {
-            glassEffect(.regular.interactive(), in: shape)
+        modifier(PurlaySurfaceModifier(role: role, shape: shape, interactive: true))
+    }
+}
+
+private struct PurlaySurfaceModifier<S: Shape>: ViewModifier {
+    let role: SurfaceRole
+    let shape: S
+    let interactive: Bool
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if reduceTransparency || contrast == .increased {
+            content
+                .background(Brand.workSurface, in: shape)
+                .overlay {
+                    shape
+                        .stroke(
+                            contrast == .increased ? Brand.borderStrong : Brand.workBorder,
+                            lineWidth: Stroke.strokeHairline
+                        )
+                        .clipShape(shape)
+                        .allowsHitTesting(false)
+                }
+        } else if #available(iOS 26, macOS 26, *) {
+            content.glassEffect(interactive ? role.glass.interactive() : role.glass, in: shape)
         } else {
-            background(role.fallbackMaterial, in: shape)
+            content.background(role.fallbackMaterial, in: shape)
         }
     }
 }
@@ -62,7 +84,7 @@ extension SurfaceRole {
     fileprivate var glass: Glass {
         switch self {
         case .floatingControl, .panel: .regular
-        case .notice: .regular.tint(Brand.surface000.opacity(0.94))
+        case .notice: .regular.tint(Brand.workSurface.opacity(0.92))
         }
     }
 
