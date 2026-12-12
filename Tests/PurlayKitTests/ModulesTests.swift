@@ -10,7 +10,7 @@ import Testing
 @Suite("which modules a workspace has")
 struct ModulesTests {
     private func signedIn(
-        modules: [String]? = ["chat", "issues"], workspaceModules: [String]? = nil, role: String = "member"
+        modules: [String]? = ["chat", "projects"], workspaceModules: [String]? = nil, role: String = "member"
     ) async
         -> ModelHarness
     {
@@ -32,8 +32,8 @@ struct ModulesTests {
 
     @Test("a server that does not run chat, or a workspace not granted it, has no chat")
     func missing() async {
-        #expect(await !signedIn(modules: ["issues"]).model.chatAvailable)
-        #expect(await !signedIn(workspaceModules: ["issues"]).model.chatAvailable)
+        #expect(await !signedIn(modules: ["projects"]).model.chatAvailable)
+        #expect(await !signedIn(workspaceModules: ["projects"]).model.chatAvailable)
     }
 
     @Test("a legacy /api/me response without modules keeps chat, subject to the workspace grant")
@@ -42,7 +42,7 @@ struct ModulesTests {
         #expect(h.model.phase == .ready)
         #expect(h.model.me?.modules == [.chat])
         #expect(h.model.chatAvailable)
-        #expect(!h.model.hasModule(.issues))
+        #expect(!h.model.hasModule(.projects))
         #expect(h.server.requests.contains { $0.url.path.hasSuffix("/channels") })
         #expect(await !signedIn(modules: nil, workspaceModules: []).model.chatAvailable)
     }

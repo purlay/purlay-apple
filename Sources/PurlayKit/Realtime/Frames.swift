@@ -56,6 +56,14 @@ extension AppErrorBody {
         case .serverChangeRefused: return .serverChangeRefused
         case .clientTooOld: return .clientTooOld
         case .workspaceAccessRequired: return .workspaceAccessRequired
+        case .passwordRejected: return .passwordRejected
+        case .stageHasOpenItems: return .stageHasOpenItems
+        case .depthLimit: return .depthLimit
+        case .containerDone: return .containerDone
+        case .linkExists: return .linkExists
+        case .linkCycle: return .linkCycle
+        case .blockedByOpenItem: return .blockedByOpenItem
+        case .blockingLeadRequired: return .blockingLeadRequired
         case .other(let other): return ErrorCode(rawValue: other.code.rawValue)
         }
     }

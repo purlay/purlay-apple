@@ -85,7 +85,7 @@ extension EngineWords {
         case .deepWorkFailed: LocalizedStringResource("Could not change Deep Work. Try again.", bundle: .module)
         case .awayFailed: LocalizedStringResource("Could not change your away status. Try again.", bundle: .module)
         case .groupFailed: LocalizedStringResource("Could not change your groups. Try again.", bundle: .module)
-        case .issueFailed: LocalizedStringResource("Could not change that issue. Try again.", bundle: .module)
+        case .projectFailed: LocalizedStringResource("Could not update that project item. Try again.", bundle: .module)
         case .joinFailed:
             LocalizedStringResource("Could not open that. Check your connection and try again.", bundle: .module)
         case .leaveFailed:

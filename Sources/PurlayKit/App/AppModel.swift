@@ -52,7 +52,7 @@ public struct Notice: Equatable, Identifiable, Sendable {
         case deepWorkFailed
         case awayFailed
         case groupFailed
-        case issueFailed
+        case projectFailed
         case joinFailed
         case leaveFailed
         case lastMember
@@ -299,16 +299,27 @@ public final class AppModel {
 
     public var inboxOpen = false
     public internal(set) var unresolvedOpen = false
-    public internal(set) var issuesOpen = false
-    public internal(set) var issueFilter: IssueFilter = .open
-    public internal(set) var issuesStatus: InboxStatus = .idle
-    public internal(set) var issueItems: [Issue] = []
-    public internal(set) var issuesLoadingMore = false
-    var issuesCursor: Uuid?
+    public internal(set) var projectsOpen = false
+    public internal(set) var projectSection: ProjectSection = .overview
+    public internal(set) var projectsStatus: InboxStatus = .idle
+    public internal(set) var projects: [Project] = []
+    public internal(set) var projectDetails: [Uuid: ProjectDetail] = [:]
+    public internal(set) var projectOverview: ProjectOverview?
+    public internal(set) var projectDashboard: ProjectDashboard?
+    public internal(set) var myWorkStatus: InboxStatus = .idle
+    public internal(set) var myWorkItems: [WorkItem] = []
+    public internal(set) var myWorkPlacements: [String: MyWorkPlacement] = [:]
+    public internal(set) var myWorkBlocked: [String: BlockedBy] = [:]
+    public internal(set) var workItemsStatus: InboxStatus = .idle
+    public internal(set) var workItemsByProject: [Uuid: [WorkItem]] = [:]
+    public internal(set) var noProjectItems: [WorkItem] = []
+    public var selectedWorkItem: WorkItem?
     /// What the server said of each link of each message, `nil` for a link it had no card for: kept for this session.
     var linkPreviews: [String: LinkPreviewCard?] = [:]
     var linkPreviewFailures: [String: Date] = [:]
-    var issuesGeneration = 0
+    var projectsGeneration = 0
+    var myWorkGeneration = 0
+    var workItemsGeneration = 0
     public internal(set) var unresolvedChannelID: Uuid?
     public internal(set) var unresolvedItems: [Message] = []
     public internal(set) var unresolvedLoading = false
@@ -445,12 +456,12 @@ public final class AppModel {
     public var shortcutsOpen = false
 
     /// The pages that stand in the place of a channel: one at a time, and none once a channel is chosen.
-    enum Page { case inbox, unresolved, issues, reminders, scheduled, saved, drafts }
+    enum Page { case inbox, unresolved, projects, reminders, scheduled, saved, drafts }
 
     func closePages(except page: Page? = nil) {
         if page != .inbox { inboxOpen = false }
         if page != .unresolved { unresolvedOpen = false }
-        if page != .issues { issuesOpen = false }
+        if page != .projects { projectsOpen = false }
         if page != .reminders { remindersOpen = false }
         if page != .scheduled { scheduledOpen = false }
         if page != .saved { savedOpen = false }
@@ -506,8 +517,8 @@ public final class AppModel {
     /// What the search field opens with, including the space after a channel scope such as `in:design `.
     public internal(set) var searchInput = ""
     public internal(set) var searchResults: [Message] = []
-    /// What the workspace's find says of the words in the issues module, beside the messages (D-285).
-    public internal(set) var searchIssues: [FindHit] = []
+    /// What the workspace's find says of the words in the projects module, beside the messages (D-285).
+    public internal(set) var searchWorkItems: [FindHit] = []
     public internal(set) var searchStatus: SearchStatus = .idle
     public internal(set) var focus: Focus?
     public internal(set) var searchCursor: Uuid?
@@ -1511,7 +1522,7 @@ public final class AppModel {
         problems = ProblemLog()
         clearInbox()
         clearUnresolved()
-        clearIssues()
+        clearProjects()
         linkPreviews = [:]
         linkPreviewFailures = [:]
         uploadBytes = [:]

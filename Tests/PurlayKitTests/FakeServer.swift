@@ -74,15 +74,18 @@ final class FakeServer: HTTPTransport {
         /// Who the presence snapshot says is here: each person's id, whether they are away, and the version.
         var presence: [(user: String, away: Bool, version: Int)] = []
         var presenceStatus = 200
-        var issues: [PurlayContract.Issue] = []
-        var issuesStatus = 200
-        var issuesPageSize: Int?
+        var projects: [Project] = []
+        var projectDetails: [String: ProjectDetail] = [:]
+        var workItems: [WorkItem] = []
+        var myWorkPlacements: [String: MyWorkPlacement] = [:]
+        var projectsStatus = 200
+        var workspaceTimeZone: String? = "UTC"
         var findStatus = 200
         /// A link's preview as the server answers it, by URL; a link that is not here is answered `null`.
         var linkPreviews: [String: String] = [:]
         var linkPreviewStatus = 200
         /// The modules the server runs, and the ones this workspace's grant leaves the person (`nil`: the grant says nothing).
-        var modules: [String]? = ["chat", "issues"]
+        var modules: [String]? = ["chat", "projects"]
         var meExtraJSON = ""
         var workspaceModules: [String]?
         /// The person's own groups of channels (D-284), in the order the server lists them.
@@ -311,7 +314,7 @@ final class FakeServer: HTTPTransport {
     static func meJSON(
         deepWorkUntil: String? = nil, role: String = "member", mustEnrolTwoFactor: Bool = false,
         nameFromGitHub: Bool = false, scheduledDeletions: [WorkspaceDeletion] = [], awayChosen: Bool = false,
-        modules: [String]? = ["chat", "issues"], workspaceModules: [String]? = nil, meExtraJSON: String = "",
+        modules: [String]? = ["chat", "projects"], workspaceModules: [String]? = nil, meExtraJSON: String = "",
         profile: String = #"{"title":null,"timeZone":null,"status":null}"#, username: String = "ada",
         userID: String = userID
     ) -> String {
@@ -907,56 +910,259 @@ final class FakeServer: HTTPTransport {
                 if group != nil { state.chans[at].starred = false }
             }
             return json(200, Self.json(state.withLock { $0.chans[at] }))
-        case _ where path.hasPrefix("/api/workspaces/\(Self.workspaceID)/issues"):
+        case ("PUT", "/api/workspaces/\(Self.workspaceID)/time-zone"):
             guard hasSession, snapshot.sessionValid else { return unauthenticated() }
-            if snapshot.issuesStatus != 200 {
-                return json(snapshot.issuesStatus, #"{"error":{"code":"INTERNAL","message":"x"}}"#)
+            let body = request.body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+            let tz = body?["timeZone"] as? String
+            state.withLock { $0.workspaceTimeZone = tz }
+            return json(200, Self.encoded(WorkspaceTimeZoneSetting(effectiveTimeZone: tz ?? "UTC", timeZone: tz)))
+        case ("GET", "/api/workspaces/\(Self.workspaceID)/project-overview"):
+            guard hasSession, snapshot.sessionValid else { return unauthenticated() }
+            if snapshot.projectsStatus != 200 {
+                return json(snapshot.projectsStatus, #"{"error":{"code":"INTERNAL","message":"x"}}"#)
+            }
+            let rows = snapshot.projects.map { proj in
+                let items = snapshot.workItems.filter { $0.projectId == proj.id }
+                let done = items.count { $0.state == .done }
+                let open = items.count { $0.state == .open }
+                return OverviewRow(
+                    cause: nil, containerItems: 0, date: proj.dueOn, daysOver: nil, doneItems: done,
+                    dueOn: proj.dueOn, finishedAt: nil, health: .onTrack, leadId: proj.leadId, name: proj.name,
+                    openItems: open, overdueItems: 0, projectId: proj.id, reason: nil, stage: nil, stageDueOn: nil,
+                    totalItems: items.count)
+            }
+            let noProj = snapshot.workItems.count { $0.projectId == nil && $0.state == .open }
+            let mine = snapshot.workItems.count { $0.assigneeId?.value == Self.userID && $0.state == .open }
+            return json(200, Self.encoded(ProjectOverview(myOpenCount: mine, noProjectCount: noProj, rows: rows)))
+        case ("GET", "/api/workspaces/\(Self.workspaceID)/project-dashboard"):
+            guard hasSession, snapshot.sessionValid else { return unauthenticated() }
+            if snapshot.projectsStatus != 200 {
+                return json(snapshot.projectsStatus, #"{"error":{"code":"INTERNAL","message":"x"}}"#)
+            }
+            let today = ProjectDateKey.todayString(timeZoneIdentifier: snapshot.workspaceTimeZone)
+            let dash = ProjectDashboard(
+                people: [], projects: [], today: today,
+                window: .init(dueTo: today, from: today, since: today),
+                zone: snapshot.workspaceTimeZone ?? "UTC")
+            return json(200, Self.encoded(dash))
+        case ("GET", "/api/workspaces/\(Self.workspaceID)/my-work"):
+            guard hasSession, snapshot.sessionValid else { return unauthenticated() }
+            if snapshot.projectsStatus != 200 {
+                return json(snapshot.projectsStatus, #"{"error":{"code":"INTERNAL","message":"x"}}"#)
+            }
+            let items = snapshot.workItems.filter { $0.assigneeId?.value == Self.userID && $0.state == .open }
+            return json(
+                200,
+                Self.encoded(
+                    MyWorkPage(data: items, nextCursor: nil, placements: snapshot.myWorkPlacements)))
+        case _ where path.hasPrefix("/api/workspaces/\(Self.workspaceID)/my-work/placements"):
+            guard hasSession, snapshot.sessionValid else { return unauthenticated() }
+            if snapshot.projectsStatus != 200 {
+                return json(snapshot.projectsStatus, #"{"error":{"code":"INTERNAL","message":"x"}}"#)
+            }
+            let parts = path.split(separator: "/")
+            let body = request.body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+            let now = Timestamp(Date())
+            if parts.count == 6, request.method == "PUT" {
+                let itemId = String(parts[5])
+                let sec = MyWorkSectionKey(rawValue: body?["section"] as? String ?? "today")
+                let placement = MyWorkPlacement(rank: "a0", section: sec, updatedAt: now)
+                state.withLock { $0.myWorkPlacements[itemId] = placement }
+                return json(200, Self.encoded(PlacedMyWork(itemId: Uuid(itemId) ?? idAt(1), placement: placement)))
+            } else if parts.count == 6, request.method == "DELETE" {
+                let itemId = String(parts[5])
+                state.withLock { _ = $0.myWorkPlacements.removeValue(forKey: itemId) }
+                return HTTPResponse(status: 204)
+            } else if parts.count == 5, request.method == "PUT" {
+                let items = body?["placements"] as? [[String: Any]] ?? []
+                var out: [PlacedMyWork] = []
+                for entry in items {
+                    guard let itemStr = entry["itemId"] as? String, let uid = Uuid(itemStr) else { continue }
+                    if let secStr = entry["section"] as? String {
+                        let p = MyWorkPlacement(rank: "a0", section: MyWorkSectionKey(rawValue: secStr), updatedAt: now)
+                        state.withLock { $0.myWorkPlacements[itemStr] = p }
+                        out.append(PlacedMyWork(itemId: uid, placement: p))
+                    } else {
+                        state.withLock { _ = $0.myWorkPlacements.removeValue(forKey: itemStr) }
+                        out.append(PlacedMyWork(itemId: uid, placement: nil))
+                    }
+                }
+                return json(200, Self.encoded(PlacedMyWorkBulk(placements: out)))
+            }
+            return HTTPResponse(status: 404)
+        case _ where path.hasPrefix("/api/workspaces/\(Self.workspaceID)/projects"):
+            guard hasSession, snapshot.sessionValid else { return unauthenticated() }
+            if snapshot.projectsStatus != 200 {
+                return json(snapshot.projectsStatus, #"{"error":{"code":"INTERNAL","message":"x"}}"#)
+            }
+            let parts = path.split(separator: "/")
+            let id = parts.count >= 5 ? String(parts[4]) : nil
+            let query = URLComponents(url: request.url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            let body = request.body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+            let now = Timestamp(Date())
+            switch (request.method, id) {
+            case ("GET", nil):
+                let wantArchived = query.first(where: { $0.name == "archived" })?.value == "true"
+                let list = snapshot.projects.filter { ($0.archivedAt != nil) == wantArchived }
+                return json(200, Self.encoded(ProjectPage(data: list, nextCursor: nil)))
+            case ("POST", nil):
+                let pid = idAt(41_000 + snapshot.projects.count)
+                let name = body?["name"] as? String ?? "Project"
+                let key = body?["key"] as? String ?? "PRJ"
+                let proj = Project(
+                    archivedAt: nil, createdAt: now, createdBy: Uuid(Self.userID), description: "",
+                    dueOn: body?["dueOn"] as? String, id: pid, key: key, leadId: Uuid(Self.userID),
+                    name: name, startsOn: body?["startsOn"] as? String, templateName: nil, updatedAt: now)
+                let detail = ProjectDetail(
+                    archivedAt: nil, createdAt: now, createdBy: Uuid(Self.userID), description: "",
+                    dueOn: proj.dueOn, id: pid, itemCounts: .init(done: 0, finishedAt: nil, open: 0, total: 0),
+                    key: key, leadId: Uuid(Self.userID), name: name, people: nil, startsOn: proj.startsOn,
+                    statuses: Self.defaultProjectStatuses(), templateName: nil,
+                    types: Self.defaultProjectTypes(), updatedAt: now)
+                state.withLock {
+                    $0.projects.insert(proj, at: 0)
+                    $0.projectDetails[pid.value] = detail
+                }
+                return json(201, Self.encoded(detail))
+            case ("GET", let pid?):
+                if let detail = snapshot.projectDetails[pid] { return json(200, Self.encoded(detail)) }
+                guard let proj = snapshot.projects.first(where: { $0.id.value == pid }) else {
+                    return HTTPResponse(status: 404)
+                }
+                let detail = ProjectDetail(
+                    archivedAt: proj.archivedAt, createdAt: proj.createdAt, createdBy: proj.createdBy,
+                    description: proj.description, dueOn: proj.dueOn, id: proj.id,
+                    itemCounts: .init(done: 0, finishedAt: nil, open: 0, total: 0), key: proj.key, leadId: proj.leadId,
+                    name: proj.name, people: nil, startsOn: proj.startsOn,
+                    statuses: Self.defaultProjectStatuses(), templateName: proj.templateName,
+                    types: Self.defaultProjectTypes(), updatedAt: proj.updatedAt)
+                return json(200, Self.encoded(detail))
+            case ("PATCH", let pid?):
+                guard let at = snapshot.projects.firstIndex(where: { $0.id.value == pid }) else {
+                    return HTTPResponse(status: 404)
+                }
+                var proj = snapshot.projects[at]
+                if let name = body?["name"] as? String { proj.name = name }
+                if let desc = body?["description"] as? String { proj.description = desc }
+                if let archived = body?["archived"] as? Bool { proj.archivedAt = archived ? now : nil }
+                state.withLock { $0.projects[at] = proj }
+                let detail = ProjectDetail(
+                    archivedAt: proj.archivedAt, createdAt: proj.createdAt, createdBy: proj.createdBy,
+                    description: proj.description, dueOn: proj.dueOn, id: proj.id,
+                    itemCounts: .init(done: 0, finishedAt: nil, open: 0, total: 0), key: proj.key, leadId: proj.leadId,
+                    name: proj.name, people: nil, startsOn: proj.startsOn,
+                    statuses: snapshot.projectDetails[pid]?.statuses ?? Self.defaultProjectStatuses(),
+                    templateName: proj.templateName,
+                    types: snapshot.projectDetails[pid]?.types ?? Self.defaultProjectTypes(),
+                    updatedAt: now)
+                state.withLock { $0.projectDetails[pid] = detail }
+                return json(200, Self.encoded(detail))
+            case ("DELETE", let pid?):
+                state.withLock {
+                    $0.projects.removeAll { $0.id.value == pid }
+                    $0.projectDetails.removeValue(forKey: pid)
+                }
+                return HTTPResponse(status: 204)
+            default:
+                return HTTPResponse(status: 404)
+            }
+        case _ where path.hasPrefix("/api/workspaces/\(Self.workspaceID)/work-items"):
+            guard hasSession, snapshot.sessionValid else { return unauthenticated() }
+            if snapshot.projectsStatus != 200 {
+                return json(snapshot.projectsStatus, #"{"error":{"code":"INTERNAL","message":"x"}}"#)
             }
             let parts = path.split(separator: "/")
             let id = parts.count == 5 ? String(parts[4]) : nil
             let query = URLComponents(url: request.url, resolvingAgainstBaseURL: false)?.queryItems ?? []
             let body = request.body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
-            let now = "2026-11-10T12:00:00.000Z"
+            let now = Timestamp(Date())
             switch (request.method, id) {
             case ("GET", nil):
-                var list = snapshot.issues
-                if let status = query.first(where: { $0.name == "status" })?.value {
-                    list = list.filter { $0.status.rawValue == status }
+                var list = snapshot.workItems
+                if let projectParam = query.first(where: { $0.name == "project" })?.value {
+                    if projectParam == "none" {
+                        list = list.filter { $0.projectId == nil }
+                    } else if let uid = Uuid(projectParam) {
+                        list = list.filter { $0.projectId == uid }
+                    }
                 }
-                if let before = query.first(where: { $0.name == "before" })?.value,
-                    let at = list.firstIndex(where: { $0.id.value == before })
-                {
-                    list = Array(list[(at + 1)...])
+                if let stateParam = query.first(where: { $0.name == "state" })?.value {
+                    list = list.filter { $0.state.rawValue == stateParam }
                 }
-                let size = snapshot.issuesPageSize ?? query.first { $0.name == "limit" }?.value.flatMap(Int.init) ?? 50
-                let page = Array(list.prefix(size))
-                let next = list.count > size ? page.last.map { "\"\($0.id.value)\"" } ?? "null" : "null"
-                return json(200, "{\"data\":\(Self.encoded(page)),\"nextCursor\":\(next)}")
+                return json(200, Self.encoded(WorkItemPage(data: list, nextCursor: nil)))
             case ("POST", nil):
-                let made = Self.decoded(
-                    Issue.self,
-                    """
-                    {"id":"\(idAt(40_000 + snapshot.issues.count).value)","title":"\(body?["title"] as? String ?? "")",\
-                    "body":"\(body?["body"] as? String ?? "")","status":"open",\
-                    "assigneeId":\((body?["assigneeId"] as? String).map { "\"\($0)\"" } ?? "null"),\
-                    "createdBy":"\(Self.userID)","createdAt":"\(now)","updatedAt":"\(now)"}
-                    """)
-                state.withLock { $0.issues.insert(made, at: 0) }
+                let wid = idAt(42_000 + snapshot.workItems.count)
+                let projectId = (body?["projectId"] as? String).flatMap(Uuid.init)
+                let assigneeId = (body?["assigneeId"] as? String).flatMap(Uuid.init)
+                let priority = WorkItemPriority(rawValue: body?["priority"] as? String ?? "none")
+                let made = WorkItem(
+                    assigneeId: assigneeId,
+                    body: body?["body"] as? String ?? "",
+                    bodyFormat: .markdown,
+                    commentCount: 0,
+                    completedAt: nil,
+                    createdAt: now,
+                    createdBy: Uuid(Self.userID),
+                    depth: 0,
+                    dueOn: body?["dueOn"] as? String,
+                    estimateMinutes: nil,
+                    id: wid,
+                    number: snapshot.workItems.count + 1,
+                    parentId: nil,
+                    priority: priority,
+                    projectId: projectId,
+                    rank: "a0",
+                    remainingMinutes: nil,
+                    startsOn: nil,
+                    state: .`open`,
+                    statusId: (body?["statusId"] as? String).flatMap(Uuid.init),
+                    title: body?["title"] as? String ?? "",
+                    typeId: (body?["typeId"] as? String).flatMap(Uuid.init),
+                    updatedAt: now,
+                    updatedBy: Uuid(Self.userID))
+                state.withLock { $0.workItems.insert(made, at: 0) }
                 return json(201, Self.encoded(made))
-            case ("PATCH", let id?):
-                guard let at = snapshot.issues.firstIndex(where: { $0.id.value == id }) else {
+            case ("GET", let wid?):
+                guard let item = snapshot.workItems.first(where: { $0.id.value == wid }) else {
                     return HTTPResponse(status: 404)
                 }
-                var issue = snapshot.issues[at]
-                if let status = body?["status"] as? String { issue.status = IssueStatus(rawValue: status) }
-                if let title = body?["title"] as? String { issue.title = title }
-                if body?.keys.contains("assigneeId") == true {
-                    issue.assigneeId = (body?["assigneeId"] as? String).flatMap(Uuid.init)
+                return json(200, Self.encoded(item))
+            case ("PATCH", let wid?):
+                guard let at = snapshot.workItems.firstIndex(where: { $0.id.value == wid }) else {
+                    return HTTPResponse(status: 404)
                 }
-                state.withLock { $0.issues[at] = issue }
-                return json(200, Self.encoded(issue))
-            case ("DELETE", let id?):
-                state.withLock { $0.issues.removeAll { $0.id.value == id } }
+                var item = snapshot.workItems[at]
+                if let title = body?["title"] as? String { item.title = title }
+                if let content = body?["body"] as? String { item.body = content }
+                if let st = body?["state"] as? String { item.state = WorkItemState(rawValue: st) }
+                if let sid = (body?["status"] as? String).flatMap(Uuid.init) { item.statusId = sid }
+                if let p = body?["priority"] as? String { item.priority = WorkItemPriority(rawValue: p) }
+                if body?.keys.contains("assigneeId") == true {
+                    item.assigneeId = (body?["assigneeId"] as? String).flatMap(Uuid.init)
+                }
+                if body?.keys.contains("dueOn") == true {
+                    item.dueOn = body?["dueOn"] as? String
+                }
+                if body?.keys.contains("startsOn") == true {
+                    item.startsOn = body?["startsOn"] as? String
+                }
+                if body?.keys.contains("estimateMinutes") == true {
+                    item.estimateMinutes = body?["estimateMinutes"] as? Int
+                }
+                item.updatedAt = now
+                state.withLock { $0.workItems[at] = item }
+                let changed = ChangedWorkItem(
+                    assigneeId: item.assigneeId, body: item.body, bodyFormat: item.bodyFormat,
+                    commentCount: item.commentCount, completedAt: item.completedAt, createdAt: item.createdAt,
+                    createdBy: item.createdBy, depth: item.depth, dueOn: item.dueOn,
+                    estimateMinutes: item.estimateMinutes, id: item.id, number: item.number,
+                    parentId: item.parentId, previousUpdatedBy: nil, priority: item.priority,
+                    projectId: item.projectId, rank: item.rank, remainingMinutes: item.remainingMinutes,
+                    startsOn: item.startsOn, state: item.state, statusId: item.statusId,
+                    title: item.title, typeId: item.typeId, updatedAt: item.updatedAt, updatedBy: item.updatedBy)
+                return json(200, Self.encoded(changed))
+            case ("DELETE", let wid?):
+                state.withLock { $0.workItems.removeAll { $0.id.value == wid } }
                 return HTTPResponse(status: 204)
             default:
                 return HTTPResponse(status: 404)
@@ -970,12 +1176,12 @@ final class FakeServer: HTTPTransport {
                 (URLComponents(url: request.url, resolvingAgainstBaseURL: false)?.queryItems ?? []).first {
                     $0.name == "q"
                 }?.value ?? ""
-            let hits = snapshot.issues.filter { $0.title.localizedCaseInsensitiveContains(q) }.map {
-                #"{"id":"\#($0.id.value)","title":"\#($0.title)","excerpt":null,"at":"2026-11-10T12:00:00.000Z","target":{"type":"issue","issueId":"\#($0.id.value)"}}"#
+            let hits = snapshot.workItems.filter { $0.title.localizedCaseInsensitiveContains(q) }.map {
+                #"{"id":"\#($0.id.value)","title":"\#($0.title)","excerpt":null,"at":"2026-11-10T12:00:00.000Z","target":{"type":"work_item","itemId":"\#($0.id.value)"}}"#
             }
             return json(
                 200,
-                "{\"groups\":[{\"source\":\"issues\",\"more\":false,\"hits\":[\(hits.joined(separator: ","))]}],\"partial\":false,\"skipped\":[]}"
+                "{\"groups\":[{\"source\":\"projects\",\"more\":false,\"hits\":[\(hits.joined(separator: ","))]}],\"partial\":false,\"skipped\":[]}"
             )
         case ("POST", _) where path.hasPrefix("/api/messages/") && path.hasSuffix("/link-preview"):
             guard hasSession, snapshot.sessionValid else { return unauthenticated() }
@@ -1377,6 +1583,26 @@ final class FakeServer: HTTPTransport {
             }
             return json(404, #"{"error":{"code":"ROUTE_NOT_FOUND","message":"x"}}"#)
         }
+    }
+
+    static func defaultProjectStatuses() -> [ProjectStatus] {
+        [
+            ProjectStatus(
+                category: .`open`, glyph: .dashed, id: idAt(43_001), name: "Backlog", position: 0, tone: .neutral),
+            ProjectStatus(
+                category: .`open`, glyph: .half, id: idAt(43_002), name: "In Progress", position: 1, tone: .blue),
+            ProjectStatus(
+                category: .`open`, glyph: .threeQuarters, id: idAt(43_003), name: "Review", position: 2, tone: .violet),
+            ProjectStatus(category: .done, glyph: .check, id: idAt(43_004), name: "Done", position: 3, tone: .green),
+        ]
+    }
+
+    static func defaultProjectTypes() -> [ProjectType] {
+        [
+            ProjectType(contains: false, glyph: .task, id: idAt(44_001), name: "Task", position: 0),
+            ProjectType(contains: false, glyph: .bug, id: idAt(44_002), name: "Bug", position: 1),
+            ProjectType(contains: true, glyph: .epic, id: idAt(44_003), name: "Epic", position: 2),
+        ]
     }
 
     /// A channel's bookmarks: listed oldest first, and the same address added again is the one already there.

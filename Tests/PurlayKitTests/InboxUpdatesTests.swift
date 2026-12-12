@@ -9,7 +9,7 @@ import Testing
 @Suite("the inbox's updates")
 struct InboxUpdatesTests {
     private func entry(
-        _ n: Int, kind: String = "issue_assigned", module: String = "issues", read: Bool = false,
+        _ n: Int, kind: String = "work_item_assigned", module: String = "projects", read: Bool = false,
         title: String? = "Fix login"
     ) -> InboxEntry {
         let at = Date().addingTimeInterval(TimeInterval(-n * 60)).formatted(
@@ -19,7 +19,7 @@ struct InboxUpdatesTests {
             InboxEntry.self,
             """
             {"id":"\(idAt(20_000 + n).value)","module":"\(module)","kind":"\(kind)","actorId":"00000000-0000-4000-8000-0000000000aa",\
-            "subject":{"type":"issue","id":"\(idAt(30_000 + n).value)"},"params":\(params),\
+            "subject":{"type":"work_item","id":"\(idAt(30_000 + n).value)"},"params":\(params),\
             "readAt":\(read ? "\"\(at)\"" : "null"),"createdAt":"\(at)"}
             """)
     }
@@ -38,7 +38,7 @@ struct InboxUpdatesTests {
     @Test("a notice of a known kind is said by its subject, and a kind this app does not know is said plainly")
     func rows() {
         let known = InboxUpdates.row(entry(1))
-        #expect(known.kind == .issueAssigned)
+        #expect(known.kind == .workItemAssigned)
         #expect(known.title == "Fix login")
         #expect(known.isUnread)
         let unknown = InboxUpdates.row(entry(2, kind: "invoice_paid", module: "billing", read: true))
@@ -52,8 +52,8 @@ struct InboxUpdatesTests {
             FakeServer.decoded(
                 InboxEntry.self,
                 """
-                {"id":"\(idAt(1).value)","module":"issues","kind":"issue_assigned","actorId":null,\
-                "subject":{"type":"issue","id":"\(idAt(2).value)"},"params":{"title":42},"readAt":null,\
+                {"id":"\(idAt(1).value)","module":"projects","kind":"work_item_assigned","actorId":null,\
+                "subject":{"type":"work_item","id":"\(idAt(2).value)"},"params":{"title":42},"readAt":null,\
                 "createdAt":"2026-11-10T10:00:00.000Z"}
                 """))
         #expect(row.title == nil)
@@ -136,22 +136,22 @@ struct InboxUpdatesTests {
 }
 
 extension InboxUpdatesTests {
-    @Test("an assigned issue opens the issues page, and reads the notice")
-    func opensIssues() async throws {
+    @Test("an assigned work item opens the projects page, and reads the notice")
+    func opensProjects() async throws {
         let h = ModelHarness()
         let note = InboxUpdates.row(
             FakeServer.decoded(
                 InboxEntry.self,
                 """
-                {"id":"\(idAt(1).value)","module":"issues","kind":"issue_assigned","actorId":null,\
-                "subject":{"type":"issue","id":"\(idAt(2).value)"},"params":{"title":"Fix"},"readAt":null,\
+                {"id":"\(idAt(1).value)","module":"projects","kind":"work_item_assigned","actorId":null,\
+                "subject":{"type":"work_item","id":"\(idAt(2).value)"},"params":{"title":"Fix"},"readAt":null,\
                 "createdAt":"2026-11-10T10:00:00.000Z"}
                 """))
         h.server.edit { $0.inboxEntries = [] }
         await h.signedIn()
         let url = await h.model.openUpdate(note)
         #expect(url == nil)
-        #expect(h.model.issuesOpen)
+        #expect(h.model.projectsOpen)
     }
 }
 

@@ -179,7 +179,7 @@ extension AppModel {
             try Task.checkCancellation()
             searchResults = page.data.filter { !isPersonallyDeleted($0.id) }
             searchCursor = page.nextCursor
-            await findIssues(typed, generation: generation)
+            await findWorkItems(typed, generation: generation)
             guard generation == searchGeneration else { return }
             try Task.checkCancellation()
             searchStatus = .done
@@ -199,16 +199,16 @@ extension AppModel {
         }
     }
 
-    /// The issues that match the same words. Only without filters, which are the messages' own; a source that cannot answer leaves
+    /// The work items that match the same words. Only without filters, which are the messages' own; a source that cannot answer leaves
     /// the messages as they are, since the find says which source it skipped and the messages are what was asked for.
-    private func findIssues(_ typed: String, generation: Int) async {
-        guard hasModule(.issues), searchHasFilters == false, let api, let workspace else { return }
+    private func findWorkItems(_ typed: String, generation: Int) async {
+        guard hasModule(.projects), searchHasFilters == false, let api, let workspace else { return }
         guard
             let found = try? await api.findAcrossSources(
                 workspaceId: workspace.id.value, query: FindQuery(limit: 5, q: typed)),
             generation == searchGeneration
         else { return }
-        searchIssues = found.groups.filter { $0.source == "issues" }.flatMap(\.hits)
+        searchWorkItems = found.groups.filter { $0.source == "projects" || $0.source == "issues" }.flatMap(\.hits)
     }
 
     private func searchRequest(before: Uuid?, q: String) -> SearchQuery {
@@ -267,7 +267,7 @@ extension AppModel {
     private func resetSearchResults() {
         loadingMoreResults = false
         searchResults = []
-        searchIssues = []
+        searchWorkItems = []
         searchCursor = nil
     }
 
@@ -284,7 +284,7 @@ extension AppModel {
         _ = await revealMessage(message.id, in: message.channelId)
     }
 
-    func revealMessage(_ messageID: Uuid, in expectedChannel: Uuid) async -> Bool {
+    public func revealMessage(_ messageID: Uuid, in expectedChannel: Uuid) async -> Bool {
         guard let api, let engine else { return false }
         let context = contextGeneration
         navigationGeneration += 1

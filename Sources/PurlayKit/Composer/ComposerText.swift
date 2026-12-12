@@ -103,20 +103,60 @@ public enum ComposerText {
         return String(decoding: units, as: UTF16.self)
     }
 
+    /// Structured data kind automatically fenced as a styled block when pasted.
+    public enum StructuredPasteKind: Equatable, Sendable {
+        case json
+        case csv
+    }
+
     public static func isLongPaste(_ pasted: String) -> Bool {
         pasted.split(separator: "\n", omittingEmptySubsequences: false).count > pasteFenceAfterLines
     }
 
+    /// Detects valid JSON objects/arrays or structured CSV/TSV pasted from clipboard and wraps them in a fenced block.
+    public static func detectStructuredPaste(_ pasted: String) -> (kind: StructuredPasteKind, formatted: String)? {
+        let trimmed = pasted.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !trimmed.hasPrefix("```") else { return nil }
+
+        if (trimmed.hasPrefix("{") && trimmed.hasSuffix("}"))
+            || (trimmed.hasPrefix("[") && trimmed.hasSuffix("]")),
+            let data = trimmed.data(using: .utf8),
+            let parsed = try? JSONSerialization.jsonObject(with: data),
+            parsed is [String: Any] || parsed is [Any]
+        {
+            var body = trimmed
+            if JSONSerialization.isValidJSONObject(parsed),
+                let prettyData = try? JSONSerialization.data(
+                    withJSONObject: parsed, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]),
+                let pretty = String(data: prettyData, encoding: .utf8)
+            {
+                let fencedPretty = asCodeBlock(pretty, language: "json")
+                if fencedPretty.utf16.count <= ContractConstants.messageContentMax {
+                    return (.json, fencedPretty)
+                }
+                body = trimmed
+            }
+            return (.json, asCodeBlock(body, language: "json"))
+        }
+
+        if CSVParser.looksLikeStructuredCSV(trimmed) {
+            return (.csv, asCodeBlock(trimmed, language: "csv"))
+        }
+
+        return nil
+    }
+
     /// The paste as a fenced block, one backtick longer than the longest run it has at the start of a line, so it cannot close early.
-    public static func asCodeBlock(_ pasted: String) -> String {
+    public static func asCodeBlock(_ pasted: String, language: String? = nil) -> String {
         var longest = 2
         for line in pasted.split(separator: "\n", omittingEmptySubsequences: false) {
             longest = max(longest, line.utf16.prefix(while: { $0 == 0x60 }).count)
         }
         let fence = String(repeating: "`", count: longest + 1)
+        let info = language?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         var body = Array(pasted.utf16)
-        while body.last == 0x0A { body.removeLast() }
-        return "\(fence)\n\(String(decoding: body, as: UTF16.self))\n\(fence)"
+        while body.last == 0x0A || body.last == 0x0D { body.removeLast() }
+        return "\(fence)\(info)\n\(String(decoding: body, as: UTF16.self))\n\(fence)"
     }
 
     /// Rows to show: as many as the lines, within the bounds that keep the composer a line and not a page.

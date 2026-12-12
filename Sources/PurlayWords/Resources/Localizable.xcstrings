@@ -45,6 +45,151 @@
         }
       }
     },
+    "%lld days late": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day late"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days late"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld gün gecikti"
+          }
+        }
+      }
+    },
+    "%lld items": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld items"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld iş"
+          }
+        }
+      }
+    },
+    "%lld items selected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld item selected"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld items selected"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld iş seçildi"
+          }
+        }
+      }
+    },
+    "%lld minutes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld minute"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld minutes"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld dk"
+          }
+        }
+      }
+    },
+    "%lld overdue items": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld overdue item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld overdue items"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld gecikmiş"
+          }
+        }
+      }
+    },
     "%lld replies": {
       "localizations": {
         "en": {
@@ -209,6 +354,56 @@
         }
       }
     },
+    "Active Projects": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etkin Projeler"
+          }
+        }
+      }
+    },
+    "Active Projects Label": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etkin"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active"
+          }
+        }
+      }
+    },
+    "Add a work item…": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir iş kalemi ekleyin…"
+          }
+        }
+      }
+    },
+    "Add context, acceptance criteria or notes…": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlam, kabul kriterleri veya notlar ekleyin…"
+          }
+        }
+      }
+    },
     "All": {
       "localizations": {
         "tr": {
@@ -225,6 +420,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arşivlendi"
+          }
+        }
+      }
+    },
+    "Archived Projects": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arşivlenen Projeler"
           }
         }
       }
@@ -249,6 +455,50 @@
         }
       }
     },
+    "Assignee": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorumlu"
+          }
+        }
+      }
+    },
+    "At Risk": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riskli"
+          }
+        }
+      }
+    },
+    "Blocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engellenmiş"
+          }
+        }
+      }
+    },
+    "Board": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pano"
+          }
+        }
+      }
+    },
     "Browse Channels": {
       "localizations": {
         "tr": {
@@ -269,6 +519,17 @@
         }
       }
     },
+    "Card Density": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kart Yoğunluğu"
+          }
+        }
+      }
+    },
     "Channels": {
       "localizations": {
         "tr": {
@@ -279,12 +540,56 @@
         }
       }
     },
+    "Chat": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sohbet"
+          }
+        }
+      }
+    },
     "Check your connection, then try again.": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Bağlantınızı kontrol edin, sonra yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Clear Selection": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçimi Temizle"
+          }
+        }
+      }
+    },
+    "Comfortable Cards": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rahat"
+          }
+        }
+      }
+    },
+    "Compact Cards": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kompakt"
           }
         }
       }
@@ -305,16 +610,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Odak Modu değiştirilemedi. Yeniden deneyin."
-          }
-        }
-      }
-    },
-    "Could not change that issue. Try again.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu sorun değiştirilemedi. Yeniden deneyin."
           }
         }
       }
@@ -559,6 +854,28 @@
         }
       }
     },
+    "Could not update that project item. Try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iş kalemi güncellenemedi. Yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Couldn’t load projects.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projeler yüklenemedi."
+          }
+        }
+      }
+    },
     "Couldn’t send message.": {
       "localizations": {
         "tr": {
@@ -575,6 +892,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kanal Oluştur"
+          }
+        }
+      }
+    },
+    "Create Item": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş Oluştur"
+          }
+        }
+      }
+    },
+    "Create Project": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proje Oluştur"
+          }
+        }
+      }
+    },
+    "Create a project to organize deliverables, track health and plan work with your team.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekibinizle teslimatları düzenlemek, proje sağlığını izlemek ve iş planlamak için bir proje oluşturun."
           }
         }
       }
@@ -599,12 +949,67 @@
         }
       }
     },
+    "Delete Work Item": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş Kalemini Sil"
+          }
+        }
+      }
+    },
+    "Description": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açıklama"
+          }
+        }
+      }
+    },
     "Dismiss": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Kapat"
+          }
+        }
+      }
+    },
+    "Do Later": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha Sonra"
+          }
+        }
+      }
+    },
+    "Do Next Week": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gelecek Hafta"
+          }
+        }
+      }
+    },
+    "Do Today": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugün Yapılacak"
           }
         }
       }
@@ -619,6 +1024,39 @@
         }
       }
     },
+    "Due Date": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son Tarih"
+          }
+        }
+      }
+    },
+    "Due Today": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugün"
+          }
+        }
+      }
+    },
+    "Estimate": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tahmin"
+          }
+        }
+      }
+    },
     "File storage is unavailable right now.": {
       "localizations": {
         "tr": {
@@ -629,12 +1067,45 @@
         }
       }
     },
+    "Filter work items": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş kalemlerini filtrele"
+          }
+        }
+      }
+    },
     "Give only the server's address, without a path.": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Yalnızca sunucu adresini yazın, yol eklemeden."
+          }
+        }
+      }
+    },
+    "Hide Completed": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamamlananları Gizle"
+          }
+        }
+      }
+    },
+    "High": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yüksek"
           }
         }
       }
@@ -669,6 +1140,17 @@
         }
       }
     },
+    "Items without a project, including quick tasks and triage notes, live here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hızlı görevler ve ayrıştırma notları dahil bir projeye bağlı olmayan işler burada durur."
+          }
+        }
+      }
+    },
     "Join": {
       "localizations": {
         "tr": {
@@ -699,12 +1181,34 @@
         }
       }
     },
+    "List": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste"
+          }
+        }
+      }
+    },
     "Load Earlier Messages": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Önceki Mesajları Yükle"
+          }
+        }
+      }
+    },
+    "Loading projects…": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projeler yükleniyor…"
           }
         }
       }
@@ -719,6 +1223,17 @@
         }
       }
     },
+    "Low": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Düşük"
+          }
+        }
+      }
+    },
     "Mark All as Read": {
       "localizations": {
         "tr": {
@@ -729,12 +1244,45 @@
         }
       }
     },
+    "Mark Complete": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamamlandı İşaretle"
+          }
+        }
+      }
+    },
+    "Medium": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orta"
+          }
+        }
+      }
+    },
     "Mentions": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Bahsetmeler"
+          }
+        }
+      }
+    },
+    "Mine": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bana Atananlar"
           }
         }
       }
@@ -759,12 +1307,117 @@
         }
       }
     },
+    "My Work": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşlerim"
+          }
+        }
+      }
+    },
     "New Channel": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Yeni Kanal"
+          }
+        }
+      }
+    },
+    "New Project": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni Proje"
+          }
+        }
+      }
+    },
+    "New Work Item": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni İş Kalemi"
+          }
+        }
+      }
+    },
+    "No Date": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarih Yok"
+          }
+        }
+      }
+    },
+    "No Matching Work Items": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Matching Work Items"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eşleşen İş Öğesi Yok"
+          }
+        }
+      }
+    },
+    "No Priority": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öncelik Yok"
+          }
+        }
+      }
+    },
+    "No Project": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projesiz"
+          }
+        }
+      }
+    },
+    "No Projects Yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz Proje Yok"
+          }
+        }
+      }
+    },
+    "No Unassigned Items": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projesiz İş Yok"
           }
         }
       }
@@ -779,6 +1432,39 @@
         }
       }
     },
+    "Nothing Assigned to You": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size Atanmış İş Yok"
+          }
+        }
+      }
+    },
+    "Off Track": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gecikmede"
+          }
+        }
+      }
+    },
+    "On Track": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yolunda"
+          }
+        }
+      }
+    },
     "Online": {
       "localizations": {
         "tr": {
@@ -789,12 +1475,143 @@
         }
       }
     },
+    "Open Items": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık"
+          }
+        }
+      }
+    },
+    "Open in App": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulamada Aç"
+          }
+        }
+      }
+    },
     "Open a channel, or start a conversation with your team.": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Bir kanal açın ya da ekibinizle konuşma başlatın."
+          }
+        }
+      }
+    },
+    "Operations": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Operasyonlar"
+          }
+        }
+      }
+    },
+    "Overdue": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gecikmiş"
+          }
+        }
+      }
+    },
+    "Overdue Only": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca Gecikenler"
+          }
+        }
+      }
+    },
+    "Overview": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genel Bakış"
+          }
+        }
+      }
+    },
+    "Plan For…": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planla…"
+          }
+        }
+      }
+    },
+    "Priority": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öncelik"
+          }
+        }
+      }
+    },
+    "Product Launch": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ürün Lansmanı"
+          }
+        }
+      }
+    },
+    "Project Key": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proje Anahtarı"
+          }
+        }
+      }
+    },
+    "Project Name": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proje Adı"
+          }
+        }
+      }
+    },
+    "Projects": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projeler"
           }
         }
       }
@@ -829,12 +1646,40 @@
         }
       }
     },
+    "Reopen Item": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden Aç"
+          }
+        }
+      }
+    },
     "Reply": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Yanıtla"
+          }
+        }
+      }
+    },
+    "Reset Filters Label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset Filters"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtreleri Sıfırla"
           }
         }
       }
@@ -865,6 +1710,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ara"
+          }
+        }
+      }
+    },
+    "Select": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seç"
           }
         }
       }
@@ -949,6 +1805,17 @@
         }
       }
     },
+    "Software Delivery": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yazılım Teslimatı"
+          }
+        }
+      }
+    },
     "Some of your data on this device could not be removed. Purlay tries again when you next sign out, or when someone else signs in here.": {
       "localizations": {
         "tr": {
@@ -969,6 +1836,17 @@
         }
       }
     },
+    "Spacious Cards": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geniş"
+          }
+        }
+      }
+    },
     "Star": {
       "localizations": {
         "tr": {
@@ -985,6 +1863,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yıldızlı"
+          }
+        }
+      }
+    },
+    "Start Date": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç Tarihi"
+          }
+        }
+      }
+    },
+    "Template": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şablon"
           }
         }
       }
@@ -1219,6 +2119,17 @@
         }
       }
     },
+    "This permanently removes the work item and cannot be undone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu işlem iş kalemini kalıcı olarak siler ve geri alınamaz."
+          }
+        }
+      }
+    },
     "This picture cannot be read.": {
       "localizations": {
         "tr": {
@@ -1289,6 +2200,17 @@
         }
       }
     },
+    "To Plan": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planlanacak"
+          }
+        }
+      }
+    },
     "To delete your account, sign in again first.": {
       "localizations": {
         "tr": {
@@ -1339,6 +2261,23 @@
         }
       }
     },
+    "Try adjusting or clearing your active filters.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try adjusting or clearing your active filters."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etkin filtrelerinizi değiştirmeyi veya temizlemeyi deneyin."
+          }
+        }
+      }
+    },
     "Two-Step Verification Required": {
       "localizations": {
         "tr": {
@@ -1355,6 +2294,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Purlay sunucunuzun adresini yazın."
+          }
+        }
+      }
+    },
+    "Unassigned": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atanmamış"
           }
         }
       }
@@ -1389,6 +2339,28 @@
         }
       }
     },
+    "Updated": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güncellendi"
+          }
+        }
+      }
+    },
+    "Urgent": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acil"
+          }
+        }
+      }
+    },
     "Use a web address, starting with https.": {
       "localizations": {
         "tr": {
@@ -1405,6 +2377,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tarayıcı bekleniyor…"
+          }
+        }
+      }
+    },
+    "Work Status": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durum"
+          }
+        }
+      }
+    },
+    "Work item title": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş kalemi başlığı"
+          }
+        }
+      }
+    },
+    "Work items assigned to you across projects appear here for personal planning.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projeler genelinde size atanan iş kalemleri kişisel planlama için burada görünür."
           }
         }
       }

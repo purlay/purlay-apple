@@ -29,7 +29,7 @@ struct EngineWordsTests {
             .tooManyFiles,
             .readFailed, .loginItemFailed, .sendHeld(""), .sendHeld("# general"), .saveFailed, .fileNotWritten,
             .filesNotRead(["a.pdf", "b.png"]), .savedFull, .pinFailed, .pinsFull, .bookmarkFailed, .unreadFailed,
-            .deepWorkFailed, .awayFailed, .groupFailed, .issueFailed, .joinFailed, .leaveFailed, .lastMember,
+            .deepWorkFailed, .awayFailed, .groupFailed, .projectFailed, .joinFailed, .leaveFailed, .lastMember,
             .starFailed, .threadFailed, .resolveFailed, .followFailed, .editFailed, .deleteFailed, .profileFailed,
             .reactionFailed, .reactionLimit, .loadFailed, .knowledgeFailed, .knowledgeConflict,
         ]
@@ -51,6 +51,7 @@ struct EngineWordsTests {
     /// Every sentence the engine's words can say, with what it takes to say the ones that carry a value.
     private static var everySentence: [LocalizedStringResource] {
         EngineWords.fixed
+            + ProjectsWords.fixed
             + problems.flatMap { [EngineWords.problem($0).title, EngineWords.problem($0).detail] }
             + signIns.compactMap(EngineWords.signIn) + notices.compactMap(EngineWords.notice)
             + uploads.map(EngineWords.upload) + erasures.compactMap(EngineWords.erasure)
