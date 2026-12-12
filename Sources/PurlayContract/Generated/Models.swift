@@ -12858,15 +12858,13 @@ public struct InvitationTokenRequest: Sendable, Hashable, Codable {
 
 public struct ItemMention: Sendable, Hashable, Codable {
     public var commentId: Uuid?
-    public var excerpt: String
     public var item: Item
     public var referencedAt: Timestamp
     public var referencedBy: Uuid?
     public var source: ItemMentionSource
 
-    public init(commentId: Uuid?, excerpt: String, item: Item, referencedAt: Timestamp, referencedBy: Uuid?, source: ItemMentionSource) {
+    public init(commentId: Uuid?, item: Item, referencedAt: Timestamp, referencedBy: Uuid?, source: ItemMentionSource) {
         self.commentId = commentId
-        self.excerpt = excerpt
         self.item = item
         self.referencedAt = referencedAt
         self.referencedBy = referencedBy
@@ -12875,7 +12873,6 @@ public struct ItemMention: Sendable, Hashable, Codable {
 
     private enum CodingKeys: String, CodingKey {
         case commentId
-        case excerpt
         case item
         case referencedAt
         case referencedBy
@@ -12885,7 +12882,6 @@ public struct ItemMention: Sendable, Hashable, Codable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.commentId = try container.decode(Uuid?.self, forKey: .commentId)
-        self.excerpt = try container.decode(String.self, forKey: .excerpt)
         self.item = try container.decode(Item.self, forKey: .item)
         self.referencedAt = try container.decode(Timestamp.self, forKey: .referencedAt)
         self.referencedBy = try container.decode(Uuid?.self, forKey: .referencedBy)
@@ -12895,7 +12891,6 @@ public struct ItemMention: Sendable, Hashable, Codable {
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(self.commentId, forKey: .commentId)
-        try container.encode(self.excerpt, forKey: .excerpt)
         try container.encode(self.item, forKey: .item)
         try container.encode(self.referencedAt, forKey: .referencedAt)
         try container.encode(self.referencedBy, forKey: .referencedBy)
@@ -20102,15 +20097,13 @@ public struct SavedView: Sendable, Hashable, Codable {
 }
 
 public struct SavedViewDefinition: Sendable, Hashable, Codable {
-    public var density: Density?
     public var fields: Fields?
     public var filter: Filter?
     public var group: Group?
     public var only: Only?
     public var sort: Sort?
 
-    public init(density: Density? = nil, fields: Fields? = nil, filter: Filter? = nil, group: Group? = nil, only: Only? = nil, sort: Sort? = nil) {
-        self.density = density
+    public init(fields: Fields? = nil, filter: Filter? = nil, group: Group? = nil, only: Only? = nil, sort: Sort? = nil) {
         self.fields = fields
         self.filter = filter
         self.group = group
@@ -20119,7 +20112,6 @@ public struct SavedViewDefinition: Sendable, Hashable, Codable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case density
         case fields
         case filter
         case group
@@ -20136,7 +20128,6 @@ public struct SavedViewDefinition: Sendable, Hashable, Codable {
                 forKey: .v, in: container,
                 debugDescription: "expected 1, found \(vTag)")
         }
-        self.density = try container.decodeIfPresent(Density.self, forKey: .density)
         self.fields = try container.decodeIfPresent(Fields.self, forKey: .fields)
         self.filter = try container.decodeIfPresent(Filter.self, forKey: .filter)
         self.group = try container.decodeIfPresent(Group.self, forKey: .group)
@@ -20146,50 +20137,12 @@ public struct SavedViewDefinition: Sendable, Hashable, Codable {
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encodeIfPresent(self.density, forKey: .density)
         try container.encodeIfPresent(self.fields, forKey: .fields)
         try container.encodeIfPresent(self.filter, forKey: .filter)
         try container.encodeIfPresent(self.group, forKey: .group)
         try container.encodeIfPresent(self.only, forKey: .only)
         try container.encodeIfPresent(self.sort, forKey: .sort)
         try container.encode(1, forKey: .v)
-    }
-
-    public enum Density: Sendable, Hashable, Codable {
-        case compact
-        case comfortable
-        case spacious
-        /// A value this client was not built for.
-        case unknown(String)
-
-        public static let known: [Density] = [.compact, .comfortable, .spacious]
-
-        public init(rawValue: String) {
-            switch rawValue {
-                case "compact": self = .compact
-                case "comfortable": self = .comfortable
-                case "spacious": self = .spacious
-                default: self = .unknown(rawValue)
-            }
-        }
-
-        public var rawValue: String {
-            switch self {
-                case .compact: return "compact"
-                case .comfortable: return "comfortable"
-                case .spacious: return "spacious"
-                case .unknown(let value): return value
-            }
-        }
-
-        public init(from decoder: any Decoder) throws {
-            self.init(rawValue: try decoder.singleValueContainer().decode(String.self))
-        }
-
-        public func encode(to encoder: any Encoder) throws {
-            var container = encoder.singleValueContainer()
-            try container.encode(rawValue)
-        }
     }
 
     public struct Fields: Sendable, Hashable, Codable {
@@ -28373,15 +28326,13 @@ public struct UpdateSavedViewRequest: Sendable, Hashable, Codable {
     }
 
     public struct Definition: Sendable, Hashable, Codable {
-        public var density: Density?
         public var fields: Fields?
         public var filter: Filter?
         public var group: Group?
         public var only: Only?
         public var sort: Sort?
 
-        public init(density: Density? = nil, fields: Fields? = nil, filter: Filter? = nil, group: Group? = nil, only: Only? = nil, sort: Sort? = nil) {
-            self.density = density
+        public init(fields: Fields? = nil, filter: Filter? = nil, group: Group? = nil, only: Only? = nil, sort: Sort? = nil) {
             self.fields = fields
             self.filter = filter
             self.group = group
@@ -28390,7 +28341,6 @@ public struct UpdateSavedViewRequest: Sendable, Hashable, Codable {
         }
 
         private enum CodingKeys: String, CodingKey {
-            case density
             case fields
             case filter
             case group
@@ -28407,7 +28357,6 @@ public struct UpdateSavedViewRequest: Sendable, Hashable, Codable {
                     forKey: .v, in: container,
                     debugDescription: "expected 1, found \(vTag)")
             }
-            self.density = try container.decodeIfPresent(Density.self, forKey: .density)
             self.fields = try container.decodeIfPresent(Fields.self, forKey: .fields)
             self.filter = try container.decodeIfPresent(Filter.self, forKey: .filter)
             self.group = try container.decodeIfPresent(Group.self, forKey: .group)
@@ -28417,50 +28366,12 @@ public struct UpdateSavedViewRequest: Sendable, Hashable, Codable {
 
         public func encode(to encoder: any Encoder) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
-            try container.encodeIfPresent(self.density, forKey: .density)
             try container.encodeIfPresent(self.fields, forKey: .fields)
             try container.encodeIfPresent(self.filter, forKey: .filter)
             try container.encodeIfPresent(self.group, forKey: .group)
             try container.encodeIfPresent(self.only, forKey: .only)
             try container.encodeIfPresent(self.sort, forKey: .sort)
             try container.encode(1, forKey: .v)
-        }
-
-        public enum Density: Sendable, Hashable, Codable {
-            case compact
-            case comfortable
-            case spacious
-            /// A value this client was not built for.
-            case unknown(String)
-
-            public static let known: [Density] = [.compact, .comfortable, .spacious]
-
-            public init(rawValue: String) {
-                switch rawValue {
-                    case "compact": self = .compact
-                    case "comfortable": self = .comfortable
-                    case "spacious": self = .spacious
-                    default: self = .unknown(rawValue)
-                }
-            }
-
-            public var rawValue: String {
-                switch self {
-                    case .compact: return "compact"
-                    case .comfortable: return "comfortable"
-                    case .spacious: return "spacious"
-                    case .unknown(let value): return value
-                }
-            }
-
-            public init(from decoder: any Decoder) throws {
-                self.init(rawValue: try decoder.singleValueContainer().decode(String.self))
-            }
-
-            public func encode(to encoder: any Encoder) throws {
-                var container = encoder.singleValueContainer()
-                try container.encode(rawValue)
-            }
         }
 
         public struct Fields: Sendable, Hashable, Codable {

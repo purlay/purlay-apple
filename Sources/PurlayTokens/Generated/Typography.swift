@@ -117,12 +117,9 @@ public enum Typography {
     /// Şablon kartının açıklama satırı (Onaylı Projeler tasarımı (2026-11-30, v4))
     public static let cardLine = TypeStyle(
         name: "card-line", family: .work, size: 13, lineHeight: 1.5385, weight: 400, tracking: 0)
-    /// Geniş yoğunluktaki pano kartının başlığı: iki satır, 16/24 (Pano tasarımı v1, D-394)
-    public static let cardTitleSpacious = TypeStyle(
-        name: "card-title-spacious", family: .work, size: 16, lineHeight: 1.5, weight: 500, tracking: -0.011)
     /// Boş ve hata durumunun açıklaması (Onaylı Projeler tasarımı (2026-11-30, v4))
     public static let lede = TypeStyle(
         name: "lede", family: .work, size: 14, lineHeight: 1.4286, weight: 400, tracking: 0)
 
-    public static let all: [TypeStyle] = [display, title, heading, body, label, caption, code, pageTitle, pageTitleNarrow, panelTitle, dialogTitle, workspace, emptyTitle, control, fine, row, prose, comment, counter, note, meta, navCount, pill, groupPill, summaryFigure, pillSmall, door, soon, badgeCount, initialsXs, initialsSm, initials, initialsMd, initialsLg, fineLoose, metaLoose, cardLine, cardTitleSpacious, lede]
+    public static let all: [TypeStyle] = [display, title, heading, body, label, caption, code, pageTitle, pageTitleNarrow, panelTitle, dialogTitle, workspace, emptyTitle, control, fine, row, prose, comment, counter, note, meta, navCount, pill, groupPill, summaryFigure, pillSmall, door, soon, badgeCount, initialsXs, initialsSm, initials, initialsMd, initialsLg, fineLoose, metaLoose, cardLine, lede]
 }
