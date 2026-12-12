@@ -51,14 +51,18 @@ private struct OpenLinkSheet: View {
                 Text("Enter a valid Purlay channel or message link.")
                     .font(.callout).foregroundStyle(Colors.dangerText.style)
             }
-            HStack {
+            HStack(spacing: Spacing.space2) {
                 Spacer()
                 Button(role: .cancel) {
                     dismiss()
                 } label: {
                     Text(SharedWords.cancel)
-                }.keyboardShortcut(.cancelAction)
-                Button("Open", action: open).keyboardShortcut(.defaultAction)
+                }
+                .keyboardShortcut(.cancelAction)
+                .purlayActionButton(.secondary)
+                Button("Open", action: open)
+                    .keyboardShortcut(.defaultAction)
+                    .purlayActionButton(.primary)
                     .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }

@@ -6,6 +6,9 @@ User-facing changes to Purlay for macOS. Releases require macOS 26 or later.
 
 ### New
 
+- **Projects module (0.10.2).** Full Overview (KPI cards & health tracking), My Work (4 planning buckets with bulk move), No Project triage, Project List & 6-tone Kanban Board views with 3 card densities, and a right-hand Work Item Inspector injected via shared `FeatureProjects`.
+- **macOS Liquid Glass & tonal-depth redesign.** Redesigned left rail with Workspace Header Card, Chat/Projects segmented mode switcher, `⌘K` Quick Jump pill, Floating User Footer Card, elevated conversation canvas (`Brand.canvas`) with clickable `PRJ-12` work item chips, floating hover `ActionBar`, and floating glass `Composer`.
+- **Workspace Time Zone setting** in Workspace Settings and live **Mac Demo Preview** (`PURLAY_DEMO_PREVIEW=1`) across two seeded workspaces.
 - **Forward a message** to another channel or conversation, with a note if you want one, from its menu. It is sent as your
   own message with the original's link, as the web app does.
 - **Share…** a message's link from its menu.

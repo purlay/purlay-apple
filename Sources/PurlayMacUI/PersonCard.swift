@@ -1,5 +1,6 @@
 #if os(macOS)
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import SwiftUI
@@ -35,8 +36,8 @@ struct PersonCard: View {
                 Avatar(user: user, size: Size.sizeAvatarLg * 1.6)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(user.displayName).typeStyle(Typography.title).lineLimit(2)
-                    Text("@" + user.username).typeStyle(Typography.caption).foregroundStyle(.secondary)
-                    if let title = card?.title { Text(title).font(.callout).foregroundStyle(.secondary) }
+                    Text("@" + user.username).typeStyle(Typography.caption).foregroundStyle(Brand.inkMuted)
+                    if let title = card?.title { Text(title).font(.callout).foregroundStyle(Brand.inkMuted) }
                 }
             }
             if let card, card.status != nil || card.statusEmoji != nil {
@@ -50,11 +51,11 @@ struct PersonCard: View {
             if let card, let zone = card.timeZone {
                 TimelineView(.everyMinute) { context in
                     Label(localTime(card, zone: zone, at: context.date), systemImage: "clock")
-                        .font(.callout).foregroundStyle(.secondary)
+                        .font(.callout).foregroundStyle(Brand.inkMuted)
                 }
             }
             if card?.isGuest == true {
-                Label("Guest", systemImage: "person.badge.key").font(.callout).foregroundStyle(.secondary)
+                Label("Guest", systemImage: "person.badge.key").font(.callout).foregroundStyle(Brand.inkMuted)
             }
             if user.id != model.me?.user.id {
                 Button {
@@ -63,8 +64,7 @@ struct PersonCard: View {
                 } label: {
                     Label("Message", systemImage: "bubble.left").frame(maxWidth: .infinity)
                 }
-                .glassButton(prominent: true)
-                .controlSize(.large)
+                .purlayActionButton(.primary)
             }
         }
         .padding(Spacing.space4)

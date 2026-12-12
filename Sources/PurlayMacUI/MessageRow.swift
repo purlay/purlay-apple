@@ -1,5 +1,6 @@
 #if os(macOS)
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import PurlayWords
@@ -50,10 +51,11 @@ struct MessageRow: View {
         .padding(.vertical, Spacing.space1)
         .background(background)
         .padding(.top, runGap)
-        .animation(reduceMotion ? nil : Motion.easingStandard.animation(Motion.durationHover), value: hovering)
-        .animation(reduceMotion ? nil : Motion.easingStandard.animation(Motion.durationMark), value: highlighted)
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
+        .animation(Motion.smooth.animation(reduceMotion: reduceMotion), value: highlighted)
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: picking)
         .overlay(alignment: .leading) {
-            if keyboard { Rectangle().fill(NativePalette.focusRing.style).frame(width: Stroke.strokeMarker * 1.5) }
+            if keyboard { Rectangle().fill(Brand.focusRing).frame(width: Stroke.strokeMarker * 1.5) }
         }
         .overlay(alignment: .topTrailing) {
             if (hovering || picking) && !deleted && !editing {
@@ -64,8 +66,8 @@ struct MessageRow: View {
                     delete: { model.deletionTarget = message }
                 )
                 .padding(.trailing, Spacing.space3)
-                .padding(.top, Spacing.space2 + runGap)
-                .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .topTrailing)))
+                .padding(.top, runGap > 0 ? max(0, runGap - Spacing.space2) : 0)
+                .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .topTrailing)))
             }
         }
         // Continuous hover ends when the row scrolls out from under a still pointer, which plain hover does not see.
@@ -94,7 +96,7 @@ struct MessageRow: View {
             Text(message.createdAt.date, format: .dateTime.hour().minute())
                 .typeStyle(Typography.caption)
                 .monospacedDigit()
-                .foregroundStyle(NativePalette.secondary.style)
+                .foregroundStyle(Brand.inkMuted)
                 .opacity(hovering || timestamps ? 1 : 0)
                 .frame(width: Size.sizeAvatarLg, alignment: .trailing)
                 .padding(.top, Stroke.strokeFocus)
@@ -120,7 +122,7 @@ struct MessageRow: View {
     @ViewBuilder private var senderName: some View {
         let name = Text(message.webhookName ?? message.sender?.displayName ?? String(localized: "Purlay"))
             .typeStyle(Typography.heading)
-            .foregroundStyle(NativePalette.ink.style)
+            .foregroundStyle(Brand.ink)
             .lineLimit(1)
         if message.webhookName == nil, let sender = message.sender {
             PersonCardButton(model: model, user: sender) { name }
@@ -137,13 +139,13 @@ struct MessageRow: View {
             Text(message.createdAt.date, format: .dateTime.hour().minute())
                 .typeStyle(Typography.caption)
                 .monospacedDigit()
-                .foregroundStyle(NativePalette.secondary.style)
+                .foregroundStyle(Brand.inkMuted)
                 .help(message.createdAt.date.formatted(date: .complete, time: .standard))
             if message.editedAt != nil && !deleted {
                 Button {
                     showingHistory = true
                 } label: {
-                    Text(SharedWords.edited).typeStyle(Typography.caption).foregroundStyle(NativePalette.tertiary.style)
+                    Text(SharedWords.edited).typeStyle(Typography.caption).foregroundStyle(Brand.inkSubtle)
                 }
                 .buttonStyle(.plain)
                 .help("Show Edit History")
@@ -156,7 +158,7 @@ struct MessageRow: View {
                 Label("Pinned", systemImage: "pin.fill")
                     .labelStyle(.iconOnly)
                     .imageScale(.small)
-                    .foregroundStyle(NativePalette.warning.style)
+                    .foregroundStyle(Brand.warning)
             }
             if model.isSaved(message) {
                 Label {
@@ -181,11 +183,19 @@ struct MessageRow: View {
             Text(message.hiddenForMe == true ? "You deleted this message." : "This message was deleted.")
                 .typeStyle(Typography.body)
                 .italic()
-                .foregroundStyle(NativePalette.tertiary.style)
+                .foregroundStyle(Brand.inkSubtle)
         } else if editing {
             EditBox(message: message, model: model) { model.endEdit() }
         } else {
-            if !message.content.isEmpty { MessageBody(text: message.content) }
+            if !message.content.isEmpty {
+                MessageBody(text: message.content)
+                if model.projectsAvailable {
+                    let refs = WorkItemReferenceParser.references(in: message.content)
+                    if !refs.isEmpty {
+                        WorkItemReferenceChips(model: model, hits: refs)
+                    }
+                }
+            }
             AttachmentList(model: model, attachments: message.attachments)
             LinkPreviewView(model: model, message: message)
         }
@@ -203,7 +213,13 @@ struct MessageRow: View {
     /// hit, nothing at rest, so the canvas shows through.
     private var background: some View {
         RoundedRectangle(cornerRadius: Radius.radiusLg)
-            .fill(highlighted ? AnyShapeStyle(NativePalette.selection.style) : AnyShapeStyle(NativePalette.hover.style))
+            .fill(highlighted ? Brand.accentSubtle : Brand.surface050)
+            .overlay {
+                if hovering && !editing && !highlighted {
+                    RoundedRectangle(cornerRadius: Radius.radiusLg)
+                        .strokeBorder(Brand.borderSubtle, lineWidth: Stroke.strokeHairline)
+                }
+            }
             .opacity(highlighted || (hovering && !editing) ? 1 : 0)
             .padding(.horizontal, Spacing.space2)
     }
@@ -337,19 +353,30 @@ private struct EditBox: View {
                 onPeopleMissing: { Task { await model.refreshPeople() } }, onCancel: done, takesFocus: true
             )
             .padding(Spacing.space2)
-            .background(NativePalette.raised.style, in: .rect(cornerRadius: Radius.radiusLg))
+            .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radiusLg))
             .overlay {
                 RoundedRectangle(cornerRadius: Radius.radiusLg)
-                    .strokeBorder(NativePalette.focusRing.style, lineWidth: Stroke.strokeHairline)
+                    .strokeBorder(Brand.composerFocus, lineWidth: Stroke.strokeHairline)
             }
-            HStack {
-                Text("Escape to cancel, Return to save").font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: Spacing.space2) {
+                HStack(spacing: Spacing.space1) {
+                    KeycapPill("⎋")
+                    Text(SharedWords.cancel)
+                }
+                HStack(spacing: Spacing.space1) {
+                    KeycapPill("↩")
+                    Text("Save")
+                }
                 Spacer()
                 // The box answers Return and Escape itself; window-wide shortcuts here would fire from the palette too.
                 Button(action: done) { Text(SharedWords.cancel) }
-                Button("Save", action: save).buttonStyle(.borderedProminent).disabled(saving)
+                    .purlayActionButton(.secondary, compact: true)
+                Button("Save", action: save)
+                    .purlayActionButton(.primary, compact: true)
+                    .disabled(saving)
             }
-            .controlSize(.small)
+            .font(.caption)
+            .foregroundStyle(Brand.inkMuted)
         }
     }
 
@@ -359,6 +386,46 @@ private struct EditBox: View {
         Task {
             if await model.edit(message, to: state.text) { done() } else { saving = false }
         }
+    }
+}
+
+private struct ActionBarButton: View {
+    let systemImage: String
+    var active = false
+    var destructive = false
+    var helpText: LocalizedStringKey
+    var accessibilityText: LocalizedStringKey
+    let action: () -> Void
+
+    @State private var hovered = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .foregroundStyle(foreground)
+                .frame(
+                    width: Size.sizeIconLg + Spacing.space1,
+                    height: Size.sizeIconLg + Spacing.space1
+                )
+                .background(
+                    hovered ? (destructive ? Brand.dangerSubtle : Brand.navHover) : .clear,
+                    in: .rect(cornerRadius: Radius.radiusMd)
+                )
+                .scaleEffect(hovered ? 1.07 : 1)
+                .contentShape(.rect(cornerRadius: Radius.radiusMd))
+        }
+        .buttonStyle(.borderless)
+        .onHover { hovered = $0 }
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovered)
+        .help(helpText)
+        .accessibilityLabel(accessibilityText)
+    }
+
+    private var foreground: Color {
+        if destructive && hovered { return Brand.dangerText }
+        if active { return Brand.accentText }
+        return Brand.ink
     }
 }
 
@@ -375,15 +442,13 @@ private struct ActionBar: View {
         GlassEffectContainer(spacing: Spacing.space2) {
             HStack(spacing: Spacing.space3) {
                 HStack(spacing: 2) {
-                    Button {
+                    ActionBarButton(
+                        systemImage: "face.smiling",
+                        helpText: "Add reaction",
+                        accessibilityText: "Add reaction"
+                    ) {
                         picking.toggle()
-                    } label: {
-                        Image(systemName: "face.smiling").frame(
-                            width: Size.sizeIconLg + Spacing.space1, height: Size.sizeIconLg + Spacing.space1
-                        ).contentShape(.rect)
                     }
-                    .help("Add reaction")
-                    .accessibilityLabel("Add reaction")
                     .popover(isPresented: $picking, arrowEdge: .bottom) {
                         ReactionEmojiPicker(
                             selected: Set(
@@ -396,55 +461,50 @@ private struct ActionBar: View {
                         }
                     }
                     if canReply {
-                        Button {
+                        ActionBarButton(
+                            systemImage: "bubble.left",
+                            helpText: "Reply in thread",
+                            accessibilityText: "Reply in thread"
+                        ) {
                             Task { await model.openThread(message) }
-                        } label: {
-                            Image(systemName: "bubble.left").frame(
-                                width: Size.sizeIconLg + Spacing.space1, height: Size.sizeIconLg + Spacing.space1
-                            ).contentShape(.rect)
                         }
-                        .help("Reply in thread")
-                        .accessibilityLabel("Reply in thread")
                     }
                 }
                 .padding(Spacing.space1)
                 .modifier(ControlSurface(radius: Radius.radiusXl, interactive: true))
                 HStack(spacing: 2) {
-                    Button {
+                    ActionBarButton(
+                        systemImage: model.isSaved(message) ? "bookmark.fill" : "bookmark",
+                        active: model.isSaved(message),
+                        helpText: model.isSaved(message) ? "Remove from Saved" : "Save",
+                        accessibilityText: model.isSaved(message) ? "Remove from Saved" : "Save"
+                    ) {
                         Task { await model.setSaved(!model.isSaved(message), message) }
-                    } label: {
-                        Image(systemName: model.isSaved(message) ? "bookmark.fill" : "bookmark").frame(
-                            width: Size.sizeIconLg + Spacing.space1, height: Size.sizeIconLg + Spacing.space1
-                        ).contentShape(.rect)
                     }
-                    .help(model.isSaved(message) ? "Remove from Saved" : "Save")
-                    .accessibilityLabel(model.isSaved(message) ? "Remove from Saved" : "Save")
-                    Button {
+                    ActionBarButton(
+                        systemImage: model.isPinned(message) ? "pin.fill" : "pin",
+                        active: model.isPinned(message),
+                        helpText: model.isPinned(message) ? "Unpin from Channel" : "Pin to Channel",
+                        accessibilityText: model.isPinned(message) ? "Unpin" : "Pin"
+                    ) {
                         Task { await model.setPinned(!model.isPinned(message), message) }
-                    } label: {
-                        Image(systemName: model.isPinned(message) ? "pin.fill" : "pin").frame(
-                            width: Size.sizeIconLg + Spacing.space1, height: Size.sizeIconLg + Spacing.space1
-                        ).contentShape(.rect)
                     }
-                    .help(model.isPinned(message) ? "Unpin from Channel" : "Pin to Channel")
-                    .accessibilityLabel(model.isPinned(message) ? "Unpin" : "Pin")
                     if mine {
-                        Button(action: edit) {
-                            Image(systemName: "pencil").frame(
-                                width: Size.sizeIconLg + Spacing.space1, height: Size.sizeIconLg + Spacing.space1
-                            ).contentShape(.rect)
-                        }
-                        .help("Edit")
-                        .accessibilityLabel("Edit")
+                        ActionBarButton(
+                            systemImage: "pencil",
+                            helpText: "Edit",
+                            accessibilityText: "Edit",
+                            action: edit
+                        )
                     }
                     if model.canDeleteForMe(message) || model.canDeleteForEveryone(message) {
-                        Button(action: delete) {
-                            Image(systemName: "trash").frame(
-                                width: Size.sizeIconLg + Spacing.space1, height: Size.sizeIconLg + Spacing.space1
-                            ).contentShape(.rect)
-                        }
-                        .help("Delete")
-                        .accessibilityLabel("Delete")
+                        ActionBarButton(
+                            systemImage: "trash",
+                            destructive: true,
+                            helpText: "Delete",
+                            accessibilityText: "Delete",
+                            action: delete
+                        )
                     }
                 }
                 .padding(Spacing.space1)
@@ -453,8 +513,7 @@ private struct ActionBar: View {
         }
         .buttonStyle(.borderless)
         .controlSize(.small)
-        // Borderless buttons take the window's tint, which is the brand blue: on the dark glass that is a blue that cannot be read.
-        .foregroundStyle(NativePalette.ink.style)
+        .foregroundStyle(Brand.ink)
     }
 }
 
@@ -468,29 +527,14 @@ private struct ReactionRow: View {
         FlowLayout(spacing: Spacing.space1 + Stroke.strokeFocus) {
             ForEach(message.reactions, id: \.emoji) { reaction in
                 let mine = reaction.userIds.contains { $0 == model.me?.user.id }
-                Button {
+                ReactionPillButton(
+                    emoji: reaction.emoji,
+                    count: reaction.userIds.count,
+                    mine: mine,
+                    helpText: reactors(reaction.userIds)
+                ) {
                     Task { await model.toggleReaction(reaction.emoji, on: message) }
-                } label: {
-                    HStack(spacing: Spacing.space1) {
-                        Text(reaction.emoji)
-                        Text(reaction.userIds.count, format: .number)
-                            .font(Typography.caption.font.monospacedDigit())
-                            .contentTransition(.numericText(value: Double(reaction.userIds.count)))
-                            .foregroundStyle(mine ? Colors.accentText.style : NativePalette.secondary.style)
-                    }
-                    .padding(.horizontal, Spacing.space2)
-                    .padding(.vertical, Stroke.strokeFocus)
-                    .background(mine ? NativePalette.selection.style : NativePalette.fill.style, in: Capsule())
-                    .overlay {
-                        if mine {
-                            Capsule().strokeBorder(Colors.accent.style.opacity(0.5), lineWidth: Stroke.strokeHairline)
-                        }
-                    }
                 }
-                .buttonStyle(.plain)
-                .help(reactors(reaction.userIds))
-                .accessibilityLabel(Text("\(reaction.emoji), \(reaction.userIds.count)"))
-                .accessibilityAddTraits(mine ? .isSelected : [])
                 .transition(.scale(scale: 0.8).combined(with: .opacity))
             }
         }
@@ -509,11 +553,57 @@ private struct ReactionRow: View {
     }
 }
 
+private struct ReactionPillButton: View {
+    let emoji: String
+    let count: Int
+    let mine: Bool
+    let helpText: String
+    let action: () -> Void
+    @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Spacing.space1) {
+                Text(emoji)
+                Text(count, format: .number)
+                    .font(Typography.caption.font.monospacedDigit())
+                    .contentTransition(.numericText(value: Double(count)))
+                    .foregroundStyle(mine ? Brand.accentText : (hovering ? Brand.ink : Brand.inkMuted))
+            }
+            .padding(.horizontal, Spacing.space2_5)
+            .padding(.vertical, Spacing.space0_75)
+            .background(
+                mine
+                    ? (hovering ? Brand.navSelected : Brand.accentSoft)
+                    : (hovering ? Brand.navHover : Brand.surface200.opacity(0.85)),
+                in: Capsule()
+            )
+            .overlay {
+                Capsule().strokeBorder(
+                    mine
+                        ? Brand.accent.opacity(hovering ? 0.7 : 0.45)
+                        : (hovering ? Brand.borderDefault : Brand.borderSubtle),
+                    lineWidth: Stroke.strokeHairline
+                )
+            }
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
+        .help(helpText)
+        .accessibilityLabel(Text("\(emoji), \(count)"))
+        .accessibilityAddTraits(mine ? .isSelected : [])
+    }
+}
+
 /// Under a root that has replies: where its thread stands, and the way into it.
 private struct ThreadAffordance: View {
     let message: Message
     let summary: ThreadSummary
     let model: AppModel
+    @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var open: Bool { model.thread?.root == message.id }
 
@@ -538,16 +628,23 @@ private struct ThreadAffordance: View {
                         Text(last.date, format: .relative(presentation: .named))
                     }
                 }
-                Text(open ? "Thread open" : "Show thread").foregroundStyle(Colors.accentText.style).fontWeight(
-                    open ? .semibold : .regular)
+                Text(open ? "Thread open" : "Show thread")
+                    .foregroundStyle(Brand.accentText)
+                    .fontWeight(open ? .semibold : .medium)
             }
             .font(.callout)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(hovering ? Brand.ink : Brand.inkMuted)
             .padding(.horizontal, Spacing.space2)
-            .padding(.vertical, Stroke.strokeFocus)
-            .background(open ? AnyShapeStyle(NativePalette.selection.style) : AnyShapeStyle(.clear), in: Capsule())
+            .padding(.vertical, Spacing.space0_75)
+            .background(
+                open ? Brand.navSelected : (hovering ? Brand.navHover : .clear),
+                in: Capsule()
+            )
+            .contentShape(.capsule)
         }
         .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
         .padding(.top, 2)
     }
 }
@@ -557,28 +654,42 @@ private struct LinkKey: Hashable {
     let content: String
 }
 
-/// The card under a message for the first link that has one (D-293): drawn once the message is on screen, and not at all when the
-/// server has none. The link itself stays where it was written; the card shows its real host and opens it.
+private struct LinkBrowserTarget: Identifiable {
+    let id = UUID()
+    let url: URL
+    let title: String
+}
+
+/// The card under a message for its first link: shows server metadata when available (or clean host/URL metadata),
+/// and lets the user open the page inside the app or in the external browser.
 private struct LinkPreviewView: View {
     let model: AppModel
     let message: Message
     @State private var card: LinkPreviewCard?
+    @State private var hovering = false
+    @State private var inAppTarget: LinkBrowserTarget?
     @Environment(\.openURL) private var openURL
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
             if let card {
-                Button {
-                    openURL(card.url)
-                } label: {
+                VStack(alignment: .leading, spacing: Spacing.space2_5) {
                     HStack(alignment: .top, spacing: Spacing.space3) {
                         VStack(alignment: .leading, spacing: Stroke.strokeFocus) {
-                            Text(card.host).typeStyle(Typography.caption).foregroundStyle(NativePalette.secondary.style)
-                            Text(card.title).typeStyle(Typography.body).fontWeight(.semibold)
-                                .foregroundStyle(Colors.accentText.style).lineLimit(2)
+                            Text(verbatim: card.host)
+                                .typeStyle(Typography.caption)
+                                .foregroundStyle(Brand.inkMuted)
+                            Text(verbatim: card.title)
+                                .typeStyle(Typography.body)
+                                .fontWeight(.semibold)
+                                .foregroundStyle(Brand.accentText)
+                                .lineLimit(2)
                             if let summary = card.summary {
-                                Text(summary).typeStyle(Typography.caption)
-                                    .foregroundStyle(NativePalette.secondary.style).lineLimit(3)
+                                Text(verbatim: summary)
+                                    .typeStyle(Typography.caption)
+                                    .foregroundStyle(Brand.inkMuted)
+                                    .lineLimit(3)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -595,17 +706,69 @@ private struct LinkPreviewView: View {
                             .accessibilityHidden(true)
                         }
                     }
-                    .padding(Spacing.space3)
-                    .frame(maxWidth: 460, alignment: .leading)
-                    .background(NativePalette.fill.style, in: RoundedRectangle(cornerRadius: 8))
                     .contentShape(.rect)
+                    .onTapGesture {
+                        inAppTarget = LinkBrowserTarget(url: card.url, title: card.title)
+                    }
+                    .accessibilityAddTraits(.isButton)
+
+                    HStack(spacing: Spacing.space2) {
+                        Button {
+                            inAppTarget = LinkBrowserTarget(url: card.url, title: card.title)
+                        } label: {
+                            Label {
+                                Text(SharedWords.openInApp)
+                            } icon: {
+                                Image(systemName: "macwindow")
+                            }
+                        }
+                        .purlayActionButton(.secondary, compact: true, shape: .capsule)
+
+                        Button {
+                            openURL(card.url)
+                        } label: {
+                            Label("Open in Browser", systemImage: "safari")
+                        }
+                        .purlayActionButton(.ghost, compact: true, shape: .capsule)
+                    }
                 }
-                .buttonStyle(.plain)
+                .padding(Spacing.space3)
+                .frame(maxWidth: 460, alignment: .leading)
+                .background(
+                    hovering ? Brand.navHover : Brand.surface050,
+                    in: RoundedRectangle(cornerRadius: Radius.radiusMd)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.radiusMd)
+                        .strokeBorder(
+                            hovering ? Brand.borderDefault : Brand.borderSubtle, lineWidth: Stroke.strokeHairline)
+                }
+                .onHover { hovering = $0 }
+                .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
                 .help(card.url.absoluteString)
                 .accessibilityLabel("Link preview: \(card.title), \(card.host)")
             }
         }
-        .task(id: LinkKey(id: message.id, content: message.content)) { card = await model.linkPreview(for: message) }
+        .sheet(item: $inAppTarget) { target in
+            PurlayInAppBrowserSheet(
+                url: target.url,
+                title: target.title,
+                openInBrowserLabel: Text("Open in Browser"),
+                closeLabel: Text("Close"),
+                onOpenInBrowser: { openURL(target.url) },
+                onClose: { inAppTarget = nil }
+            )
+        }
+        .task(id: LinkKey(id: message.id, content: message.content)) {
+            if let serverCard = await model.linkPreview(for: message) {
+                card = serverCard
+            } else if let url = LinkCandidates.urls(in: message.content).first {
+                let host = url.host(percentEncoded: false) ?? url.absoluteString
+                card = LinkPreviewCard(url: url, title: host, summary: url.absoluteString, imageURL: nil)
+            } else {
+                card = nil
+            }
+        }
     }
 }
 #endif

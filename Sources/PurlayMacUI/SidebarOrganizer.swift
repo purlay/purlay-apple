@@ -30,6 +30,7 @@ struct SidebarOrganizer: View {
                     .onSubmit(save)
                     .onChange(of: name) { _, _ in invalid = false }
                 Button(editing == nil ? "Add Group" : "Save", action: save)
+                    .purlayActionButton(.primary, compact: true)
                     .disabled(saving || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 if editing != nil {
                     Button("Cancel Rename") {
@@ -37,6 +38,7 @@ struct SidebarOrganizer: View {
                         name = ""
                         invalid = false
                     }
+                    .purlayActionButton(.secondary, compact: true)
                 }
             }
             if invalid {
@@ -48,7 +50,8 @@ struct SidebarOrganizer: View {
                     HStack(spacing: Spacing.space2) {
                         VStack(alignment: .leading) {
                             Text(Words.header(section.kind)).fontWeight(.medium)
-                            Text("\(section.channels.count) conversations").font(.caption).foregroundStyle(.secondary)
+                            Text("\(section.channels.count) conversations").font(.caption).foregroundStyle(
+                                Brand.inkMuted)
                         }
                         Spacer()
                         if case .custom(let id, let name) = section.kind {
@@ -58,29 +61,37 @@ struct SidebarOrganizer: View {
                                 invalid = false
                             }
                             .labelStyle(.iconOnly)
+                            .purlayActionButton(.ghost, compact: true, shape: .circle)
                             Button("Remove Group \(name)", systemImage: "trash", role: .destructive) {
                                 removing = GroupToRemove(id: id, name: name)
                             }
                             .labelStyle(.iconOnly)
+                            .purlayActionButton(.destructive, compact: true, shape: .circle)
                             .help("Remove the group and return its conversations to their default sections")
                         }
                         Button("Move \(Words.header(section.kind)) Up", systemImage: "arrow.up") {
                             model.moveSidebarSection(section.id, by: -1)
                         }
-                        .labelStyle(.iconOnly).disabled(index == 0)
+                        .labelStyle(.iconOnly)
+                        .purlayActionButton(.ghost, compact: true, shape: .circle)
+                        .disabled(index == 0)
                         Button("Move \(Words.header(section.kind)) Down", systemImage: "arrow.down") {
                             model.moveSidebarSection(section.id, by: 1)
                         }
-                        .labelStyle(.iconOnly).disabled(index == model.sidebar.count - 1)
+                        .labelStyle(.iconOnly)
+                        .purlayActionButton(.ghost, compact: true, shape: .circle)
+                        .disabled(index == model.sidebar.count - 1)
                     }
                     .padding(.vertical, Spacing.space2)
-                    .buttonStyle(.borderless)
+                    .listRowBackground(Color.clear)
                 }
             }
+            .listStyle(.inset)
+            .scrollContentBackground(.hidden)
             Text(
                 "Drag conversations within a section to reorder them. Use a conversation’s menu to move it into a group."
             )
-            .font(.callout).foregroundStyle(.secondary)
+            .font(.callout).foregroundStyle(Brand.inkMuted)
             HStack {
                 Spacer()
                 Button {
@@ -89,10 +100,12 @@ struct SidebarOrganizer: View {
                     Text(SharedWords.done)
                 }
                 .keyboardShortcut(.defaultAction)
+                .purlayActionButton(.primary)
             }
         }
         .padding(Spacing.space5)
         .frame(width: 580, height: 500)
+        .background(Brand.surface100)
         .confirmationDialog(
             "Remove this group?",
             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),

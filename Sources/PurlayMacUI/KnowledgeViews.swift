@@ -1,5 +1,6 @@
 #if os(macOS)
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import PurlayWords
@@ -24,7 +25,7 @@ struct KnowledgeHeader: View {
                     if let owner = knowledge?.assigneeId, knowledge?.isQuestion == true {
                         Label(ownerName(owner), systemImage: "person.crop.circle")
                             .font(.caption)
-                            .foregroundStyle(NativePalette.secondary.style)
+                            .foregroundStyle(Brand.inkMuted)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 0)
@@ -40,7 +41,7 @@ struct KnowledgeHeader: View {
                                 .foregroundStyle(Colors.successText.style)
                             Text(answer.content.isEmpty ? String(localized: "An answer with files") : answer.content)
                                 .font(.callout)
-                                .foregroundStyle(NativePalette.ink.style)
+                                .foregroundStyle(Brand.ink)
                                 .lineLimit(3)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -54,8 +55,8 @@ struct KnowledgeHeader: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Label("Decision", systemImage: "text.badge.checkmark")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(NativePalette.secondary.style)
-                        Text(note).font(.callout).foregroundStyle(NativePalette.ink.style).textSelection(.enabled)
+                            .foregroundStyle(Brand.inkMuted)
+                        Text(note).font(.callout).foregroundStyle(Brand.ink).textSelection(.enabled)
                     }
                 }
                 if let link = knowledge?.decisionUrl, let url = webLink(link) {
@@ -70,7 +71,11 @@ struct KnowledgeHeader: View {
                 if let work = root.thread?.githubWork, !work.isEmpty { GitHubWorkChips(links: work) }
             }
             .padding(Spacing.space3)
-            .background(NativePalette.fill.style, in: .rect(cornerRadius: Radius.radiusLg))
+            .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radiusLg))
+            .overlay {
+                RoundedRectangle(cornerRadius: Radius.radiusLg)
+                    .strokeBorder(Brand.borderSubtle, lineWidth: Stroke.strokeHairline)
+            }
             .padding(.horizontal, Spacing.space4)
             .padding(.top, Spacing.space2)
         }
@@ -169,23 +174,14 @@ struct GitHubWorkChips: View {
     var body: some View {
         FlowLayout(spacing: Spacing.space1 + Stroke.strokeFocus) {
             ForEach(links, id: \.id) { link in
-                Button {
+                GitHubWorkChipButton(
+                    symbol: symbol(link),
+                    tint: tint(link),
+                    number: link.number,
+                    title: link.title
+                ) {
                     if let url = webLink(link.url) { openURL(url) }
-                } label: {
-                    HStack(spacing: Spacing.space1) {
-                        Image(systemName: symbol(link)).foregroundStyle(tint(link))
-                        Text(verbatim: "#\(link.number)").monospacedDigit()
-                        Text(link.title).lineLimit(1).truncationMode(.tail)
-                    }
-                    .font(.caption)
-                    .foregroundStyle(NativePalette.ink.style)
-                    .padding(.horizontal, Spacing.space2)
-                    .padding(.vertical, Stroke.strokeFocus)
-                    .background(NativePalette.fill.style, in: Capsule())
-                    .overlay { Capsule().strokeBorder(NativePalette.border.style, lineWidth: Stroke.strokeHairline) }
-                    .frame(maxWidth: 260, alignment: .leading)
                 }
-                .buttonStyle(.plain)
                 .help("\(link.repository)#\(link.number) · \(stateName(link.state))")
                 .accessibilityLabel(
                     Text(
@@ -204,11 +200,11 @@ struct GitHubWorkChips: View {
         }
     }
 
-    private func tint(_ link: GitHubWorkLink) -> TokenStyle {
+    private func tint(_ link: GitHubWorkLink) -> Color {
         switch link.state {
-        case .open: Colors.successText.style
-        case .merged: Colors.accentText.style
-        case .closed, .unknown: NativePalette.secondary.style
+        case .open: Brand.successText
+        case .merged: Brand.accentText
+        case .closed, .unknown: Brand.inkMuted
         }
     }
 
@@ -227,6 +223,42 @@ struct GitHubWorkChips: View {
         case .merged: String(localized: SharedWords.gitHubMerged)
         case .unknown: String(localized: "unknown state")
         }
+    }
+}
+
+private struct GitHubWorkChipButton: View {
+    let symbol: String
+    let tint: Color
+    let number: Int
+    let title: String
+    let action: () -> Void
+    @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Spacing.space1) {
+                Image(systemName: symbol).foregroundStyle(tint)
+                Text(verbatim: "#\(number)").monospacedDigit()
+                Text(title).lineLimit(1).truncationMode(.tail)
+            }
+            .font(.caption)
+            .foregroundStyle(Brand.ink)
+            .padding(.horizontal, Spacing.space2)
+            .padding(.vertical, Spacing.space0_75)
+            .background(hovering ? Brand.navHover : Brand.surface200.opacity(0.75), in: Capsule())
+            .overlay {
+                Capsule().strokeBorder(
+                    hovering ? Brand.borderDefault : Brand.borderSubtle,
+                    lineWidth: Stroke.strokeHairline
+                )
+            }
+            .frame(maxWidth: 260, alignment: .leading)
+            .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
     }
 }
 
@@ -277,7 +309,7 @@ struct KnowledgeSheet: View {
                     .disabled(!question || people == nil)
                     if peopleFailed {
                         HStack {
-                            Text("Members couldn’t be loaded.").foregroundStyle(.secondary)
+                            Text("Members couldn’t be loaded.").foregroundStyle(Brand.inkMuted)
                             Button {
                                 Task { await loadPeople() }
                             } label: {
@@ -287,7 +319,7 @@ struct KnowledgeSheet: View {
                         .font(.caption)
                     }
                 } footer: {
-                    Text("Assigning a question doesn’t notify anyone.").font(.caption).foregroundStyle(.secondary)
+                    Text("Assigning a question doesn’t notify anyone.").font(.caption).foregroundStyle(Brand.inkMuted)
                 }
                 Section("Decision") {
                     TextField("What was decided", text: $note, axis: .vertical)
@@ -301,6 +333,7 @@ struct KnowledgeSheet: View {
                 }
             }
             .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
             if conflict {
                 Label(
                     "Someone else changed this first. Their change is shown in the thread; save again to apply yours.",
@@ -317,17 +350,20 @@ struct KnowledgeSheet: View {
                 .font(.callout)
                 .foregroundStyle(Colors.dangerText.style)
             }
-            HStack {
+            HStack(spacing: Spacing.space2) {
                 Spacer()
-                Button(role: .cancel, action: done) { Text(SharedWords.cancel) }.keyboardShortcut(.cancelAction)
+                Button(role: .cancel, action: done) { Text(SharedWords.cancel) }
+                    .keyboardShortcut(.cancelAction)
+                    .purlayActionButton(.secondary)
                 Button("Save", action: save)
                     .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.borderedProminent)
+                    .purlayActionButton(.primary)
                     .disabled(saving || !linkIsValid)
             }
         }
         .padding(Spacing.space5)
         .frame(width: 440)
+        .background(Brand.surface100)
         .task { await loadPeople() }
     }
 
@@ -402,10 +438,10 @@ struct AppAvatar: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: size * 0.28).fill(NativePalette.fill.style)
+            RoundedRectangle(cornerRadius: size * 0.28).fill(Brand.surface200)
             Image(systemName: "bolt.horizontal.fill")
                 .font(.system(size: size * 0.42, weight: .semibold))
-                .foregroundStyle(NativePalette.secondary.style)
+                .foregroundStyle(Brand.inkMuted)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
@@ -417,10 +453,10 @@ struct WebhookBadge: View {
     var body: some View {
         Text("Webhook")
             .font(.caption2.weight(.semibold))
-            .foregroundStyle(NativePalette.secondary.style)
+            .foregroundStyle(Brand.inkMuted)
             .padding(.horizontal, Spacing.space1 + Stroke.strokeFocus)
             .padding(.vertical, 1)
-            .background(NativePalette.fill.style, in: .rect(cornerRadius: Radius.radiusSm))
+            .background(Brand.surface200, in: .rect(cornerRadius: Radius.radiusSm))
             .help("Posted by an incoming webhook")
     }
 }

@@ -1,5 +1,6 @@
 #if os(macOS)
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import SwiftUI
@@ -38,31 +39,35 @@ struct AddPeopleSheet: View {
                     HStack(spacing: Spacing.space2) {
                         Avatar(user: person, size: Size.sizeAvatarSm)
                         Text(person.displayName).lineLimit(1)
-                        Text("@\(person.username)").foregroundStyle(NativePalette.secondary.style).lineLimit(1)
+                        Text("@\(person.username)").foregroundStyle(Brand.inkMuted).lineLimit(1)
                     }
                     .tag(person.id)
                 }
                 .listStyle(.bordered)
+                .scrollContentBackground(.hidden)
                 .frame(minHeight: 200)
             }
             if failed {
                 Text("Some people could not be added. You may not be allowed to add people here.")
                     .font(.callout)
-                    .foregroundStyle(Colors.dangerText.style)
+                    .foregroundStyle(Brand.dangerText)
             }
-            HStack {
+            HStack(spacing: Spacing.space2) {
                 Text(chosen.isEmpty ? "" : String(localized: "\(chosen.count) selected"))
-                    .foregroundStyle(NativePalette.secondary.style)
+                    .foregroundStyle(Brand.inkMuted)
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
+                    .purlayActionButton(.secondary)
                 Button("Add") { Task { await add() } }
                     .keyboardShortcut(.defaultAction)
+                    .purlayActionButton(.primary)
                     .disabled(chosen.isEmpty || busy)
             }
         }
         .padding(Spacing.space5)
         .frame(width: 420, height: 480)
+        .background(Brand.surface100)
         .task { if model.workspacePeople.isEmpty { _ = await model.refreshPeople() } }
     }
 

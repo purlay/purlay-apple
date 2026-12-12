@@ -1,6 +1,7 @@
 #if os(macOS)
 import AppKit
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import PurlayWords
@@ -56,7 +57,12 @@ struct AccountNoticeBars: View {
         }
         .padding(.horizontal, Spacing.space3)
         .padding(.vertical, Spacing.space2)
-        .background(.bar)
+        .background(Brand.surface050)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(Brand.borderSubtle)
+                .frame(height: Stroke.strokeHairline)
+        }
         .accessibilityElement(children: .contain)
     }
 }
@@ -79,9 +85,10 @@ struct TwoFactorRequiredView: View {
             )
         } actions: {
             Button("Set Up in Browser") { if let url = model.twoFactorSetupURL { openURL(url) } }
-                .glassButton(prominent: true)
+                .purlayActionButton(.primary)
                 .disabled(model.twoFactorSetupURL == nil)
-            Button("Check Again") { Task { await model.refreshAccount() } }.glassButton()
+            Button("Check Again") { Task { await model.refreshAccount() } }
+                .purlayActionButton(.secondary)
         }
     }
 }

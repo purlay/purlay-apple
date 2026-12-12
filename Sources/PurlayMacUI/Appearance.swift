@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import PurlayDesign
 import PurlayTokens
 import SwiftUI
 
@@ -31,52 +32,41 @@ enum LiquidGlass {
     static let key = "appearance.liquidGlass"
 }
 
-/// A button in the glass style, or in the solid one when Liquid Glass is off, so every button follows the same setting.
-struct GlassButton: ViewModifier {
-    var prominent = false
-    @AppStorage(LiquidGlass.key) private var liquidGlass = true
-
-    @ViewBuilder func body(content: Content) -> some View {
-        switch (liquidGlass, prominent) {
-        case (true, true): content.buttonStyle(.glassProminent)
-        case (true, false): content.buttonStyle(.glass)
-        case (false, true): content.buttonStyle(.borderedProminent)
-        case (false, false): content.buttonStyle(.bordered)
-        }
-    }
-}
-
-extension View {
-    func glassButton(prominent: Bool = false) -> some View { modifier(GlassButton(prominent: prominent)) }
-}
-
 struct ControlSurface: ViewModifier {
     var radius: Double = Radius.radius2xl
     var interactive = false
+    var borderColor: Color?
+    var borderWidth: Double?
     @AppStorage(LiquidGlass.key) private var liquidGlass = true
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
+        let resolvedBorder = borderColor ?? (contrast == .increased ? Brand.borderStrong : Brand.borderSubtle)
+        let resolvedWidth = borderWidth ?? (contrast == .increased ? Stroke.strokeFocus : Stroke.strokeHairline)
         if !liquidGlass || reduceTransparency || contrast == .increased {
             content
-                .background(Color(nsColor: .controlBackgroundColor), in: .rect(cornerRadius: radius))
+                .background(Brand.workSurface, in: .rect(cornerRadius: radius))
                 .overlay {
                     RoundedRectangle(cornerRadius: radius)
-                        .strokeBorder(
-                            Color.primary.opacity(contrast == .increased ? 0.6 : 0.2),
-                            lineWidth: contrast == .increased ? Stroke.strokeFocus : Stroke.strokeHairline
-                        )
+                        .strokeBorder(resolvedBorder, lineWidth: resolvedWidth)
                         .allowsHitTesting(false)
                 }
+                .purlayTokenShadow(Shadows.shadowCard, intensity: 0.35)
         } else {
-            content.glassEffect(interactive ? .regular.interactive() : .regular, in: .rect(cornerRadius: radius))
+            content
+                .background(Brand.workSurface.opacity(0.94), in: .rect(cornerRadius: radius))
+                .glassEffect(interactive ? .regular.interactive() : .regular, in: .rect(cornerRadius: radius))
+                .overlay {
+                    RoundedRectangle(cornerRadius: radius)
+                        .strokeBorder(resolvedBorder, lineWidth: resolvedWidth)
+                        .allowsHitTesting(false)
+                }
         }
     }
 }
 
-/// Native sidebar material by default. The local preference can opt out, as can Reduce Transparency.
-/// Never mutate the containing window's opacity or layer a second blur over the system sidebar.
+/// Purlay's cool-blue tinted sidebar surface (`navSurface`) with subtle macOS translucency, unified across Chat and Projects.
 struct SidebarSurface: ViewModifier {
     @AppStorage("sidebar.translucent") private var translucent = true
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -85,9 +75,17 @@ struct SidebarSurface: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .scrollContentBackground(opaque ? .hidden : .automatic)
+            .scrollContentBackground(.hidden)
             .background {
-                if opaque { NativePalette.sidebar.color.ignoresSafeArea() }
+                if opaque {
+                    Brand.navSurface.ignoresSafeArea()
+                } else {
+                    ZStack {
+                        Rectangle().fill(.regularMaterial)
+                        Brand.navSurface.opacity(0.84)
+                    }
+                    .ignoresSafeArea()
+                }
             }
     }
 }

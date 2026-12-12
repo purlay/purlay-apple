@@ -7,7 +7,7 @@ enum NavigationMotion {
     static func animation(reduceMotion: Bool) -> Animation {
         reduceMotion
             ? Motion.easingStandard.animation(Motion.durationHover)
-            : .smooth(duration: Motion.durationStep.seconds + Motion.durationBar.seconds / 3, extraBounce: 0)
+            : .smooth(duration: Motion.durationStep.seconds + Motion.durationCollapse.seconds / 3, extraBounce: 0)
     }
 }
 

@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import PurlayDesign
 import PurlayTokens
 import SwiftUI
 
@@ -64,15 +65,23 @@ extension TypeStyle {
         }
     }
 
-    /// The system face (SF, or SF Mono for code) at this size and weight.
+    /// The system face (SF, SF Pro Display/Text for Work & Sans, or SF Mono for code) at this size and weight.
     public var font: Font {
-        .system(size: size, weight: fontWeight, design: family == .mono ? .monospaced : .default)
+        switch family {
+        case .mono:
+            .system(size: size, weight: fontWeight, design: .monospaced)
+        case .sans, .work:
+            .system(size: size, weight: fontWeight, design: .default)
+        }
     }
 
     public var nsFont: NSFont {
-        family == .mono
-            ? .monospacedSystemFont(ofSize: size, weight: nsFontWeight)
-            : .systemFont(ofSize: size, weight: nsFontWeight)
+        switch family {
+        case .mono:
+            .monospacedSystemFont(ofSize: size, weight: nsFontWeight)
+        case .sans, .work:
+            .systemFont(ofSize: size, weight: nsFontWeight)
+        }
     }
 
     /// Space added between lines so a line is the style's height, as on the web.
@@ -101,24 +110,9 @@ extension View {
         font(style.font).tracking(style.kerning).lineSpacing(style.lineSpacing)
     }
 
-    /// A token shadow, in the appearance the view is drawn in.
+    /// A multi-layer token shadow, in the appearance the view is drawn in.
     public func tokenShadow(_ shadow: TokenShadow) -> some View {
-        modifier(TokenShadowModifier(shadow: shadow))
+        purlayTokenShadow(shadow)
     }
-}
-
-private struct TokenShadowModifier: ViewModifier {
-    let shadow: TokenShadow
-    @Environment(\.colorScheme) private var scheme
-
-    func body(content: Content) -> some View {
-        let value = shadow.value(in: scheme == .dark ? .dark : .light)
-        // CSS's blur is twice SwiftUI's radius; spread has no SwiftUI counterpart and the tokens use none.
-        content.shadow(color: value.colour.color, radius: value.blur / 2, x: value.x, y: value.y)
-    }
-}
-
-extension RGBA {
-    fileprivate var color: Color { Color(nsColor: nsColor) }
 }
 #endif

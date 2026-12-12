@@ -1,5 +1,6 @@
 #if os(macOS)
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import PurlayWords
@@ -49,20 +50,26 @@ struct IncidentBar: View {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(incident.tint)
                     Text("Incident").fontWeight(.semibold)
                     Text(incident.severityName).fontWeight(.semibold).foregroundStyle(incident.tint)
-                    Text("·").foregroundStyle(.secondary)
-                    Text(incident.statusName).foregroundStyle(.secondary)
+                    Text("·").foregroundStyle(Brand.inkMuted)
+                    Text(incident.statusName).foregroundStyle(Brand.inkMuted)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Incident \(incident.severityName), \(incident.statusName)")
                 Spacer()
                 if let url = model.webURL(.channel(channel.id)) {
-                    Button("Open in Browser") { openURL(url) }.controlSize(.small)
+                    Button("Open in Browser") { openURL(url) }
+                        .purlayActionButton(.secondary, compact: true)
                 }
             }
             .font(.callout)
             .padding(.horizontal, Spacing.space4)
             .padding(.vertical, Spacing.space1 + Stroke.strokeFocus)
-            .background(.bar)
+            .background(Brand.surface050)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(Brand.borderSubtle)
+                    .frame(height: Stroke.strokeHairline)
+            }
         }
     }
 }

@@ -1,6 +1,7 @@
 #if os(macOS)
 import AppKit
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import PurlayWords
@@ -20,7 +21,7 @@ struct TypingLine: View {
                 TypingDots(animated: !reduceMotion)
                 Text(Self.words(names))
                     .typeStyle(Typography.caption)
-                    .foregroundStyle(NativePalette.secondary.style)
+                    .foregroundStyle(Brand.inkMuted)
                     .lineLimit(1)
             }
             .padding(.horizontal, Spacing.space2)
@@ -47,7 +48,7 @@ private struct TypingDots: View {
             HStack(spacing: Stroke.strokeFocus + 1) {
                 ForEach(0..<3, id: \.self) { index in
                     Circle()
-                        .fill(NativePalette.tertiary.style)
+                        .fill(Brand.inkSubtle)
                         .frame(width: Spacing.space1 + 1, height: Spacing.space1 + 1)
                         .offset(y: animated ? lift(index, context.date) : 0)
                 }
@@ -133,7 +134,7 @@ struct PanelOutsideClick: NSViewRepresentable {
 
     /// Whether a press at `locationInWindow` (origin at the bottom, as AppKit has it) is outside `panel` (origin at the top, as
     /// SwiftUI has it) in a window whose content is `contentHeight` tall. A panel that has no place yet is outside of nothing.
-    static func isOutside(locationInWindow: CGPoint, contentHeight: CGFloat, panel: CGRect) -> Bool {
+    nonisolated static func isOutside(locationInWindow: CGPoint, contentHeight: CGFloat, panel: CGRect) -> Bool {
         guard !panel.isEmpty else { return false }
         let point = CGPoint(x: locationInWindow.x, y: contentHeight - locationInWindow.y)
         return !panel.insetBy(dx: -1, dy: -1).contains(point)

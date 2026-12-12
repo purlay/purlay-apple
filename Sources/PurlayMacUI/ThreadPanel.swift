@@ -1,5 +1,6 @@
 #if os(macOS)
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import PurlayWords
@@ -40,13 +41,13 @@ struct ThreadPanel: View {
                                     Label("Could Not Load the Thread", systemImage: "wifi.exclamationmark")
                                         .font(.headline)
                                     Text("Check your connection and try again.")
-                                        .font(.callout).foregroundStyle(.secondary)
+                                        .font(.callout).foregroundStyle(Brand.inkMuted)
                                     Button {
                                         Task { await model.reloadThread() }
                                     } label: {
                                         Text(EngineWords.tryAgain)
                                     }
-                                    .glassButton(prominent: true)
+                                    .purlayActionButton(.primary)
                                 }
                                 .frame(maxWidth: .infinity).padding(Spacing.space6)
                             } else if !thread.isLoaded {
@@ -68,10 +69,18 @@ struct ThreadPanel: View {
                             Color.clear.frame(height: 1).id("bottom")
                         }
                     }
-                    .defaultScrollAnchor(.bottom)
                     .defaultScrollAnchor(.top, for: .alignment)
+                    .defaultScrollAnchor(.bottom, for: .initialOffset)
+                    .defaultScrollAnchor(.bottom, for: .sizeChanges)
                     .onScrollGeometryChange(for: Bool.self) { geometry in
-                        geometry.contentOffset.y + geometry.containerSize.height >= geometry.contentSize.height - 80
+                        let visibleHeight =
+                            geometry.visibleRect.height > 0
+                            ? geometry.visibleRect.height : geometry.containerSize.height
+                        return ScrollBottom.isAtBottom(
+                            visibleMaxY: geometry.visibleRect.maxY,
+                            contentHeight: geometry.contentSize.height,
+                            visibleHeight: visibleHeight
+                        )
                     } action: { _, bottom in
                         atBottom = bottom
                     }
@@ -112,7 +121,9 @@ struct ThreadPanel: View {
                                     Image(systemName: "arrow.down")
                                 }
                             }
-                            .glassButton().padding(.bottom, Spacing.space3)
+                            .purlayActionButton(.secondary, shape: .capsule)
+                            .purlayTokenShadow(Shadows.shadowRaised, intensity: 0.3)
+                            .padding(.bottom, Spacing.space3)
                         }
                     }
                     .scrollIndicators(.automatic)
@@ -126,7 +137,7 @@ struct ThreadPanel: View {
                     }
                 }
             }
-            .background(NativePalette.canvas.style)
+            .background(Brand.surface100)
             .onExitCommand { model.closeThread() }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text(SharedWords.thread))
@@ -141,8 +152,8 @@ private struct Header: View {
     var body: some View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(SharedWords.thread).typeStyle(Typography.heading).foregroundStyle(NativePalette.ink.style)
-                Text(channelName).typeStyle(Typography.caption).foregroundStyle(NativePalette.secondary.style)
+                Text(SharedWords.thread).typeStyle(Typography.heading).foregroundStyle(Brand.ink)
+                Text(channelName).typeStyle(Typography.caption).foregroundStyle(Brand.inkMuted)
                     .lineLimit(1)
             }
             Spacer()
@@ -153,7 +164,7 @@ private struct Header: View {
             } label: {
                 Image(systemName: "xmark")
             }
-            .buttonStyle(.borderless)
+            .purlayActionButton(.ghost, compact: true, shape: .circle)
             .help("Close  ⎋")
             .accessibilityLabel("Close thread")
         }
@@ -175,8 +186,9 @@ private struct Header: View {
                 Task { await model.setFollowing(!following) }
             } label: {
                 Image(systemName: following ? "bell.fill" : "bell.slash")
+                    .foregroundStyle(following ? Brand.accentText : Brand.inkMuted)
             }
-            .buttonStyle(.borderless)
+            .purlayActionButton(.ghost, compact: true, shape: .circle)
             .help(following ? "Turn off notifications for replies" : "Get notified about new replies")
             .accessibilityLabel(following ? "Following" : "Not following")
             .accessibilityAddTraits(following ? .isSelected : [])
@@ -185,7 +197,9 @@ private struct Header: View {
             } label: {
                 Image(systemName: "bell")
             }
-            .buttonStyle(.borderless).disabled(true).help("Reading…")
+            .purlayActionButton(.ghost, compact: true, shape: .circle)
+            .disabled(true)
+            .help("Reading…")
             .accessibilityLabel("Reading whether you follow this thread")
         case .failed:
             Button {
@@ -193,7 +207,7 @@ private struct Header: View {
             } label: {
                 Image(systemName: "bell.badge.slash")
             }
-            .buttonStyle(.borderless)
+            .purlayActionButton(.ghost, compact: true, shape: .circle)
             .help("Could not read whether you follow this thread. Press to follow it.")
             .accessibilityLabel("Could not read whether you follow this thread")
             .accessibilityHint("Follows the thread")
@@ -226,8 +240,7 @@ private struct Status: View {
                         changing = false
                     }
                 }
-                .glassButton()
-                .controlSize(.small)
+                .purlayActionButton(.secondary, compact: true)
                 .disabled(changing)
                 // ⇧⌘R is the Message menu's: a shortcut kept here would stop working when this row scrolled out of the panel.
                 .help(resolved ? "Reopen this thread  ⇧⌘R" : "Mark this thread resolved  ⇧⌘R")
@@ -236,7 +249,7 @@ private struct Status: View {
             HStack {
                 VStack { Divider() }
                 Text(SharedWords.replies(replies))
-                    .font(.caption).foregroundStyle(NativePalette.secondary.style).fixedSize()
+                    .font(.caption).foregroundStyle(Brand.inkMuted).fixedSize()
                 VStack { Divider() }
             }
         }

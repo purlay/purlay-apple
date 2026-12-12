@@ -4,6 +4,7 @@ import PurlayContract
 import PurlayKit
 import PurlayTokens
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// What the composer's text view and the views around it share: what is typed, what is being mentioned, and the two things the
 /// buttons and the list can ask the text view to do.
@@ -107,7 +108,7 @@ struct ComposerTextView: NSViewRepresentable {
         view.allowedWritingToolsResultOptions = [.plainText]
         view.drawsBackground = false
         view.font = Typography.body.nsFont
-        view.textColor = NativePalette.ink.nsColor
+        view.textColor = Colors.ink.nsColor
         view.insertionPointColor = Colors.accent.nsColor
         view.textContainerInset = NSSize(width: Spacing.space1, height: Spacing.space2)
         let paragraph = NSMutableParagraphStyle()
@@ -467,21 +468,33 @@ struct ComposerTextView: NSViewRepresentable {
             view.setSelectedRange(NSRange(location: start, length: end - start))
         }
 
-        /// A long paste becomes a fenced block, and one that is said: a paste that silently turns into code with no way back is worse
-        /// than no help at all. Undo takes it back.
+        /// Attaches pasted files/images first; otherwise formats structured JSON/CSV or long code pastes cleanly.
         func paste(into view: KeyedTextView) {
-            let pasted = NSPasteboard.general.string(forType: .string) ?? ""
-            // Words win over a picture of them; a file or a picture alone is attached.
-            if pasted.isEmpty, PickedFiles.pasteboardHasFiles(.general), let onFiles = parent.onFiles {
-                Task { onFiles(await PickedFiles.fromPasteboard(.general)) }
+            let pasteboard = NSPasteboard.general
+            if PickedFiles.shouldAttachFromPasteboard(pasteboard), let onFiles = parent.onFiles {
+                Task { onFiles(await PickedFiles.fromPasteboard(pasteboard)) }
                 return
             }
-            if ComposerText.isLongPaste(pasted) {
-                view.insertText(ComposerText.asCodeBlock(pasted), replacementRange: view.selectedRange())
-                parent.state.notice = "Pasted as a code block. Press ⌘Z to undo."
-            } else {
+            let pasted = pasteboard.string(forType: .string) ?? ""
+            guard !pasted.isEmpty else {
                 view.pasteAsPlainText(nil)
+                return
             }
+            let caretLocation = min(view.selectedRange().location, (view.string as NSString).length)
+            let textBeforeCaret = (view.string as NSString).substring(to: caretLocation)
+            if !ComposerText.insideFence(textBeforeCaret) {
+                if let structured = ComposerText.detectStructuredPaste(pasted) {
+                    view.insertText(structured.formatted, replacementRange: view.selectedRange())
+                    parent.state.notice = "Pasted as a code block. Press ⌘Z to undo."
+                    return
+                }
+                if ComposerText.isLongPaste(pasted) {
+                    view.insertText(ComposerText.asCodeBlock(pasted), replacementRange: view.selectedRange())
+                    parent.state.notice = "Pasted as a code block. Press ⌘Z to undo."
+                    return
+                }
+            }
+            view.pasteAsPlainText(nil)
         }
     }
 }
@@ -519,8 +532,17 @@ final class KeyedTextView: NSTextView {
 
     /// A plain-text view turns Paste off when the pasteboard holds only a picture or files, so neither ⌘V nor the menu would reach
     /// `paste`; naming the kinds the composer attaches keeps it on.
+    private static let imagePasteboardTypes: [NSPasteboard.PasteboardType] = [
+        .png,
+        .tiff,
+        NSPasteboard.PasteboardType(UTType.jpeg.identifier),
+        NSPasteboard.PasteboardType(UTType.heic.identifier),
+        NSPasteboard.PasteboardType(UTType.webP.identifier),
+        NSPasteboard.PasteboardType(UTType.gif.identifier),
+    ]
+
     override var readablePasteboardTypes: [NSPasteboard.PasteboardType] {
-        super.readablePasteboardTypes + [.png, .tiff, .fileURL]
+        super.readablePasteboardTypes + [.fileURL] + Self.imagePasteboardTypes
     }
 
     override func paste(_ sender: Any?) {
@@ -528,16 +550,34 @@ final class KeyedTextView: NSTextView {
         MainActor.assumeIsolated { coordinator.paste(into: self) }
     }
 
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        textColor = Colors.ink.nsColor
+        insertionPointColor = Colors.accent.nsColor
+        needsDisplay = true
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
-        guard string.isEmpty, !hasMarkedText() else { return }
+        guard string.isEmpty, !hasMarkedText(), !placeholder.isEmpty else { return }
+        let insetX = textContainerInset.width + (textContainer?.lineFragmentPadding ?? 0)
+        let insetY = textContainerInset.height
+        let availableWidth = max(bounds.width - insetX * 2, 0)
+        let availableHeight = max(bounds.height - insetY * 2, 0)
+        guard availableWidth > 0, availableHeight > 0 else { return }
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byTruncatingTail
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: font ?? .preferredFont(forTextStyle: .body), .foregroundColor: NSColor.placeholderTextColor,
+            .font: font ?? Typography.body.nsFont,
+            .foregroundColor: Colors.inkPlaceholder.nsColor,
+            .paragraphStyle: paragraph,
         ]
-        placeholder.draw(
-            at: NSPoint(
-                x: textContainerInset.width + (textContainer?.lineFragmentPadding ?? 0), y: textContainerInset.height),
-            withAttributes: attributes)
+        let rect = NSRect(x: insetX, y: insetY, width: availableWidth, height: availableHeight)
+        (placeholder as NSString).draw(
+            with: rect,
+            options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine],
+            attributes: attributes
+        )
     }
 }
 #endif

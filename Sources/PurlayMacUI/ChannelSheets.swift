@@ -141,7 +141,7 @@ struct NewChannelSheet: View {
                         .onChange(of: name) { _, _ in problem = nil }
                     if let made {
                         Label("#\(made)", systemImage: "checkmark.circle")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(Brand.inkMuted)
                     } else if !name.isEmpty {
                         Text("Use letters or numbers.").font(.caption).foregroundStyle(Colors.dangerText.style)
                     }
@@ -155,10 +155,11 @@ struct NewChannelSheet: View {
                             : "Anyone in your workspace can find and join this channel.",
                         systemImage: isPrivate ? "lock" : "globe"
                     )
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(Brand.inkMuted)
                 }
             }
             .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
             .frame(height: 240)
             .disabled(busy)
             if let problem {
@@ -167,31 +168,34 @@ struct NewChannelSheet: View {
                     .padding(.horizontal, Spacing.space5).padding(.bottom, Spacing.space3)
             }
             Divider()
-            GlassEffectContainer(spacing: Spacing.space2) {
-                HStack {
-                    Spacer()
-                    Button(role: .cancel) {
-                        dismiss()
-                    } label: {
-                        Text(SharedWords.cancel)
-                    }.keyboardShortcut(.cancelAction).glassButton()
-                        .disabled(busy)
-                    Button(action: create) {
-                        HStack {
-                            if busy { ProgressView().controlSize(.small) }
-                            if busy {
-                                Text("Creating…")
-                            } else {
-                                Text(SharedWords.createChannel)
-                            }
+            HStack(spacing: Spacing.space2) {
+                Spacer()
+                Button(role: .cancel) {
+                    dismiss()
+                } label: {
+                    Text(SharedWords.cancel)
+                }
+                .keyboardShortcut(.cancelAction)
+                .purlayActionButton(.secondary)
+                .disabled(busy)
+                Button(action: create) {
+                    HStack {
+                        if busy { ProgressView().controlSize(.small) }
+                        if busy {
+                            Text("Creating…")
+                        } else {
+                            Text(SharedWords.createChannel)
                         }
                     }
-                    .keyboardShortcut(.defaultAction).glassButton(prominent: true).disabled(made == nil || busy)
                 }
+                .keyboardShortcut(.defaultAction)
+                .purlayActionButton(.primary)
+                .disabled(made == nil || busy)
             }
-            .controlSize(.large).padding(Spacing.space4)
+            .padding(Spacing.space4)
         }
         .frame(width: Size.sizeDialog)
+        .background(Brand.surface100)
     }
 
     private func create() {
@@ -246,28 +250,13 @@ struct BrowseChannelsSheet: View {
                     EmptyState.search(text: query)
                 } else {
                     List(channels, id: \.id) { channel in
-                        HStack(spacing: Spacing.space3) {
-                            ChannelEmblem(channel: channel)
-                            VStack(alignment: .leading, spacing: Spacing.space1) {
-                                Text(Words.channelLabel(channel)).font(.headline).lineLimit(1)
-                                if let topic = channel.topic, !topic.isEmpty {
-                                    Text(topic).font(.callout).foregroundStyle(.secondary).lineLimit(1)
-                                }
-                                Text("\(channel.memberCount) people").font(.caption).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Button {
-                                join(channel)
-                            } label: {
-                                if joining == channel.id {
-                                    Text("Joining…")
-                                } else {
-                                    Text(SharedWords.join)
-                                }
-                            }
-                            .glassButton().disabled(joining != nil)
-                        }
-                        .padding(.vertical, Spacing.space2)
+                        BrowseChannelRow(
+                            channel: channel,
+                            joining: joining == channel.id,
+                            disabled: joining != nil,
+                            join: { join(channel) }
+                        )
+                        .listRowBackground(Color.clear)
                     }
                     .listStyle(.inset).scrollContentBackground(.hidden)
                 }
@@ -275,6 +264,7 @@ struct BrowseChannelsSheet: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(width: Size.sizePalette, height: Size.sizeDialog - Spacing.space10)
+        .background(Brand.surface100)
     }
 
     private func join(_ channel: Channel) {
@@ -325,20 +315,18 @@ struct NewConversationSheet: View {
                 .padding(Spacing.space4).disabled(busy)
             if !chosen.isEmpty {
                 ScrollView(.horizontal) {
-                    GlassEffectContainer(spacing: Spacing.space1) {
-                        HStack(spacing: Spacing.space2) {
-                            ForEach(chosen, id: \.id) { person in
-                                Button {
-                                    toggle(person)
-                                } label: {
-                                    HStack(spacing: Spacing.space1) {
-                                        Text(person.displayName).lineLimit(1)
-                                        Image(systemName: "xmark").font(.caption2)
-                                    }
+                    HStack(spacing: Spacing.space1_5) {
+                        ForEach(chosen, id: \.id) { person in
+                            Button {
+                                toggle(person)
+                            } label: {
+                                HStack(spacing: Spacing.space1) {
+                                    Text(person.displayName).lineLimit(1)
+                                    Image(systemName: "xmark").font(.caption2)
                                 }
-                                .glassButton().controlSize(.small)
-                                .accessibilityLabel("Remove \(person.displayName)")
                             }
+                            .purlayActionButton(.secondary, compact: true, shape: .capsule)
+                            .accessibilityLabel("Remove \(person.displayName)")
                         }
                     }
                     .padding(.vertical, Spacing.space1)
@@ -348,26 +336,16 @@ struct NewConversationSheet: View {
             }
             List(people, id: \.id) { person in
                 let isChosen = chosen.contains { $0.id == person.id }
-                Button {
+                NewConversationPersonRow(
+                    person: person,
+                    online: model.isOnline(person.id),
+                    isSelf: person.id == model.me?.user.id,
+                    isChosen: isChosen,
+                    disabled: !isChosen && full
+                ) {
                     toggle(person)
-                } label: {
-                    HStack {
-                        Image(systemName: isChosen ? "checkmark.circle.fill" : "circle").foregroundStyle(
-                            isChosen ? AnyShapeStyle(Colors.accent.style) : AnyShapeStyle(.secondary))
-                        PresenceAvatar(user: person, online: model.isOnline(person.id), size: Size.sizeAvatar)
-                        VStack(alignment: .leading, spacing: Spacing.space1) {
-                            Text(person.displayName).fontWeight(.medium).lineLimit(1)
-                            Text("@\(person.username)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                        }
-                        if person.id == model.me?.user.id { Text("You").font(.caption).foregroundStyle(.secondary) }
-                        Spacer()
-                    }
-                    .padding(.vertical, Spacing.space2)
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .disabled(!isChosen && full)
-                .accessibilityAddTraits(isChosen ? .isSelected : [])
+                .listRowBackground(Color.clear)
             }
             .listStyle(.inset).scrollContentBackground(.hidden).disabled(busy)
             .overlay {
@@ -383,7 +361,8 @@ struct NewConversationSheet: View {
                             refreshRevision &+= 1
                         } label: {
                             Text(EngineWords.tryAgain)
-                        }.glassButton()
+                        }
+                        .purlayActionButton(.secondary)
                     }
                 } else if people.isEmpty {
                     EmptyState.search(text: query)
@@ -399,16 +378,19 @@ struct NewConversationSheet: View {
             Divider()
             HStack {
                 if full {
-                    Text("That is as many people as a conversation holds.").font(.caption).foregroundStyle(.secondary)
+                    Text("That is as many people as a conversation holds.").font(.caption).foregroundStyle(
+                        Brand.inkMuted)
                 }
                 Spacer()
                 Button(busy ? "Opening…" : "Start Conversation", action: start)
-                    .keyboardShortcut(.defaultAction).glassButton(prominent: true).controlSize(.large)
+                    .keyboardShortcut(.defaultAction)
+                    .purlayActionButton(.primary)
                     .disabled(chosen.isEmpty || busy)
             }
             .padding(Spacing.space4)
         }
         .frame(width: Size.sizePalette, height: Size.sizeDialog)
+        .background(Brand.surface100)
         .task(id: refreshRevision) {
             loadingPeople = true
             let success = await model.refreshPeople()
@@ -435,6 +417,79 @@ struct NewConversationSheet: View {
             if await model.openConversation(with: chosen) { dismiss() } else { failed = true }
             busy = false
         }
+    }
+}
+
+private struct BrowseChannelRow: View {
+    let channel: Channel
+    let joining: Bool
+    let disabled: Bool
+    let join: () -> Void
+    @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: Spacing.space3) {
+            ChannelEmblem(channel: channel)
+            VStack(alignment: .leading, spacing: Spacing.space1) {
+                Text(Words.channelLabel(channel)).font(.headline).foregroundStyle(Brand.ink).lineLimit(1)
+                if let topic = channel.topic, !topic.isEmpty {
+                    Text(topic).font(.callout).foregroundStyle(Brand.inkMuted).lineLimit(1)
+                }
+                Text("\(channel.memberCount) people").font(.caption).foregroundStyle(Brand.inkMuted)
+            }
+            Spacer()
+            Button(action: join) {
+                if joining {
+                    Text("Joining…")
+                } else {
+                    Text(SharedWords.join)
+                }
+            }
+            .purlayActionButton(.secondary, compact: true)
+            .disabled(disabled)
+        }
+        .padding(.horizontal, Spacing.space2)
+        .padding(.vertical, Spacing.space2)
+        .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusLg))
+        .onHover { hovering = $0 }
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
+    }
+}
+
+private struct NewConversationPersonRow: View {
+    let person: User
+    let online: Bool
+    let isSelf: Bool
+    let isChosen: Bool
+    let disabled: Bool
+    let action: () -> Void
+    @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button(action: action) {
+            HStack {
+                Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(isChosen ? Brand.accent : Brand.inkMuted)
+                PresenceAvatar(user: person, online: online, size: Size.sizeAvatar)
+                VStack(alignment: .leading, spacing: Spacing.space1) {
+                    Text(person.displayName).fontWeight(.medium).foregroundStyle(Brand.ink).lineLimit(1)
+                    Text("@\(person.username)").font(.caption).foregroundStyle(Brand.inkMuted).lineLimit(1)
+                }
+                if isSelf { Text("You").font(.caption).foregroundStyle(Brand.inkMuted) }
+                Spacer()
+            }
+            .padding(.horizontal, Spacing.space2)
+            .padding(.vertical, Spacing.space2)
+            .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusLg))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+        .onHover { hovering = $0 }
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 }
 #endif

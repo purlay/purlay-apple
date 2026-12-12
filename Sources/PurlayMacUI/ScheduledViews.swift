@@ -1,5 +1,6 @@
 #if os(macOS)
 import PurlayContract
+import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import PurlayWords
@@ -36,19 +37,21 @@ struct FutureTimePicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            HStack(spacing: Spacing.space2) {
                 Button("In one hour") { date = Date.now.addingTimeInterval(3_600) }
+                    .purlayActionButton(.secondary, compact: true)
                 Button("Tomorrow at 9 AM") {
                     let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: .now) ?? .now
                     date = Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: tomorrow) ?? tomorrow
                 }
+                .purlayActionButton(.secondary, compact: true)
             }
             // The server refuses a time less than a minute away, so the picker does not offer one.
             DatePicker(
                 "When", selection: $date, in: Date.now.addingTimeInterval(60)...,
                 displayedComponents: [.date, .hourAndMinute])
             Text("Time zone: \(TimeZone.current.identifier)")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(Brand.inkMuted)
         }
     }
 }
@@ -89,9 +92,18 @@ struct ScheduleMessageSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(existing == nil ? "Schedule Message" : "Edit Scheduled Message").font(.title2.bold())
-            Text(model.chat.channels[channel].map(Words.channelLabel) ?? "Conversation").foregroundStyle(.secondary)
+            Text(model.chat.channels[channel].map(Words.channelLabel) ?? "Conversation").foregroundStyle(Brand.inkMuted)
             if existing != nil {
-                TextEditor(text: $text).font(.body).frame(minHeight: 100, maxHeight: 160)
+                TextEditor(text: $text)
+                    .font(.body)
+                    .scrollContentBackground(.hidden)
+                    .padding(Spacing.space2)
+                    .frame(minHeight: 100, maxHeight: 160)
+                    .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radiusLg))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: Radius.radiusLg)
+                            .strokeBorder(Brand.borderDefault, lineWidth: Stroke.strokeHairline)
+                    }
                     .accessibilityLabel("Message")
             } else {
                 Text(text.isEmpty ? "Attachment message" : text).lineLimit(5)
@@ -103,28 +115,36 @@ struct ScheduleMessageSheet: View {
                         if existing != nil {
                             Spacer()
                             Button("Remove", systemImage: "xmark") { files.removeAll { $0.id == file.id } }
-                                .labelStyle(.iconOnly).buttonStyle(.borderless)
+                                .labelStyle(.iconOnly)
+                                .purlayActionButton(.ghost, compact: true, shape: .circle)
                         }
                     }.font(.caption)
                 }
             }
             FutureTimePicker(date: $date)
             Text("Sends even when Purlay is closed. You can edit or cancel it in Scheduled.")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(Brand.inkMuted)
             if let feedback { feedback }
-            HStack {
+            HStack(spacing: Spacing.space2) {
                 Button {
                     dismiss()
                 } label: {
                     Text(SharedWords.cancel)
-                }.keyboardShortcut(.cancelAction)
+                }
+                .keyboardShortcut(.cancelAction)
+                .purlayActionButton(.secondary)
                 Spacer()
                 if busy { ProgressView().controlSize(.small) }
                 Button(existing == nil ? "Schedule" : "Save Changes") { Task { await save() } }
-                    .keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+                    .purlayActionButton(.primary)
             }
         }
-        .padding(24).frame(width: 440).disabled(busy).interactiveDismissDisabled(busy)
+        .padding(24)
+        .frame(width: 440)
+        .background(Brand.surface100)
+        .disabled(busy)
+        .interactiveDismissDisabled(busy)
     }
 
     private func save() async {
@@ -146,6 +166,7 @@ struct ScheduleMessageSheet: View {
 struct ScheduledSheet: View {
     let model: AppModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPage) private var isPage
     @State private var editing: ScheduledMessage?
     @State private var cancelling: ScheduledMessage?
     @State private var busy: Uuid?
@@ -186,86 +207,55 @@ struct ScheduledSheet: View {
                 }
             } else {
                 List(model.scheduledItems, id: \.id) { message in
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Text(model.chat.channels[message.channelId].map(Words.channelLabel) ?? "Conversation").font(
-                                .headline)
-                            if message.parentId != nil {
-                                Label {
-                                    Text(SharedWords.reply)
-                                } icon: {
-                                    Image(systemName: "arrowshape.turn.up.left")
-                                }.font(.caption)
-                            }
-                            Spacer()
-                            Menu {
-                                Button("Send Now", systemImage: "paperplane") { sendNow(message) }
-                                Button("Edit…") { editing = message }
-                                Button("Cancel Scheduled Message…", role: .destructive) { cancelling = message }
-                            } label: {
-                                Image(systemName: "ellipsis")
-                            }.menuStyle(.borderlessButton).fixedSize()
-                                .accessibilityLabel("Scheduled message actions").disabled(busy == message.id)
-                        }
-                        Text(message.content.isEmpty ? "Attachment message" : message.content).lineLimit(3)
-                        if !message.attachments.isEmpty {
-                            Label("\(message.attachments.count) attachments", systemImage: "paperclip").font(.caption)
-                        }
-                        if message.state == .failed,
-                            message.failureCode.map(ErrorCode.init(rawValue:)) == .onlyAdminsPost
-                        {
-                            Label(
-                                "Only owners and admins post in this channel. You can still reply in a thread.",
-                                systemImage: "megaphone"
-                            )
-                            .font(.caption).foregroundStyle(Colors.dangerText.style)
-                        } else if message.state == .failed {
-                            Label(
-                                "Could not send. Check access and attachments, then edit to try again.",
-                                systemImage: "exclamationmark.triangle"
-                            )
-                            .font(.caption).foregroundStyle(Colors.dangerText.style)
-                        } else {
-                            Label(
-                                message.sendAt.date.formatted(date: .abbreviated, time: .shortened),
-                                systemImage: "clock"
-                            ).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }.padding(.vertical, 6)
+                    ScheduledRow(
+                        model: model,
+                        message: message,
+                        busy: busy == message.id,
+                        sendNow: { sendNow(message) },
+                        edit: { editing = message },
+                        cancel: { cancelling = message }
+                    )
+                    .frame(maxWidth: isPage ? 880 : .infinity)
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
                 }
+                .listStyle(.inset)
+                .scrollContentBackground(.hidden)
             }
-        }.modifier(ModalFrame(width: 600, height: 500))
-            .task {
+        }
+        .background(Brand.surface100)
+        .modifier(ModalFrame(width: 600, height: 500))
+        .task {
+            await refresh()
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(15)) } catch { return }
+                guard !Task.isCancelled else { return }
                 await refresh()
-                while !Task.isCancelled {
-                    do { try await Task.sleep(for: .seconds(15)) } catch { return }
-                    guard !Task.isCancelled else { return }
-                    await refresh()
+            }
+        }
+        .sheet(isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
+            if let editing {
+                ScheduleMessageSheet(
+                    model: model, channel: editing.channelId, parent: editing.parentId, text: editing.content,
+                    existing: editing)
+            }
+        }
+        .confirmationDialog(
+            "Cancel this scheduled message?",
+            isPresented: Binding(get: { cancelling != nil }, set: { if !$0 { cancelling = nil } }),
+            presenting: cancelling
+        ) { message in
+            Button("Cancel Scheduled Message", role: .destructive) {
+                Task {
+                    busy = message.id
+                    feedback = nil
+                    defer { busy = nil }
+                    do { try await model.cancelScheduled(message) } catch { feedback = TimingActionFeedback(error) }
                 }
             }
-            .sheet(isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
-                if let editing {
-                    ScheduleMessageSheet(
-                        model: model, channel: editing.channelId, parent: editing.parentId, text: editing.content,
-                        existing: editing)
-                }
-            }
-            .confirmationDialog(
-                "Cancel this scheduled message?",
-                isPresented: Binding(get: { cancelling != nil }, set: { if !$0 { cancelling = nil } }),
-                presenting: cancelling
-            ) { message in
-                Button("Cancel Scheduled Message", role: .destructive) {
-                    Task {
-                        busy = message.id
-                        feedback = nil
-                        defer { busy = nil }
-                        do { try await model.cancelScheduled(message) } catch { feedback = TimingActionFeedback(error) }
-                    }
-                }
-            } message: { _ in
-                Text("It will not be sent. This cannot be undone.")
-            }
+        } message: { _ in
+            Text("It will not be sent. This cannot be undone.")
+        }
     }
 
     private func refresh() async {
@@ -279,6 +269,82 @@ struct ScheduledSheet: View {
             defer { busy = nil }
             do { try await model.sendScheduledNow(message) } catch { feedback = TimingActionFeedback(error) }
         }
+    }
+}
+
+private struct ScheduledRow: View {
+    let model: AppModel
+    let message: ScheduledMessage
+    let busy: Bool
+    let sendNow: () -> Void
+    let edit: () -> Void
+    let cancel: () -> Void
+    @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(model.chat.channels[message.channelId].map(Words.channelLabel) ?? "Conversation")
+                    .font(.headline)
+                    .foregroundStyle(Brand.ink)
+                if message.parentId != nil {
+                    Label {
+                        Text(SharedWords.reply)
+                    } icon: {
+                        Image(systemName: "arrowshape.turn.up.left")
+                    }
+                    .font(.caption)
+                    .foregroundStyle(Brand.inkMuted)
+                }
+                Spacer()
+                Menu {
+                    Button("Send Now", systemImage: "paperplane", action: sendNow)
+                    Button("Edit…", action: edit)
+                    Button("Cancel Scheduled Message…", role: .destructive, action: cancel)
+                } label: {
+                    Image(systemName: "ellipsis")
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .accessibilityLabel("Scheduled message actions")
+                .disabled(busy)
+            }
+            Text(message.content.isEmpty ? "Attachment message" : message.content)
+                .foregroundStyle(Brand.ink)
+                .lineLimit(3)
+            if !message.attachments.isEmpty {
+                Label("\(message.attachments.count) attachments", systemImage: "paperclip")
+                    .font(.caption)
+                    .foregroundStyle(Brand.inkMuted)
+            }
+            if message.state == .failed,
+                message.failureCode.map(ErrorCode.init(rawValue:)) == .onlyAdminsPost
+            {
+                Label(
+                    "Only owners and admins post in this channel. You can still reply in a thread.",
+                    systemImage: "megaphone"
+                )
+                .font(.caption).foregroundStyle(Brand.dangerText)
+            } else if message.state == .failed {
+                Label(
+                    "Could not send. Check access and attachments, then edit to try again.",
+                    systemImage: "exclamationmark.triangle"
+                )
+                .font(.caption).foregroundStyle(Brand.dangerText)
+            } else {
+                Label(
+                    message.sendAt.date.formatted(date: .abbreviated, time: .shortened),
+                    systemImage: "clock"
+                )
+                .font(.caption).foregroundStyle(Brand.inkMuted)
+            }
+        }
+        .padding(.horizontal, Spacing.space2)
+        .padding(.vertical, 6)
+        .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusLg))
+        .onHover { hovering = $0 }
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
     }
 }
 #endif

@@ -1,5 +1,6 @@
 import AppIntents
 import AppKit
+import FeatureProjects
 import PurlayKit
 import PurlayMacUI
 import SwiftUI
@@ -14,9 +15,17 @@ struct PurlayApp: App {
     private let mainWindow = MainWindowOpener()
 
     init() {
-        let environment = RealEnvironment.make(attention: attention)
         #if DEBUG
-        RealEnvironment.seedDevelopmentSession(environment)
+        let environment: AppEnvironment
+        if MacDemoEnvironment.isEnabled {
+            environment = MacDemoEnvironment.make(attention: attention)
+        } else {
+            let real = RealEnvironment.make(attention: attention)
+            RealEnvironment.seedDevelopmentSession(real)
+            environment = real
+        }
+        #else
+        let environment = RealEnvironment.make(attention: attention)
         #endif
         let sessions = DesktopSessions(environment)
         attention.open = { channel, source in
@@ -62,7 +71,7 @@ struct PurlayApp: App {
                 Tab("Preferences", systemImage: "gearshape") { SettingsView(model: sessions.settingsModel) }
                 Tab("Updates", systemImage: "arrow.triangle.2.circlepath") { UpdateSettings(updates: updates) }
             }
-            .frame(width: 760, height: 620)
+            .frame(width: 840, height: 640)
         }
     }
 }
@@ -72,24 +81,39 @@ private struct DesktopMainScene: View {
     let delegate: AppDelegate
     let attention: SystemAttention
     let mainWindow: MainWindowOpener
+    @State private var showCreateProject = false
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        RootView(model: sessions.active)
-            .id(sessions.selectedID)
-            .environment(\.desktopSessions, sessions)
-            .toolbar {
-                ToolbarItem(placement: .navigation) { DesktopSwitcher(sessions: sessions) }
+        let model = sessions.active
+        RootView(model: model) {
+            ProjectsRootView(
+                model: model,
+                showCreateProject: $showCreateProject,
+                onOpenInspector: { model.selectedWorkItem = $0 }
+            )
+        } workItemInspector: { item in
+            WorkItemDetailView(model: model, item: item, embeddedInInspector: true) {
+                model.selectedWorkItem = nil
             }
-            .modifier(DesktopLinkPresentation(sessions: sessions))
-            .task {
-                attention.bringForward = { openWindow(id: "main") }
-                mainWindow.open = { openWindow(id: "main") }
-                delegate.install(sessions: sessions, openMain: { openWindow(id: "main") })
-                delegate.model = sessions.active
-                await sessions.launch()
-            }
-            .onChange(of: sessions.selectedID) { _, _ in delegate.model = sessions.active }
+        }
+        .id(sessions.selectedID)
+        .environment(\.desktopSessions, sessions)
+        .environment(\.requestCreateProject) {
+            showCreateProject = true
+        }
+        .toolbar {
+            ToolbarItem(placement: .navigation) { DesktopSwitcher(sessions: sessions) }
+        }
+        .modifier(DesktopLinkPresentation(sessions: sessions))
+        .task {
+            attention.bringForward = { openWindow(id: "main") }
+            mainWindow.open = { openWindow(id: "main") }
+            delegate.install(sessions: sessions, openMain: { openWindow(id: "main") })
+            delegate.model = sessions.active
+            await sessions.launch()
+        }
+        .onChange(of: sessions.selectedID) { _, _ in delegate.model = sessions.active }
     }
 }
 

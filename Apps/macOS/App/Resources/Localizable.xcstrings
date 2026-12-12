@@ -94,12 +94,22 @@
         }
       }
     },
-    "%@ assigned an issue to you": {
+    "%@ assigned a work item to you": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ size bir sorun atadı"
+            "value": "%@ size bir iş öğesi atadı"
+          }
+        }
+      }
+    },
+    "%@ commented on a work item": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bir iş öğesine yorum yaptı"
           }
         }
       }
@@ -136,6 +146,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ sizden bahsetti"
+          }
+        }
+      }
+    },
+    "%@ mentioned you in a work item": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bir iş öğesinde sizden bahsetti"
           }
         }
       }
@@ -196,6 +216,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ size mesaj gönderdi"
+          }
+        }
+      }
+    },
+    "%@ unblocked a work item": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bir iş öğesinin engelini kaldırdı"
+          }
+        }
+      }
+    },
+    "%@ updated a project due date": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bir projenin bitiş tarihini güncelledi"
+          }
+        }
+      }
+    },
+    "%@ updated a work item status": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bir iş öğesinin durumunu güncelledi"
           }
         }
       }
@@ -650,6 +700,34 @@
         }
       }
     },
+    "%lld open topics": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld open topic"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld open topics"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld açık konu"
+          }
+        }
+      }
+    },
     "%lld people": {
       "localizations": {
         "en": {
@@ -744,36 +822,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld."
-          }
-        }
-      }
-    },
-    "**Return** to send": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Göndermek için **Return**"
-          }
-        }
-      }
-    },
-    "**Return** to send · **⇧Return** for a new line": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Göndermek için **Return** · yeni satır için **⇧Return**"
-          }
-        }
-      }
-    },
-    "**Shift-Return** for a new line": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yeni satır için **Shift-Return**"
           }
         }
       }
@@ -1507,26 +1555,6 @@
         }
       }
     },
-    "Assign To": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ata"
-          }
-        }
-      }
-    },
-    "Assign To Nobody": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kimseye Atama"
-          }
-        }
-      }
-    },
     "Assign and Decide…": {
       "localizations": {
         "tr": {
@@ -1593,6 +1621,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dosya ekle"
+          }
+        }
+      }
+    },
+    "Attachment message": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ek mesajı"
           }
         }
       }
@@ -2177,6 +2215,16 @@
         }
       }
     },
+    "Close inspector": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denetçiyi kapat"
+          }
+        }
+      }
+    },
     "Close thread": {
       "localizations": {
         "tr": {
@@ -2457,16 +2505,6 @@
         }
       }
     },
-    "Could Not Load Issues": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sorunlar Yüklenemedi"
-          }
-        }
-      }
-    },
     "Could Not Load Messages": {
       "localizations": {
         "tr": {
@@ -2593,16 +2631,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cihazlarınız yüklenemedi."
-          }
-        }
-      }
-    },
-    "Could not make the issue. Check the title and try again.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sorun oluşturulamadı. Başlığı denetleyip yeniden deneyin."
           }
         }
       }
@@ -2907,16 +2935,6 @@
         }
       }
     },
-    "Delete Issue": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sorunu Sil"
-          }
-        }
-      }
-    },
     "Delete This Saved Search?": {
       "localizations": {
         "tr": {
@@ -2957,16 +2975,6 @@
         }
       }
     },
-    "Delete this issue?": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu sorun silinsin mi?"
-          }
-        }
-      }
-    },
     "Delete this message?": {
       "localizations": {
         "tr": {
@@ -2993,16 +3001,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sil…"
-          }
-        }
-      }
-    },
-    "Details": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ayrıntılar"
           }
         }
       }
@@ -3087,12 +3085,12 @@
         }
       }
     },
-    "Drafts are saved automatically. Use Return to send and Shift-Return for a new line.": {
+    "Drafts are saved automatically. Use ↩ to send and ⇧↩ for a new line.": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Taslaklar otomatik kaydedilir. Göndermek için Return, yeni satır için Shift-Return kullanın."
+            "value": "Taslaklar otomatik kaydedilir. Göndermek için ↩, yeni satır için ⇧↩ kullanın."
           }
         }
       }
@@ -3253,16 +3251,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geçerli bir Purlay kanal ya da mesaj bağlantısı girin."
-          }
-        }
-      }
-    },
-    "Escape to cancel, Return to save": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İptal için Escape, kaydetmek için Return"
           }
         }
       }
@@ -3467,16 +3455,6 @@
         }
       }
     },
-    "Formatting": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Biçimlendirme"
-          }
-        }
-      }
-    },
     "Forward": {
       "localizations": {
         "tr": {
@@ -3577,16 +3555,6 @@
         }
       }
     },
-    "Give it to": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ata:"
-          }
-        }
-      }
-    },
     "Give the search a name, and words or a filter to search for.": {
       "localizations": {
         "tr": {
@@ -3683,16 +3651,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ek içerir"
-          }
-        }
-      }
-    },
-    "Hide formatting": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Biçimlendirmeyi gizle"
           }
         }
       }
@@ -3889,26 +3847,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sorun"
-          }
-        }
-      }
-    },
-    "Issues": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sorunlar"
-          }
-        }
-      }
-    },
-    "Issues you finish are kept here.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bitirdiğiniz sorunlar burada tutulur."
           }
         }
       }
@@ -4299,32 +4237,12 @@
         }
       }
     },
-    "Make Issue": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sorun Oluştur"
-          }
-        }
-      }
-    },
     "Make Purlay feel like home.": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Purlay'i kendi eviniz gibi yapın."
-          }
-        }
-      }
-    },
-    "Make an issue to keep track of something that needs doing.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yapılması gereken bir şeyi takip etmek için sorun oluşturun."
           }
         }
       }
@@ -4459,16 +4377,6 @@
         }
       }
     },
-    "Mark %@ done": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ öğesini bitti olarak işaretle"
-          }
-        }
-      }
-    },
     "Mark All Read": {
       "localizations": {
         "tr": {
@@ -4485,16 +4393,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tamamlandı Olarak İşaretle"
-          }
-        }
-      }
-    },
-    "Mark Done": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bitti Olarak İşaretle"
           }
         }
       }
@@ -4949,16 +4847,6 @@
         }
       }
     },
-    "New Issue": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yeni Sorun"
-          }
-        }
-      }
-    },
     "New channel": {
       "localizations": {
         "tr": {
@@ -5015,6 +4903,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yeni satır"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonraki"
           }
         }
       }
@@ -5139,16 +5037,6 @@
         }
       }
     },
-    "No Finished Issues": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bitti Olarak İşaretli Sorun Yok"
-          }
-        }
-      }
-    },
     "No Matches": {
       "localizations": {
         "tr": {
@@ -5185,16 +5073,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bahsetme Yok"
-          }
-        }
-      }
-    },
-    "No Open Issues": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Açık Sorun Yok"
           }
         }
       }
@@ -5889,6 +5767,26 @@
         }
       }
     },
+    "Open work item": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş öğesini aç"
+          }
+        }
+      }
+    },
+    "Open work item %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş öğesini aç: %@"
+          }
+        }
+      }
+    },
     "Opening conversation…": {
       "localizations": {
         "tr": {
@@ -6159,6 +6057,16 @@
         }
       }
     },
+    "Previous": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki"
+          }
+        }
+      }
+    },
     "Preview": {
       "localizations": {
         "tr": {
@@ -6349,6 +6257,16 @@
         }
       }
     },
+    "Raw view": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ham görünüm"
+          }
+        }
+      }
+    },
     "Quiets Purlay's interruptions for a focus session.": {
       "localizations": {
         "tr": {
@@ -6415,6 +6333,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Son Aramalar"
+          }
+        }
+      }
+    },
+    "Reconnecting": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden bağlanıyor"
           }
         }
       }
@@ -6665,16 +6593,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yeniden Aç"
-          }
-        }
-      }
-    },
-    "Reopen %@": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ Yeniden Aç"
           }
         }
       }
@@ -7119,16 +7037,6 @@
         }
       }
     },
-    "Search Purlay": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Purlay'de Ara"
-          }
-        }
-      }
-    },
     "Search channels": {
       "localizations": {
         "tr": {
@@ -7389,6 +7297,16 @@
         }
       }
     },
+    "Settings  ⌘,": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar  ⌘,"
+          }
+        }
+      }
+    },
     "Settings Unavailable": {
       "localizations": {
         "tr": {
@@ -7513,26 +7431,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Daha Az Göster"
-          }
-        }
-      }
-    },
-    "Show formatting": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Biçimlendirmeyi göster"
-          }
-        }
-      }
-    },
-    "Show formatting tools": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Biçimlendirme araçlarını göster"
           }
         }
       }
@@ -7773,16 +7671,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bunu önce başka biri değiştirdi. Onun değişikliği konuda gösteriliyor; sizinkini uygulamak için yeniden kaydedin."
-          }
-        }
-      }
-    },
-    "Something that needs doing.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yapılması gereken bir şey."
           }
         }
       }
@@ -8091,6 +7979,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu kayıtlı arama artık yok."
+          }
+        }
+      }
+    },
+    "Table view": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablo görünümü"
           }
         }
       }
@@ -8703,6 +8601,16 @@
         }
       }
     },
+    "Used for project due dates, daily summaries, and dashboard windows.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proje bitiş tarihleri, günlük özetler ve pano pencereleri için kullanılır."
+          }
+        }
+      }
+    },
     "Version": {
       "localizations": {
         "tr": {
@@ -8853,12 +8761,32 @@
         }
       }
     },
+    "Workspace mode": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışma alanı modu"
+          }
+        }
+      }
+    },
     "Workspace navigation": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Çalışma alanı gezintisi"
+          }
+        }
+      }
+    },
+    "Workspace time zone": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışma alanı saat dilimi"
           }
         }
       }
@@ -9159,16 +9087,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "“%@” kaldırılır ve konuşmaları varsayılan bölümlerine döner."
-          }
-        }
-      }
-    },
-    "“%@” is removed for everybody in the workspace. This can’t be undone.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%@” çalışma alanındaki herkes için kaldırılır. Bu işlem geri alınamaz."
           }
         }
       }
