@@ -61,7 +61,7 @@ struct Harness {
             {"user":{"id":"0199155c-6200-7b7f-8c11-0000000000e1","username":"ada","displayName":"Ada","avatarUrl":null,"email":"ada@example.test"},\
             "profile":{"title":null,"timeZone":null,"status":null},"memberships":[],"mayCreateWorkspace":false,\
             "isServerAdmin":false,"nameFromGitHub":false,"mustEnrolTwoFactor":\(mustEnrolTwoFactor),\
-            "scheduledDeletions":[],"modules":["chat","issues"],"awayChosen":false}
+            "scheduledDeletions":[],"modules":["chat","projects"],"awayChosen":false}
             """)
     }
 

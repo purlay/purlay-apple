@@ -36,6 +36,7 @@ struct WordsTests {
             + [
                 Words.backToWorkspace("Acme"), Words.switchWorkspace("Acme"), Words.unsentWillBeDeleted(2),
                 Words.deepWorkMinutesActive(5), Words.channelNameLookalike("genel"), SharedWords.gitHubCommits(3),
+                Words.replacedAt("12:00"),
             ]
             + problems.flatMap { [EngineWords.problem($0).title, EngineWords.problem($0).detail] }
             + signIns.compactMap(EngineWords.signIn) + notices.compactMap(EngineWords.notice)

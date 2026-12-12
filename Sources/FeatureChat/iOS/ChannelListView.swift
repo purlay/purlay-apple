@@ -13,6 +13,7 @@ struct ChannelListView: View {
     let words: ChatStrings
     var onOpenChannel: (@MainActor (Uuid) -> Void)?
     var onNewWorkspace: (@MainActor () -> Void)?
+    var onOpenWorkItemReference: (@MainActor (WorkItemReferenceHit.Target) -> Void)?
 
     @State private var filterText = ""
     @State private var filter = ChannelListFilter.all
@@ -79,7 +80,7 @@ struct ChannelListView: View {
                             sectionHeader(section, collapsed: isCollapsed)
                                 .listRowSeparator(.hidden)
                                 .listRowBackground(Color.clear)
-                                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 0, trailing: 8))
+                                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 0, trailing: 8))
                             if !isCollapsed {
                                 ForEach(section.channels, id: \.id) { channel in
                                     channelLink(channel)
@@ -97,6 +98,8 @@ struct ChannelListView: View {
                 .refreshable { await model.reloadChannels() }
                 .purlayAnimation(.snappy, value: collapsedSections)
                 .purlayAnimation(.snappy, value: filter)
+                .sensoryFeedback(.selection, trigger: filter)
+                .sensoryFeedback(.selection, trigger: collapsedSections)
                 .searchable(
                     text: $filterText, placement: Self.searchPlacement,
                     prompt: Text(words.jumpToPlaceholder)
@@ -126,7 +129,9 @@ struct ChannelListView: View {
             }
         }
         .navigationDestination(for: Uuid.self) { channel in
-            ChannelFeedView(scope: scope, channelID: channel, words: words)
+            ChannelFeedView(
+                scope: scope, channelID: channel, words: words,
+                onOpenWorkItemReference: onOpenWorkItemReference)
         }
         .sheet(isPresented: $showingNewMessage) {
             NewMessageSheet(scope: scope, words: words) { id in
@@ -151,6 +156,7 @@ struct ChannelListView: View {
         }
         .accessibilityIdentifier("chat.channel.\(channel.id.value)")
         .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
         .modifier(StarSwipe(channel: channel, model: model, words: words))
     }
 
@@ -180,7 +186,7 @@ struct ChannelListView: View {
     /// among the channels and never leave the list.
     private func filterStrip(_ sections: [ChatScope.Section]) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Spacing.space2) {
+            HStack(spacing: Spacing.space1_5) {
                 ForEach(ChannelListFilter.allCases, id: \.self) { choice in
                     filterChip(choice, count: choice.count(in: sections))
                 }
@@ -209,8 +215,8 @@ struct ChannelListView: View {
             }
             .foregroundStyle(isSelected ? Brand.onAccent : Brand.ink)
             .padding(.horizontal, 12)
-            .frame(minHeight: 32)
-            .background(isSelected ? Brand.accent : Brand.surface000, in: Capsule())
+            .frame(minHeight: 34)
+            .background(isSelected ? Brand.accent : Brand.surface200, in: Capsule())
             .overlay {
                 Capsule()
                     .strokeBorder(
@@ -220,6 +226,7 @@ struct ChannelListView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .purlayPointerHover()
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("chat.filter.\(choice.rawValue)")
     }
@@ -235,28 +242,54 @@ struct ChannelListView: View {
     }
 
     private var deepWorkBar: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Spacing.space2) {
+                deepWorkLabel
+                Spacer(minLength: 0)
+                deepWorkTurnOffButton
+            }
+            VStack(alignment: .leading, spacing: Spacing.space1) {
+                deepWorkLabel
+                deepWorkTurnOffButton
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.leading, Spacing.space3)
+        .padding(.trailing, Spacing.space1)
+        .padding(.vertical, Spacing.space0_5)
+        .background(Brand.warningSubtle, in: RoundedRectangle(cornerRadius: Radius.radiusLg, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.radiusLg, style: .continuous)
+                .strokeBorder(Brand.hairline(contrast), lineWidth: Stroke.strokeHairline)
+        }
+    }
+
+    private var deepWorkLabel: some View {
         HStack(spacing: Spacing.space2) {
             Image(systemName: "moon.fill")
                 .foregroundStyle(Brand.warningText)
+                .accessibilityHidden(true)
             Text(words.deepWorkBanner(model.deepWorkMinutesLeft))
                 .font(.footnote.weight(.medium))
                 .foregroundStyle(Brand.warningText)
-            Spacer(minLength: 0)
-            Button {
-                Task { await model.endDeepWork() }
-            } label: {
-                Text(words.turnOff)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Brand.warningText)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(Brand.surface000.opacity(0.75), in: Capsule())
-            }
-            .buttonStyle(.plain)
         }
-        .padding(.horizontal, Spacing.space3)
-        .padding(.vertical, 9)
-        .background(Brand.warningSubtle, in: RoundedRectangle(cornerRadius: Radius.radiusLg))
+    }
+
+    private var deepWorkTurnOffButton: some View {
+        Button {
+            Task { await model.endDeepWork() }
+        } label: {
+            Text(words.turnOff)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Brand.warningText)
+                .padding(.horizontal, Spacing.space2_5)
+                .padding(.vertical, Spacing.space1)
+                .background(Brand.surface100, in: Capsule())
+                .frame(minWidth: Size.sizeTouch, minHeight: Size.sizeTouch)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .purlayPointerHover()
     }
 
     private func sectionHeader(_ section: ChatScope.Section, collapsed: Bool) -> some View {
@@ -282,10 +315,11 @@ struct ChannelListView: View {
                         .foregroundStyle(Brand.quietInk(contrast))
                 }
                 // The whole of the header's width folds the section, not the letters alone.
-                .frame(maxWidth: .infinity, minHeight: Size.sizeTouch, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .purlayPointerHover()
             .accessibilityValue(Text(collapsed ? words.collapsed : words.expanded))
             .accessibilityAddTraits(.isHeader)
 
@@ -296,10 +330,11 @@ struct ChannelListView: View {
                     Image(systemName: "plus")
                         .font(.caption.weight(.bold))
                         .foregroundStyle(Brand.subtleInk(contrast))
-                        .frame(minWidth: Size.sizeTouch, minHeight: Size.sizeTouch)
+                        .frame(minWidth: 36, minHeight: 36)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .purlayPointerHover()
                 .accessibilityLabel(Text(words.newChannel))
             } else if section.kind == .conversations {
                 Button {
@@ -308,10 +343,11 @@ struct ChannelListView: View {
                     Image(systemName: "plus")
                         .font(.caption.weight(.bold))
                         .foregroundStyle(Brand.subtleInk(contrast))
-                        .frame(minWidth: Size.sizeTouch, minHeight: Size.sizeTouch)
+                        .frame(minWidth: 36, minHeight: 36)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .purlayPointerHover()
                 .accessibilityLabel(Text(words.newMessage))
             }
         }

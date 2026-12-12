@@ -7,8 +7,11 @@ import SwiftUI
 
 struct SavedView: View {
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.horizontalSizeClass) private var sizeClass
     let model: AppModel
     let onOpenMessage: (Uuid) -> Void
+
+    private static let regularFilterWidth: CGFloat = 680
 
     private var savedState: Binding<SavedState> {
         Binding(
@@ -22,9 +25,11 @@ struct SavedView: View {
         content
             .purlayTopFilterBar { filterHeader }
             .purlayCanvas()
+            .purlayAnimation(.snappy, value: model.savedFilter)
+            .sensoryFeedback(.selection, trigger: model.savedFilter)
             .navigationTitle(Text(SharedWords.saved))
             #if os(iOS)
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
             #endif
             .task { await model.loadSaved(model.savedFilter) }
     }
@@ -39,8 +44,10 @@ struct SavedView: View {
         }
         .pickerStyle(.segmented)
         .padding(.horizontal, Spacing.space4)
-        .padding(.top, Spacing.space3)
+        .padding(.top, Spacing.space2)
         .padding(.bottom, Spacing.space2)
+        .frame(maxWidth: sizeClass == .regular ? Self.regularFilterWidth : .infinity)
+        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder
@@ -195,5 +202,6 @@ struct SavedView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .hoverEffect(.highlight)
     }
 }

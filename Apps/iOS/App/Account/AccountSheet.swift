@@ -11,6 +11,9 @@ struct AccountSheet: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage("app.appearance") private var appearance = "system"
+    @AppStorage("notifications.quietHours.enabled") private var quietHoursEnabled = false
+    @AppStorage("notifications.quietHours.startMinutes") private var quietStartMinutes = 22 * 60
+    @AppStorage("notifications.quietHours.endMinutes") private var quietEndMinutes = 8 * 60
 
     let sessions: WorkspaceSessions
     let onRequestSignOut: (SignOutScope) -> Void
@@ -18,7 +21,12 @@ struct AccountSheet: View {
     @State private var showingProfileEditor = false
     @State private var showingDevices = false
     @State private var showingEraseAccount = false
+    @State private var showingTimeZonePicker = false
     @State private var confirmingSignOutChoice = false
+    @State private var quietStartDate =
+        Calendar.current.date(bySettingHour: 22, minute: 0, second: 0, of: Date()) ?? Date()
+    @State private var quietEndDate =
+        Calendar.current.date(bySettingHour: 8, minute: 0, second: 0, of: Date()) ?? Date()
 
     private var model: AppModel { sessions.active }
 
@@ -27,19 +35,30 @@ struct AccountSheet: View {
             Form {
                 if let me = model.me {
                     identitySection(me)
+                        .listRowBackground(Brand.surface100)
                 }
 
                 deepWorkSection
+                    .listRowBackground(Brand.surface100)
+                quietHoursSection
+                    .listRowBackground(Brand.surface100)
 
                 if let workspace = model.workspace {
                     workspaceSection(workspace)
+                        .listRowBackground(Brand.surface100)
                 }
 
                 deviceSection
+                    .listRowBackground(Brand.surface100)
                 securitySection
+                    .listRowBackground(Brand.surface100)
                 aboutSection
+                    .listRowBackground(Brand.surface100)
                 signOutSection
+                    .listRowBackground(Brand.surface100)
             }
+            .scrollContentBackground(.hidden)
+            .background(Brand.surface000.ignoresSafeArea())
             .navigationTitle(Text(Words.account))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -57,6 +76,15 @@ struct AccountSheet: View {
             }
             .sheet(isPresented: $showingEraseAccount) {
                 EraseAccountSheet(model: model)
+            }
+            .sheet(isPresented: $showingTimeZonePicker) {
+                TimeZonePickerSheet(currentZone: model.workspaceTimeZone) { chosen in
+                    await model.setWorkspaceTimeZone(chosen)
+                }
+            }
+            .onAppear {
+                quietStartDate = dateFromMinutes(quietStartMinutes)
+                quietEndDate = dateFromMinutes(quietEndMinutes)
             }
             .confirmationDialog(
                 Text(Words.signOutOfPurlay),
@@ -86,6 +114,7 @@ struct AccountSheet: View {
             }
         }
         .presentationDetents([.large])
+        .presentationBackground(Brand.surface000)
         // The sheet's links and switches in Purlay's blue, like the rest of the app, and not the system's.
         .tint(Brand.accent)
     }
@@ -208,6 +237,45 @@ struct AccountSheet: View {
         }
     }
 
+    private var quietHoursSection: some View {
+        Section {
+            Toggle(isOn: $quietHoursEnabled) {
+                Label {
+                    Text(Words.quietHoursToggle)
+                } icon: {
+                    Image(systemName: "moon.zzz")
+                }
+            }
+            if quietHoursEnabled {
+                DatePicker(selection: $quietStartDate, displayedComponents: .hourAndMinute) {
+                    Text(Words.quietHoursStart)
+                }
+                .onChange(of: quietStartDate) { _, next in
+                    let comps = Calendar.current.dateComponents([.hour, .minute], from: next)
+                    quietStartMinutes = (comps.hour ?? 22) * 60 + (comps.minute ?? 0)
+                }
+
+                DatePicker(selection: $quietEndDate, displayedComponents: .hourAndMinute) {
+                    Text(Words.quietHoursEnd)
+                }
+                .onChange(of: quietEndDate) { _, next in
+                    let comps = Calendar.current.dateComponents([.hour, .minute], from: next)
+                    quietEndMinutes = (comps.hour ?? 8) * 60 + (comps.minute ?? 0)
+                }
+            }
+        } header: {
+            Text(Words.quietHoursSection)
+        } footer: {
+            Text(Words.quietHoursHint)
+        }
+    }
+
+    private func dateFromMinutes(_ minutes: Int) -> Date {
+        let clamped = max(0, min(23 * 60 + 59, minutes))
+        return Calendar.current.date(
+            bySettingHour: clamped / 60, minute: clamped % 60, second: 0, of: Date()) ?? Date()
+    }
+
     private func workspaceSection(_ workspace: Workspace) -> some View {
         Section {
             // With more than one workspace the row below names this one and switches it; one row says it, not two.
@@ -273,6 +341,23 @@ struct AccountSheet: View {
                     } icon: {
                         Image(systemName: "safari")
                     }
+                }
+            }
+
+            Button {
+                showingTimeZonePicker = true
+            } label: {
+                HStack {
+                    Label {
+                        Text(Words.workspaceTimeZone)
+                    } icon: {
+                        Image(systemName: "clock.badge.checkmark")
+                    }
+                    Spacer()
+                    Text(verbatim: model.workspaceTimeZone)
+                        .foregroundStyle(Brand.subtleInk(contrast))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                 }
             }
         } header: {
@@ -500,7 +585,10 @@ private struct ProfileEditorSheet: View {
                     TextField(text: $title) { Text(Words.jobTitle) }
                     TextField(text: $status) { Text(Words.statusMessage) }
                 }
+                .listRowBackground(Brand.surface100)
             }
+            .scrollContentBackground(.hidden)
+            .background(Brand.surface000.ignoresSafeArea())
             .navigationTitle(Text(Words.yourProfile))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -528,6 +616,7 @@ private struct ProfileEditorSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .presentationBackground(Brand.surface000)
     }
 
     private var currentEdit: ProfileEdit {
@@ -557,6 +646,7 @@ private struct DevicesSheet: View {
     @State private var sessions: [DeviceSession] = []
     @State private var loading = true
     @State private var failed = false
+    @State private var errorMessage: String?
 
     var body: some View {
         NavigationStack {
@@ -569,6 +659,10 @@ private struct DevicesSheet: View {
                             Text(Words.devicesLoadFailed)
                         } icon: {
                             Image(systemName: "laptopcomputer.and.iphone")
+                        }
+                    } description: {
+                        if let errorMessage {
+                            Text(verbatim: errorMessage)
                         }
                     } actions: {
                         Button {
@@ -588,11 +682,22 @@ private struct DevicesSheet: View {
                     }
                 } else {
                     List {
+                        if let errorMessage {
+                            Section {
+                                Text(verbatim: errorMessage)
+                                    .font(.footnote)
+                                    .foregroundStyle(Brand.dangerText)
+                            }
+                            .listRowBackground(Brand.surface100)
+                        }
+
                         ForEach(sessions, id: \.id) { session in
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(verbatim: session.name ?? session.kind.rawValue)
                                         .font(.headline)
+                                        .lineLimit(1)
+                                        .truncationMode(.middle)
                                     Text(session.lastUsedAt.date, format: .dateTime.day().month().hour().minute())
                                         .font(.caption.monospacedDigit())
                                         .foregroundStyle(Brand.inkMuted)
@@ -608,20 +713,31 @@ private struct DevicesSheet: View {
                                 } else {
                                     Button(role: .destructive) {
                                         Task {
-                                            try? await model.endDeviceSession(session.id)
-                                            await load()
+                                            errorMessage = nil
+                                            do {
+                                                try await model.endDeviceSession(session.id)
+                                                await load()
+                                            } catch {
+                                                errorMessage = error.localizedDescription
+                                            }
                                         }
                                     } label: {
                                         Text(Words.signOutDevice)
                                     }
                                     .buttonStyle(.bordered)
+                                    .frame(minHeight: Size.sizeTouch)
+                                    .hoverEffect(.highlight)
                                 }
                             }
                             .frame(minHeight: Size.sizeTouch)
+                            .listRowBackground(Brand.surface100)
                         }
                     }
+                    .scrollContentBackground(.hidden)
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Brand.surface000.ignoresSafeArea())
             .navigationTitle(Text(Words.signedInDevices))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -634,16 +750,19 @@ private struct DevicesSheet: View {
             .task { await load() }
         }
         .presentationDetents([.medium, .large])
+        .presentationBackground(Brand.surface000)
     }
 
     private func load() async {
         loading = true
         failed = false
+        errorMessage = nil
         defer { loading = false }
         do {
             sessions = try await model.deviceSessions()
         } catch {
             failed = true
+            errorMessage = error.localizedDescription
         }
     }
 }
@@ -669,6 +788,7 @@ private struct EraseAccountSheet: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                     }
+                    .listRowBackground(Brand.surface100)
                 }
 
                 if let errorWords {
@@ -677,6 +797,7 @@ private struct EraseAccountSheet: View {
                             .font(.footnote)
                             .foregroundStyle(Brand.dangerText)
                     }
+                    .listRowBackground(Brand.surface100)
                 }
 
                 Section {
@@ -698,7 +819,10 @@ private struct EraseAccountSheet: View {
                         .disabled(busy || confirmation.isEmpty)
                     }
                 }
+                .listRowBackground(Brand.surface100)
             }
+            .scrollContentBackground(.hidden)
+            .background(Brand.surface000.ignoresSafeArea())
             .navigationTitle(Text(Words.deleteYourAccount))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -710,6 +834,7 @@ private struct EraseAccountSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .presentationBackground(Brand.surface000)
     }
 
     private func reauthenticate() async {
@@ -728,5 +853,69 @@ private struct EraseAccountSheet: View {
         } else {
             dismiss()
         }
+    }
+}
+
+private struct TimeZonePickerSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorSchemeContrast) private var contrast
+    let currentZone: String
+    let onSelect: (String) async -> Bool
+
+    @State private var query = ""
+    @State private var saving = false
+
+    private var matchingZones: [String] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let all = TimeZone.knownTimeZoneIdentifiers
+        guard !trimmed.isEmpty else { return all }
+        return all.filter { $0.localizedStandardContains(trimmed) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List(matchingZones, id: \.self) { identifier in
+                Button {
+                    Task {
+                        saving = true
+                        defer { saving = false }
+                        if await onSelect(identifier) {
+                            dismiss()
+                        }
+                    }
+                } label: {
+                    HStack {
+                        Text(verbatim: identifier)
+                            .foregroundStyle(Brand.ink)
+                        Spacer()
+                        if identifier == currentZone {
+                            Image(systemName: "checkmark")
+                                .foregroundStyle(Brand.accentText)
+                        }
+                    }
+                    .frame(minHeight: Size.sizeTouch)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .hoverEffect(.highlight)
+                .disabled(saving)
+                .listRowBackground(Brand.surface100)
+            }
+            .scrollContentBackground(.hidden)
+            .background(Brand.surface000.ignoresSafeArea())
+            .navigationTitle(Text(Words.selectTimeZone))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .searchable(text: $query, prompt: Text(Words.searchTimeZones))
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    PurlayCloseButton(Text(SharedWords.cancel)) { dismiss() }
+                        .disabled(saving)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationBackground(Brand.surface000)
     }
 }

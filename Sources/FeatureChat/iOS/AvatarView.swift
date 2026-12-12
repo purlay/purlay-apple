@@ -9,6 +9,7 @@ struct AvatarView: View {
     let seed: String
     let size: CGFloat
     var presence: ChatState.Presence?
+    var ringBackground: Color = Brand.surface100
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
@@ -25,7 +26,7 @@ struct AvatarView: View {
 
             if let presence, presence.online {
                 Circle()
-                    .fill(presence.away ? Brand.surface100 : Brand.success)
+                    .fill(presence.away ? ringBackground : Brand.success)
                     .frame(width: Size.sizeDot, height: Size.sizeDot)
                     .overlay {
                         if presence.away {
@@ -33,7 +34,7 @@ struct AvatarView: View {
                         }
                     }
                     .padding(1)
-                    .background(Circle().fill(Brand.surface100))
+                    .background(Circle().fill(ringBackground))
                     .offset(x: 1, y: 1)
             }
         }

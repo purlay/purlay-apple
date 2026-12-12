@@ -26,7 +26,7 @@ struct WelcomeView: View {
                 hero
                 Text(Words.newAccount)
                     .font(.footnote)
-                    .foregroundStyle(Self.quietInk(contrast))
+                    .foregroundStyle(Brand.quietInk(contrast))
                     .multilineTextAlignment(.center)
             }
             .padding()
@@ -40,7 +40,7 @@ struct WelcomeView: View {
             EntryMarkSlot(brand: brand)
             VStack(spacing: 8) {
                 Text(verbatim: "Purlay").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-                Text(Words.tagline).font(.title3).foregroundStyle(Self.quietInk(contrast))
+                Text(Words.tagline).font(.title3).foregroundStyle(Brand.quietInk(contrast))
             }
             .multilineTextAlignment(.center)
         }
@@ -56,7 +56,7 @@ struct WelcomeView: View {
             .purlayButton(.primary)
             Text(server.map(Words.continuesInBrowser) ?? Words.continuesInBrowserNoHost)
                 .font(.footnote)
-                .foregroundStyle(.primary)
+                .foregroundStyle(Brand.ink)
                 .multilineTextAlignment(.center)
                 // The bar is offered only the height left over, which in landscape at a large text size is less than the
                 // sentence needs: it takes its whole height and wraps instead of ending in "…".

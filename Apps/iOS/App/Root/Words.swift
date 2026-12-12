@@ -18,7 +18,7 @@ enum Words {
     static let signingOut = LocalizedStringResource("Signing out…")
     static let signOutThisDevice = LocalizedStringResource("Sign Out on This Device")
     static let signOutEverywhereDetail = LocalizedStringResource("This will end your Purlay sessions on all devices.")
-    static let chat = LocalizedStringResource("Chat")
+    static let chat = SharedWords.chat
     static let conversations = LocalizedStringResource("Direct Messages")
     static let noChannels = LocalizedStringResource("No Joined Channels")
     static let channelUnavailable = LocalizedStringResource("Channel Unavailable")
@@ -130,7 +130,35 @@ enum Words {
         joinChannel: SharedWords.join, create: create, turnOff: turnOff, cancel: SharedWords.cancel,
         jumpToPlaceholder: jumpToPlaceholder, noMatchingChannels: noMatchingChannels,
         filterAll: SharedWords.all, filterUnread: SharedWords.unreadLabel, filterMentions: SharedWords.mentions,
-        filterDirect: SharedWords.dms, collapsed: sectionCollapsed, expanded: sectionExpanded)
+        filterDirect: SharedWords.dms, collapsed: sectionCollapsed, expanded: sectionExpanded,
+        editMessage: editMessage, saveChanges: saveMessageChanges, editHistory: editHistory,
+        noEarlierVersions: noEarlierVersions, noEarlierVersionsDetail: noEarlierVersionsDetail,
+        versionsFailed: versionsFailed, loadEarlierVersions: loadEarlierVersions, replacedAt: replacedAt,
+        forwardMessage: forwardMessage, forward: forwardNow, searchConversations: searchConversations,
+        optionalNote: optionalNote, shareMessage: shareMessage, remindMe: remindMe,
+        remind15Min: remind15Min, remind1Hour: remind1Hour, remindTomorrow: remindTomorrow,
+        markUnread: markUnread, hideForMe: hideForMe,
+        addReaction: addReaction, moreReactions: moreReactions, searchEmoji: searchEmoji,
+        allEmoji: allEmoji, noEmojiFound: noEmojiFound, recentlyUsed: recentlyUsed,
+        quickReactions: quickReactions, personGuest: personGuest,
+        roleOwner: workspaceOwner, roleAdmin: workspaceAdmin, personOnline: SharedWords.online,
+        personAway: personAway, personOffline: personOffline, startDM: startDM,
+        bookmarksTitle: bookmarksTitle, noBookmarks: noBookmarks, addBookmark: addBookmark,
+        bookmarkAddress: bookmarkAddress, bookmarkName: bookmarkName,
+        bookmarkAddressInvalid: bookmarkAddressInvalid, openInBrowser: openInBrowser,
+        copyLink: copyLink, removeBookmark: removeBookmark, addPeople: addPeople,
+        add: addSelected, everybodyIsHere: everybodyIsHere, addPeopleFailed: addPeopleFailed,
+        leaveChannel: leaveChannel, leaveChannelConfirm: leaveChannelConfirm,
+        followThread: followThread, followingThread: followingThread,
+        attachFile: attachFile, sendLater: sendLater, scheduleMessage: scheduleMessage,
+        schedule: scheduleNow, scheduleWhen: scheduleWhen, scheduleHint: scheduleHint,
+        inOneHour: remind1Hour, tomorrowMorning: remindTomorrow, attachmentMessage: attachmentMessage,
+        slashMeDesc: slashMeDesc, slashShrugDesc: slashShrugDesc, slashMuteDesc: slashMuteDesc,
+        slashUnmuteDesc: slashUnmuteDesc, slashStarDesc: slashStarDesc, slashUnstarDesc: slashUnstarDesc,
+        slashInviteDesc: slashInviteDesc, slashLeaveDesc: slashLeaveDesc,
+        slashDeepWorkDesc: slashDeepWorkDesc, slashSearchDesc: slashSearchDesc,
+        slashUnknown: slashUnknown, slashFailed: slashFailed,
+        openInApp: SharedWords.openInApp, close: SharedWords.cancel)
 
     // Shell tabs & screens
     static let topics = LocalizedStringResource("Topics")
@@ -260,6 +288,110 @@ enum Words {
         LocalizedStringResource("A channel with a similar name exists: #\(name)")
     }
 
+    // Chat message actions, reactions, people, bookmarks, composer
+    static let editMessage = LocalizedStringResource("Edit Message")
+    static let saveMessageChanges = LocalizedStringResource("Save Message Changes")
+    static let editHistory = LocalizedStringResource("Message Edit History")
+    static let noEarlierVersions = LocalizedStringResource("No Earlier Edits")
+    static let noEarlierVersionsDetail = LocalizedStringResource("This message has no previous versions.")
+    static let versionsFailed = LocalizedStringResource("Couldn’t Load Edit History")
+    static let loadEarlierVersions = LocalizedStringResource("Load Earlier Edits")
+    static func replacedAt(_ when: String) -> LocalizedStringResource {
+        LocalizedStringResource("Edited \(when)")
+    }
+    static let forwardMessage = LocalizedStringResource("Forward Message…")
+    static let forwardNow = LocalizedStringResource("Forward Now")
+    static let searchConversations = LocalizedStringResource("Search conversations…")
+    static let optionalNote = LocalizedStringResource("Add an optional note…")
+    static let shareMessage = LocalizedStringResource("Share Message")
+    static let remindMe = LocalizedStringResource("Remind Me About This")
+    static let remind15Min = LocalizedStringResource("In 15 Minutes")
+    static let remind1Hour = LocalizedStringResource("In One Hour")
+    static let remindTomorrow = LocalizedStringResource("Tomorrow Morning")
+    static let markUnread = LocalizedStringResource("Mark Unread From Here")
+    static let hideForMe = LocalizedStringResource("Hide for Me")
+    static let addReaction = LocalizedStringResource("Add Emoji Reaction")
+    static let moreReactions = LocalizedStringResource("Browse All Emoji…")
+    static let searchEmoji = LocalizedStringResource("Search emoji by name…")
+    static let allEmoji = LocalizedStringResource("All Categories")
+    static let noEmojiFound = LocalizedStringResource("No Matching Emoji")
+    static let recentlyUsed = LocalizedStringResource("Recent Emoji")
+    static let quickReactions = LocalizedStringResource("Suggested Reactions")
+    static let personGuest = LocalizedStringResource("Guest Member")
+    static let personAway = LocalizedStringResource("Away")
+    static let personOffline = LocalizedStringResource("Currently Offline")
+    static let startDM = LocalizedStringResource("Send Direct Message")
+    static let bookmarksTitle = LocalizedStringResource("Channel Bookmarks")
+    static let noBookmarks = LocalizedStringResource("No Channel Bookmarks")
+    static let addBookmark = LocalizedStringResource("Add Channel Bookmark")
+    static let bookmarkAddress = LocalizedStringResource("Link address")
+    static let bookmarkName = LocalizedStringResource("Bookmark name (optional)")
+    static let bookmarkAddressInvalid = LocalizedStringResource("Enter a valid web link starting with https://.")
+    static let openInBrowser = LocalizedStringResource("Open Link in Browser")
+    static let copyLink = LocalizedStringResource("Copy Bookmark Link")
+    static let removeBookmark = LocalizedStringResource("Remove Channel Bookmark")
+    static let addPeople = LocalizedStringResource("Add People to Channel")
+    static let addSelected = LocalizedStringResource("Add Selected")
+    static let everybodyIsHere = LocalizedStringResource("Everyone Is Already Here")
+    static let addPeopleFailed = LocalizedStringResource("Couldn’t add selected people.")
+    static let leaveChannel = LocalizedStringResource("Leave This Channel")
+    static let leaveChannelConfirm = LocalizedStringResource(
+        "Leave this channel? You can rejoin public channels anytime.")
+    static let followThread = LocalizedStringResource("Follow Thread Replies")
+    static let followingThread = LocalizedStringResource("Following Thread")
+    static let attachFile = LocalizedStringResource("Attach File")
+    static let sendLater = LocalizedStringResource("Send Later…")
+    static let scheduleMessage = LocalizedStringResource("Schedule Send")
+    static let scheduleNow = LocalizedStringResource("Schedule Now")
+    static let scheduleWhen = LocalizedStringResource("Send At")
+    static let scheduleHint = LocalizedStringResource("Messages send automatically at the chosen time.")
+    static let attachmentMessage = LocalizedStringResource("Attachment")
+    static let slashMeDesc = LocalizedStringResource("Send as an italic action")
+    static let slashShrugDesc = LocalizedStringResource("Append a shrug emoticon")
+    static let slashMuteDesc = LocalizedStringResource("Mute channel notifications")
+    static let slashUnmuteDesc = LocalizedStringResource("Restore channel notifications")
+    static let slashStarDesc = LocalizedStringResource("Pin channel to Starred")
+    static let slashUnstarDesc = LocalizedStringResource("Remove channel star")
+    static let slashInviteDesc = LocalizedStringResource("Invite a member by @username")
+    static let slashLeaveDesc = LocalizedStringResource("Leave the current channel")
+    static let slashDeepWorkDesc = LocalizedStringResource("Toggle Deep Work focus")
+    static let slashSearchDesc = LocalizedStringResource("Search workspace messages")
+    static let slashUnknown = LocalizedStringResource("Unknown command. Start with // to send as plain text.")
+    static let slashFailed = LocalizedStringResource("Couldn’t run that command here.")
+
+    // Connection status, workspace utility views, account settings
+    static let reconnectingStatus = LocalizedStringResource("Reconnecting to Purlay…")
+    static let offlineStatus = LocalizedStringResource("Connection Lost")
+    static let degradedStatus = LocalizedStringResource("Live updates interrupted")
+    static let rateLimitedStatus = LocalizedStringResource("Too many requests. Waiting…")
+    static let reminders = LocalizedStringResource("Message Reminders")
+    static let noReminders = LocalizedStringResource("No Reminders Set")
+    static let noRemindersDetail = LocalizedStringResource("Use Remind Me on any message to revisit it later.")
+    static let remindersLoadFailed = LocalizedStringResource("Couldn’t Load Reminders")
+    static let removeReminder = LocalizedStringResource("Remove Reminder")
+    static let changeReminderTime = LocalizedStringResource("Reschedule Reminder")
+    static let scheduledMessages = LocalizedStringResource("Scheduled Sends")
+    static let noScheduledMessages = LocalizedStringResource("Nothing Scheduled")
+    static let noScheduledMessagesDetail = LocalizedStringResource(
+        "Long-press Send in any conversation to schedule a message.")
+    static let scheduledLoadFailed = LocalizedStringResource("Couldn’t Load Scheduled Messages")
+    static let sendNow = LocalizedStringResource("Send Right Now")
+    static let cancelScheduled = LocalizedStringResource("Cancel Scheduled Send")
+    static let drafts = LocalizedStringResource("Message Drafts")
+    static let noDrafts = LocalizedStringResource("No Unsent Drafts")
+    static let noDraftsDetail = LocalizedStringResource("Unfinished messages appear here so you can pick up anytime.")
+    static let discardDraft = LocalizedStringResource("Discard Draft")
+    static let quietHoursSection = LocalizedStringResource("Quiet Hours")
+    static let quietHoursToggle = LocalizedStringResource("Enable Quiet Hours")
+    static let quietHoursStart = LocalizedStringResource("Quiet Starts")
+    static let quietHoursEnd = LocalizedStringResource("Quiet Ends")
+    static let quietHoursHint = LocalizedStringResource("Mute non-urgent alerts during your rest hours.")
+    static let workspaceTimeZone = LocalizedStringResource("Workspace Time Zone")
+    static let selectTimeZone = LocalizedStringResource("Choose Time Zone")
+    static let searchTimeZones = LocalizedStringResource("Search time zones…")
+    static let workspaceTools = LocalizedStringResource("Workspace Tools")
+    static let quickChannels = LocalizedStringResource("Recent Channels")
+
     static func backToWorkspace(_ name: String) -> LocalizedStringResource {
         LocalizedStringResource("Back to \(name)")
     }
@@ -296,6 +428,24 @@ enum Words {
         channelInfo, channelTopic, channelNotifications, everyMessage, mentionsOnly, muteNotifications,
         channelMembers, noMembersYet, recentChannelFiles, noFilesSharedYet, attachPhoto,
         removeAttachment, retryUpload, prereleaseBadge, earlierMessages,
+        editMessage, saveMessageChanges, editHistory, noEarlierVersions, noEarlierVersionsDetail,
+        versionsFailed, loadEarlierVersions, forwardMessage, forwardNow, searchConversations,
+        optionalNote, shareMessage, remindMe, remind15Min, remind1Hour, remindTomorrow,
+        markUnread, hideForMe, addReaction, moreReactions, searchEmoji, allEmoji, noEmojiFound,
+        recentlyUsed, quickReactions, personGuest, personAway, personOffline, startDM,
+        bookmarksTitle, noBookmarks, addBookmark, bookmarkAddress, bookmarkName,
+        bookmarkAddressInvalid, openInBrowser, copyLink, removeBookmark, addPeople, addSelected,
+        everybodyIsHere, addPeopleFailed, leaveChannel, leaveChannelConfirm, followThread,
+        followingThread, attachFile, sendLater, scheduleMessage, scheduleNow, scheduleWhen,
+        scheduleHint, attachmentMessage, slashMeDesc, slashShrugDesc, slashMuteDesc,
+        slashUnmuteDesc, slashStarDesc, slashUnstarDesc, slashInviteDesc, slashLeaveDesc,
+        slashDeepWorkDesc, slashSearchDesc, slashUnknown, slashFailed,
+        reconnectingStatus, offlineStatus, degradedStatus, rateLimitedStatus, reminders,
+        noReminders, noRemindersDetail, remindersLoadFailed, removeReminder, changeReminderTime,
+        scheduledMessages, noScheduledMessages, noScheduledMessagesDetail, scheduledLoadFailed,
+        sendNow, cancelScheduled, drafts, noDrafts, noDraftsDetail, discardDraft,
+        quietHoursSection, quietHoursToggle, quietHoursStart, quietHoursEnd, quietHoursHint,
+        workspaceTimeZone, selectTimeZone, searchTimeZones, workspaceTools, quickChannels,
     ]
 
     /// Where the sign-in goes on: the person's browser, on the server's host.

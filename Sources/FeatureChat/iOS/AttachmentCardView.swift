@@ -73,15 +73,16 @@ struct AttachmentCardView: View {
                     .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
                 }
             }
-            .background(Brand.surface050, in: RoundedRectangle(cornerRadius: Radius.radiusXl))
-            .clipShape(RoundedRectangle(cornerRadius: Radius.radiusXl))
+            .background(Brand.surface050, in: RoundedRectangle(cornerRadius: Radius.radiusCard, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.radiusCard, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: Radius.radiusXl)
+                RoundedRectangle(cornerRadius: Radius.radiusCard, style: .continuous)
                     .strokeBorder(Brand.hairline(contrast), lineWidth: Stroke.strokeHairline)
             }
-            .contentShape(RoundedRectangle(cornerRadius: Radius.radiusXl))
+            .contentShape(RoundedRectangle(cornerRadius: Radius.radiusCard, style: .continuous))
         }
         .buttonStyle(.plain)
+        .purlayPointerHover()
         .task(id: attachment.id) {
             defer { loaded = true }
             guard let data = await model.attachmentData(attachment, thumbnail: true) else { return }
@@ -112,6 +113,7 @@ struct AttachmentCardView: View {
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Brand.ink)
                 .lineLimit(1)
+                .truncationMode(.middle)
             Text(ByteCountFormatter.string(fromByteCount: Int64(attachment.sizeBytes), countStyle: .file))
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(Brand.subtleInk(contrast))
@@ -149,9 +151,22 @@ private struct AttachmentPreviewSheet: View {
                 } else if loading {
                     ProgressView()
                 } else {
-                    Image(systemName: "photo")
-                        .font(.largeTitle)
-                        .foregroundStyle(Brand.inkSubtle)
+                    ContentUnavailableView {
+                        Label {
+                            Text(verbatim: attachment.fileName)
+                                .lineLimit(2)
+                                .truncationMode(.middle)
+                        } icon: {
+                            Image(systemName: "photo")
+                        }
+                    } actions: {
+                        Button {
+                            Task { await loadImage() }
+                        } label: {
+                            Text(words.tryAgain)
+                        }
+                        .purlayButton(.primary)
+                    }
                 }
             }
             .navigationTitle(Text(verbatim: attachment.fileName))
@@ -164,10 +179,16 @@ private struct AttachmentPreviewSheet: View {
                 }
             }
         }
+        .presentationBackground(Brand.surface000)
         .task(id: attachment.id) {
-            defer { loading = false }
-            guard let data = await model.attachmentData(attachment, thumbnail: false) else { return }
-            fullImage = await ImageDownsampler.downsample(data: data, maxPixelSize: 1800)
+            await loadImage()
         }
+    }
+
+    private func loadImage() async {
+        loading = true
+        defer { loading = false }
+        guard let data = await model.attachmentData(attachment, thumbnail: false) else { return }
+        fullImage = await ImageDownsampler.downsample(data: data, maxPixelSize: 1800)
     }
 }

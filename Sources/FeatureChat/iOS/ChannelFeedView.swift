@@ -8,6 +8,7 @@ struct ChannelFeedView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
@@ -16,6 +17,7 @@ struct ChannelFeedView: View {
     @State private var opening = false
     @State private var earlierFailed = false
     @State private var showOwnSend = false
+    @State private var jumpPulse = false
     @State private var scrollRequest: ScrollRequest?
     @State private var showingPins = false
     @State private var showingDetails = false
@@ -27,6 +29,7 @@ struct ChannelFeedView: View {
     /// Opened on a message gone to (a search result, a saved one): the messages around it are kept as they were read.
     /// Opened from the channel list, a feed that stops short of the present is read again at its newest.
     var opensAtFound = false
+    var onOpenWorkItemReference: (@MainActor (WorkItemReferenceHit.Target) -> Void)?
 
     /// A place in the feed to show: a row's id, and where in the screen it should come to rest. Asking twice for the same
     /// place is two requests.
@@ -99,13 +102,22 @@ struct ChannelFeedView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .background(Brand.surface100)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Brand.surface100.ignoresSafeArea())
         .safeAreaInset(edge: .top, spacing: 0) {
-            if let incident = channel?.incident {
-                incidentBanner(incident)
-                    .padding(.horizontal, Spacing.space4)
-                    .padding(.vertical, Spacing.space2)
-                    .background(Brand.surface100)
+            VStack(spacing: 0) {
+                if let incident = channel?.incident {
+                    incidentBanner(incident)
+                        .padding(.horizontal, Spacing.space4)
+                        .padding(.vertical, Spacing.space2)
+                        .background(.bar)
+                        .overlay(alignment: .bottom) {
+                            Divider().overlay(Brand.hairline(contrast))
+                        }
+                }
+                if let channel {
+                    ChannelBookmarksBar(model: model, channel: channel, words: words)
+                }
             }
         }
         .purlayBottomBar {
@@ -138,7 +150,7 @@ struct ChannelFeedView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         // The bar at the bottom of a phone gives its room to the message box; on iPad the tabs sit on top, out of its way.
-        .toolbar(sizeClass == .regular ? .automatic : .hidden, for: .tabBar)
+        .purlayToolbarVisibility(sizeClass == .regular ? .automatic : .hidden, for: .tabBar)
         #endif
         .toolbar {
             if let channel {
@@ -154,6 +166,7 @@ struct ChannelFeedView: View {
                                 )
                                 .font(.caption2.weight(.bold))
                                 .foregroundStyle(Brand.quietInk(contrast))
+                                .accessibilityHidden(true)
                                 Text(verbatim: channel.title)
                                     .font(.headline)
                                     .foregroundStyle(Brand.ink)
@@ -166,8 +179,11 @@ struct ChannelFeedView: View {
                                     .lineLimit(1)
                             }
                         }
+                        .frame(minHeight: Size.sizeTouch)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .purlayPointerHover()
                 }
             }
 
@@ -205,14 +221,26 @@ struct ChannelFeedView: View {
         .sheet(isPresented: $showingDetails) {
             ChannelDetailsSheet(scope: scope, channelID: channelID, words: words)
         }
-        .sheet(
-            isPresented: Binding(
-                get: { model.thread?.channel == channelID },
-                set: { if !$0 { model.closeThread() } }
-            )
-        ) {
-            ThreadSheetView(scope: scope, channelID: channelID, words: words)
+        #if os(iOS)
+        .sheet(isPresented: compactThreadBinding) {
+            ThreadSheetView(
+                scope: scope, channelID: channelID, words: words,
+                onOpenWorkItemReference: onOpenWorkItemReference)
         }
+        .inspector(isPresented: regularThreadBinding) {
+            ThreadSheetView(
+                scope: scope, channelID: channelID, words: words, isInspector: true,
+                onOpenWorkItemReference: onOpenWorkItemReference
+            )
+            .inspectorColumnWidth(min: 340, ideal: 400, max: 460)
+        }
+        #else
+        .sheet(isPresented: threadBinding) {
+            ThreadSheetView(
+                scope: scope, channelID: channelID, words: words,
+                onOpenWorkItemReference: onOpenWorkItemReference)
+        }
+        #endif
         .task { await open() }
         .onChange(of: scenePhase) { _, _ in updateReadVisibility() }
         .onChange(of: channel != nil) { _, _ in updateReadVisibility() }
@@ -229,6 +257,29 @@ struct ChannelFeedView: View {
             updateReadVisibility()
         }
     }
+
+    private var threadBinding: Binding<Bool> {
+        Binding(
+            get: { model.thread?.channel == channelID },
+            set: { if !$0 { model.closeThread() } }
+        )
+    }
+
+    #if os(iOS)
+    private var compactThreadBinding: Binding<Bool> {
+        Binding(
+            get: { sizeClass != .regular && model.thread?.channel == channelID },
+            set: { if !$0 { model.closeThread() } }
+        )
+    }
+
+    private var regularThreadBinding: Binding<Bool> {
+        Binding(
+            get: { sizeClass == .regular && model.thread?.channel == channelID && model.selectedWorkItem == nil },
+            set: { if !$0 { model.closeThread() } }
+        )
+    }
+    #endif
 
     private var toolbarPlacement: ToolbarItemPlacement {
         #if os(iOS)
@@ -273,7 +324,8 @@ struct ChannelFeedView: View {
                                     continuation: continuation,
                                     onOpenThread: { root in
                                         Task { await model.openThread(root) }
-                                    }
+                                    },
+                                    onOpenWorkItemReference: onOpenWorkItemReference
                                 )
                             }
                         }
@@ -301,8 +353,11 @@ struct ChannelFeedView: View {
                     if model.selectedChannel == channelID, !endVisible || !window.reachesNewest, !window.isEmpty {
                         jumpToLatestButton(window)
                             .padding(.bottom, Spacing.space3)
+                            .transition(
+                                reduceMotion ? .opacity : .scale(scale: 0.92).combined(with: .opacity))
                     }
                 }
+                .purlayAnimation(.snappy, value: !endVisible || !window.reachesNewest)
                 .onChange(of: scrollRequest) { _, request in
                     if let request { proxy.scrollTo(request.id, anchor: request.anchor) }
                 }
@@ -354,9 +409,9 @@ struct ChannelFeedView: View {
         }
         .padding(Spacing.space3)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Brand.surface050, in: RoundedRectangle(cornerRadius: Radius.radiusXl))
+        .background(Brand.surface050, in: RoundedRectangle(cornerRadius: Radius.radiusCard, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: Radius.radiusXl)
+            RoundedRectangle(cornerRadius: Radius.radiusCard, style: .continuous)
                 .strokeBorder(Brand.hairline(contrast), lineWidth: Stroke.strokeHairline)
         }
         .padding(.top, Spacing.space2)
@@ -393,10 +448,12 @@ struct ChannelFeedView: View {
             }
             .padding(.horizontal, Spacing.space3)
             .padding(.vertical, Spacing.space2)
-            .background(Brand.dangerFill, in: RoundedRectangle(cornerRadius: Radius.radiusLg))
-            .contentShape(RoundedRectangle(cornerRadius: Radius.radiusLg))
+            .frame(minHeight: Size.sizeTouch)
+            .background(Brand.dangerFill, in: RoundedRectangle(cornerRadius: Radius.radiusLg, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Radius.radiusLg, style: .continuous))
         }
         .buttonStyle(.plain)
+        .purlayPointerHover()
         // A status line over the feed: at the largest sizes it broke "İnceleniyor" mid-word and took a fifth of the
         // screen; capped as the Jump to Latest pill is, it stays one line and the details stay a tap away.
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
@@ -495,6 +552,7 @@ struct ChannelFeedView: View {
 
     private func jumpToLatestButton(_ window: ChannelWindow) -> some View {
         Button {
+            jumpPulse.toggle()
             jumpToLatest(window)
         } label: {
             Label {
@@ -513,7 +571,8 @@ struct ChannelFeedView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .purlayAnimation(.snappy, value: endVisible)
+        .purlayPointerHover()
+        .sensoryFeedback(.selection, trigger: jumpPulse)
     }
 
     /// To the newest message. A feed read around an older message stops short of it, and is first read again at its newest.
@@ -587,6 +646,8 @@ private struct ThreadSheetView: View {
     let scope: ChatScope
     let channelID: Uuid
     let words: ChatStrings
+    var isInspector = false
+    var onOpenWorkItemReference: (@MainActor (WorkItemReferenceHit.Target) -> Void)?
 
     private var model: AppModel { scope.model }
 
@@ -604,30 +665,23 @@ private struct ThreadSheetView: View {
                 if let root = model.threadRoot {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: Spacing.space2) {
-                            MessageHistoryRow(message: root, model: model, words: words, inThread: true)
+                            MessageHistoryRow(
+                                message: root, model: model, words: words, inThread: true,
+                                onOpenWorkItemReference: onOpenWorkItemReference)
                             // Said in words under the question it settles: an icon in the bar read as "done" and was
                             // tapped to close the sheet.
                             let resolved = root.thread?.resolvedAt != nil
-                            Button {
-                                Task {
-                                    if resolved {
-                                        _ = await model.reopenThread()
-                                    } else {
-                                        _ = await model.resolveThread()
-                                    }
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: Spacing.space3) {
+                                    resolveButton(resolved: resolved)
+                                    followButton
+                                    Spacer(minLength: 0)
                                 }
-                            } label: {
-                                Label {
-                                    Text(resolved ? words.reopenThread : words.markResolved)
-                                } icon: {
-                                    Image(systemName: resolved ? "arrow.uturn.backward.circle" : "checkmark.circle")
+                                VStack(alignment: .leading, spacing: Spacing.space1) {
+                                    resolveButton(resolved: resolved)
+                                    followButton
                                 }
-                                .font(.subheadline.weight(.medium))
-                                .frame(minHeight: Size.sizeTouch)
-                                .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
-                            .foregroundStyle(Brand.accentText)
                             Divider().overlay(Brand.hairline(contrast)).padding(.vertical, Spacing.space1)
 
                             if model.threadLoadFailed {
@@ -656,7 +710,9 @@ private struct ThreadSheetView: View {
                                     .padding(.vertical, Spacing.space2)
                             } else if let thread = model.thread {
                                 ForEach(thread.replies, id: \.id.value) { reply in
-                                    MessageHistoryRow(message: reply, model: model, words: words, inThread: true)
+                                    MessageHistoryRow(
+                                        message: reply, model: model, words: words, inThread: true,
+                                        onOpenWorkItemReference: onOpenWorkItemReference)
                                 }
                             }
 
@@ -671,7 +727,6 @@ private struct ThreadSheetView: View {
                         .frame(maxWidth: .infinity)
                     }
                     .scrollDismissesKeyboard(.interactively)
-                    .background(Brand.surface000)
                     .purlayBottomBar {
                         ChannelComposer(scope: scope, channelID: channelID, parentID: root.id, words: words) {}
                     }
@@ -679,6 +734,8 @@ private struct ThreadSheetView: View {
                     ProgressView()
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Brand.surface100.ignoresSafeArea())
             // What it is, and where: "Thread" over the channel it is in, as the feed names its channel over its topic.
             .navigationTitle(Text(words.threadTitle))
             #if os(iOS)
@@ -686,7 +743,13 @@ private struct ThreadSheetView: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    PurlayCloseButton(Text(words.dismiss)) { dismiss() }
+                    PurlayCloseButton(Text(words.dismiss)) {
+                        if isInspector {
+                            model.closeThread()
+                        } else {
+                            dismiss()
+                        }
+                    }
                 }
                 if let channel = scope.channel(channelID) {
                     ToolbarItem(placement: .principal) {
@@ -708,6 +771,75 @@ private struct ThreadSheetView: View {
             }
         }
         .presentationDetents([.large])
+        .presentationBackground(Brand.surface100)
+    }
+
+    private func resolveButton(resolved: Bool) -> some View {
+        Button {
+            Task {
+                if resolved {
+                    _ = await model.reopenThread()
+                } else {
+                    _ = await model.resolveThread()
+                }
+            }
+        } label: {
+            Label {
+                Text(resolved ? words.reopenThread : words.markResolved)
+            } icon: {
+                Image(systemName: resolved ? "arrow.uturn.backward.circle" : "checkmark.circle")
+            }
+            .font(.subheadline.weight(.medium))
+            .frame(minHeight: Size.sizeTouch)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .purlayPointerHover()
+        .foregroundStyle(Brand.accentText)
+    }
+
+    @ViewBuilder
+    private var followButton: some View {
+        if !model.threadFollowUnavailable {
+            switch model.threadFollow {
+            case .reading:
+                ProgressView()
+                    .controlSize(.small)
+                    .frame(minHeight: Size.sizeTouch)
+            case .known(let following):
+                Button {
+                    Task { await model.setFollowing(!following) }
+                } label: {
+                    Label {
+                        Text(following ? words.followingThread : words.followThread)
+                    } icon: {
+                        Image(systemName: following ? "bell.fill" : "bell")
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(following ? Brand.accentText : Brand.quietInk(contrast))
+                    .frame(minHeight: Size.sizeTouch)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .purlayPointerHover()
+            case .failed:
+                Button {
+                    Task { await model.refreshThreadFollow() }
+                } label: {
+                    Label {
+                        Text(words.followThread)
+                    } icon: {
+                        Image(systemName: "bell")
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Brand.quietInk(contrast))
+                    .frame(minHeight: Size.sizeTouch)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .purlayPointerHover()
+            }
+        }
     }
 }
 
@@ -758,9 +890,14 @@ private struct PinnedMessagesSheet: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .purlayPointerHover()
+                        .listRowBackground(Brand.surface100)
                     }
+                    .scrollContentBackground(.hidden)
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Brand.surface000.ignoresSafeArea())
             .navigationTitle(Text(words.pinsTitle))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -772,5 +909,6 @@ private struct PinnedMessagesSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .presentationBackground(Brand.surface000)
     }
 }

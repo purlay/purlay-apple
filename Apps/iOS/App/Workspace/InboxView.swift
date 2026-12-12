@@ -7,8 +7,11 @@ import SwiftUI
 
 struct InboxView: View {
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.horizontalSizeClass) private var sizeClass
     let model: AppModel
     let onOpenMessage: (Uuid) -> Void
+
+    private static let regularFilterWidth: CGFloat = 680
 
     private var isUnreadOnly: Bool { model.inboxFilter == .unread }
 
@@ -49,6 +52,18 @@ struct InboxView: View {
                         } icon: {
                             Image(systemName: "checkmark.circle")
                         }
+                    } actions: {
+                        if isUnreadOnly || model.inboxCategory != .all {
+                            Button {
+                                Task {
+                                    await model.setInboxCategory(.all)
+                                    await model.setInboxFilter(.all)
+                                }
+                            } label: {
+                                Text(Words.resetFilters)
+                            }
+                            .purlayButton(.secondary)
+                        }
                     }
                 } else {
                     let groups = Inbox.sections(model.inboxRows, calendar: .current, now: Date())
@@ -65,6 +80,7 @@ struct InboxView: View {
                                         inboxRowView(row)
                                     }
                                     .buttonStyle(.plain)
+                                    .hoverEffect(.highlight)
                                     // The dot says it to the eye; this says it to VoiceOver.
                                     .accessibilityValue(
                                         row.isUnread ? Text(SharedWords.unreadLabel) : Text(verbatim: "")
@@ -104,21 +120,26 @@ struct InboxView: View {
                     }
                     .listStyle(.plain)
                     .scrollContentBackground(.hidden)
+                    .contentMargins(.top, Spacing.space1, for: .scrollContent)
                     .refreshable { await model.openInbox() }
                 }
             }
         }
         .purlayTopFilterBar { filterHeader }
         .purlayCanvas()
+        .purlayAnimation(.snappy, value: model.inboxCategory)
+        .purlayAnimation(.snappy, value: model.inboxFilter)
+        .sensoryFeedback(.selection, trigger: model.inboxCategory)
+        .sensoryFeedback(.selection, trigger: model.inboxFilter)
         .navigationTitle(Text(SharedWords.inbox))
         #if os(iOS)
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
         #endif
         .task { await model.openInbox() }
     }
 
     private var filterHeader: some View {
-        VStack(alignment: .leading, spacing: Spacing.space2) {
+        VStack(alignment: .leading, spacing: Spacing.space1_5) {
             Picker(selection: category) {
                 Text(SharedWords.all).tag(Inbox.Category.all)
                 Text(SharedWords.mentions).tag(Inbox.Category.mentions)
@@ -149,7 +170,9 @@ struct InboxView: View {
             }
         }
         .padding(.horizontal, Spacing.space4)
-        .padding(.top, Spacing.space2)
+        .padding(.vertical, Spacing.space1_5)
+        .frame(maxWidth: sizeClass == .regular ? Self.regularFilterWidth : .infinity)
+        .frame(maxWidth: .infinity)
     }
 
     private var unreadOnlyToggle: some View {
@@ -170,7 +193,7 @@ struct InboxView: View {
             .foregroundStyle(isUnreadOnly ? Brand.onAccent : Brand.ink)
             .padding(.horizontal, 14)
             .frame(minHeight: 36)
-            .background(isUnreadOnly ? Brand.accent : Brand.surface000, in: Capsule())
+            .background(isUnreadOnly ? Brand.accent : Brand.surface200, in: Capsule())
             .overlay {
                 Capsule()
                     .strokeBorder(
@@ -180,6 +203,7 @@ struct InboxView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .hoverEffect(.highlight)
         .accessibilityAddTraits(isUnreadOnly ? .isSelected : [])
         .accessibilityIdentifier("inbox.filterMenu")
     }
@@ -209,6 +233,7 @@ struct InboxView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .hoverEffect(.highlight)
             .accessibilityLabel(Text(SharedWords.markAllRead))
         }
     }

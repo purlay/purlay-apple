@@ -20,7 +20,7 @@ struct EntryBackdrop: View {
     var body: some View {
         field
             .opacity(colorScheme == .dark ? 0.28 : 0.18)
-            .background(Color(.systemBackground))
+            .background(Brand.surface000)
             .ignoresSafeArea()
             .accessibilityHidden(true)
             .onChange(of: moves) { driftStart = .now }

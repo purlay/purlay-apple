@@ -13,7 +13,7 @@ struct WorkspaceShellTests {
         arguments: [
             (modules: [ModuleId](), grant: [ModuleId]?.none),
             (modules: [ModuleId.unknown("calendar")], grant: nil),
-            (modules: [ModuleId.chat, .issues], grant: [.issues]),
+            (modules: [ModuleId.chat, .unknown("notes")], grant: [.unknown("notes")]),
         ])
     func coreOnly(modules: [ModuleId], grant: [ModuleId]?) async throws {
         let a = try workspace("Acme", slug: "acme", ending: "1")
@@ -34,7 +34,8 @@ struct WorkspaceShellTests {
         let core = try workspace("Acme", slug: "acme", ending: "2")
         let unlisted = try workspace("Other", slug: "other", ending: "3")
         let fixture = try ShellFixture(
-            modules: [.chat, .issues], memberships: [membership(chat, nil), membership(core, [.issues])])
+            modules: [.chat, .unknown("notes")],
+            memberships: [membership(chat, nil), membership(core, [.unknown("notes")])])
         await fixture.sessions.launch()
         #expect(fixture.sessions.active.workspace?.id == chat.id)
         #expect(WorkspaceDestinations.features(for: fixture.sessions.active).map { $0.id.rawValue } == ["chat"])

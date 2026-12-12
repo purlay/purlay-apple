@@ -18,8 +18,15 @@ struct MessageHistoryRow: View {
     var continuation = false
     var inThread = false
     var onOpenThread: ((Message) -> Void)?
+    var onOpenWorkItemReference: (@MainActor (WorkItemReferenceHit.Target) -> Void)?
 
     @State private var reactionTrigger = false
+    @State private var showingEmojiPicker = false
+    @State private var showingEditor = false
+    @State private var showingVersions = false
+    @State private var showingForward = false
+    @State private var showingPersonCard = false
+    @State private var reminderError: String?
 
     private static let quickReactions = ["👍", "🚀", "👀", "🎉", "❤️"]
 
@@ -41,12 +48,31 @@ struct MessageHistoryRow: View {
                 Color.clear
                     .frame(width: Size.sizeAvatarLg - 2, height: 1)
                     .accessibilityHidden(true)
+            } else if let sender = message.sender {
+                let avatarSide = Size.sizeAvatarLg - 2
+                let touchExpansion = max(0, (Size.sizeTouch - avatarSide) / 2)
+                Button {
+                    showingPersonCard = true
+                } label: {
+                    AvatarView(
+                        name: senderName,
+                        seed: sender.id.value,
+                        size: avatarSide,
+                        presence: model.chat.presence[sender.id]
+                    )
+                    .frame(minWidth: Size.sizeTouch, minHeight: Size.sizeTouch)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .purlayPointerHover()
+                .padding(-touchExpansion)
+                .accessibilityLabel(Text(verbatim: senderName))
             } else {
                 AvatarView(
                     name: senderName,
-                    seed: message.sender?.id.value ?? message.id.value,
+                    seed: message.id.value,
                     size: Size.sizeAvatarLg - 2,
-                    presence: message.sender.flatMap { model.chat.presence[$0.id] })
+                    presence: nil)
             }
 
             VStack(alignment: .leading, spacing: Spacing.space1) {
@@ -57,8 +83,12 @@ struct MessageHistoryRow: View {
                 if visibleBody {
                     if !message.content.isEmpty {
                         MarkdownMessageView(text: message.content, words: words)
+                        let refs = WorkItemReferenceParser.references(in: message.content)
+                        if !refs.isEmpty {
+                            workItemReferencesBar(refs)
+                        }
                         if message.content.contains("https://") {
-                            LinkPreviewCardView(message: message, model: model)
+                            LinkPreviewCardView(message: message, model: model, words: words)
                         }
                     }
                     if !message.attachments.isEmpty {
@@ -117,6 +147,100 @@ struct MessageHistoryRow: View {
                 // A palette stays open for a second choice by default; a reaction is one choice, and the menu closes on it.
                 .menuActionDismissBehavior(.enabled)
 
+                Button {
+                    showingEmojiPicker = true
+                } label: {
+                    Label {
+                        Text(words.moreReactions)
+                    } icon: {
+                        Image(systemName: "face.smiling")
+                    }
+                }
+
+                Divider()
+
+                if message.sender?.id == model.me?.user.id {
+                    Button {
+                        showingEditor = true
+                    } label: {
+                        Label {
+                            Text(words.editMessage)
+                        } icon: {
+                            Image(systemName: "pencil")
+                        }
+                    }
+                }
+
+                if message.editedAt != nil {
+                    Button {
+                        showingVersions = true
+                    } label: {
+                        Label {
+                            Text(words.editHistory)
+                        } icon: {
+                            Image(systemName: "clock.arrow.circlepath")
+                        }
+                    }
+                }
+
+                Button {
+                    showingForward = true
+                } label: {
+                    Label {
+                        Text(words.forwardMessage)
+                    } icon: {
+                        Image(systemName: "arrowshape.turn.up.right")
+                    }
+                }
+
+                if let permalink = model.webURL(.message(message.id, in: message.channelId)) {
+                    ShareLink(item: permalink) {
+                        Label {
+                            Text(words.shareMessage)
+                        } icon: {
+                            Image(systemName: "square.and.arrow.up")
+                        }
+                    }
+                } else if !message.content.isEmpty {
+                    ShareLink(item: message.content) {
+                        Label {
+                            Text(words.shareMessage)
+                        } icon: {
+                            Image(systemName: "square.and.arrow.up")
+                        }
+                    }
+                }
+
+                if model.supportsReminders {
+                    Menu {
+                        Button {
+                            scheduleReminder(at: Date().addingTimeInterval(15 * 60))
+                        } label: {
+                            Text(words.remind15Min)
+                        }
+                        Button {
+                            scheduleReminder(at: Date().addingTimeInterval(3_600))
+                        } label: {
+                            Text(words.remind1Hour)
+                        }
+                        Button {
+                            let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date()
+                            let target =
+                                Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: tomorrow)
+                                ?? tomorrow
+                            scheduleReminder(at: target)
+                        } label: {
+                            Text(words.remindTomorrow)
+                        }
+                    } label: {
+                        Label {
+                            Text(words.remindMe)
+                        } icon: {
+                            Image(systemName: "bell.badge")
+                        }
+                    }
+                }
+
                 Divider()
 
                 Button {
@@ -153,8 +277,35 @@ struct MessageHistoryRow: View {
                     }
                 }
 
-                if model.canDeleteForEveryone(message) {
+                if model.canMarkUnread(message) {
+                    Button {
+                        Task { _ = await model.markUnread(from: message) }
+                    } label: {
+                        Label {
+                            Text(words.markUnread)
+                        } icon: {
+                            Image(systemName: "envelope.badge")
+                        }
+                    }
+                }
+
+                if model.canDeleteForMe(message) || model.canDeleteForEveryone(message) {
                     Divider()
+                }
+
+                if model.canDeleteForMe(message) {
+                    Button(role: .destructive) {
+                        Task { _ = await model.deleteForMe(message) }
+                    } label: {
+                        Label {
+                            Text(words.hideForMe)
+                        } icon: {
+                            Image(systemName: "eye.slash")
+                        }
+                    }
+                }
+
+                if model.canDeleteForEveryone(message) {
                     Button(role: .destructive) {
                         Task { await model.delete(message) }
                     } label: {
@@ -167,7 +318,53 @@ struct MessageHistoryRow: View {
                 }
             }
         }
+        .sheet(isPresented: $showingEmojiPicker) {
+            let mine = Set(
+                message.reactions.filter { reaction in
+                    model.me.map { reaction.userIds.contains($0.user.id) } ?? false
+                }.map(\.emoji)
+            )
+            EmojiReactionPickerSheet(selected: mine, words: words) { emoji in
+                reactionTrigger.toggle()
+                Task { await model.toggleReaction(emoji, on: message) }
+            }
+        }
+        .sheet(isPresented: $showingEditor) {
+            EditMessageSheet(model: model, message: message, words: words)
+        }
+        .sheet(isPresented: $showingVersions) {
+            MessageVersionsSheet(model: model, message: message, words: words)
+        }
+        .sheet(isPresented: $showingForward) {
+            ForwardMessageSheet(model: model, message: message, words: words)
+        }
+        .sheet(isPresented: $showingPersonCard) {
+            if let sender = message.sender {
+                PersonCardSheet(model: model, user: sender, words: words)
+            }
+        }
+        .alert(
+            Text(words.remindMe),
+            isPresented: Binding(
+                get: { reminderError != nil },
+                set: { if !$0 { reminderError = nil } }
+            )
+        ) {
+            Button(role: .cancel) {
+                reminderError = nil
+            } label: {
+                Text(words.dismiss)
+            }
+        } message: {
+            if let reminderError {
+                Text(verbatim: reminderError)
+            }
+        }
+        #if os(iOS)
+        .sensoryFeedback(.impact(weight: .light), trigger: reactionTrigger)
+        #else
         .sensoryFeedback(.selection, trigger: reactionTrigger)
+        #endif
     }
 
     /// Who and when: on one line while the name fits beside the time, and the name above where it does not (a long name,
@@ -185,14 +382,72 @@ struct MessageHistoryRow: View {
                 }
             }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 
+    private func scheduleReminder(at date: Date) {
+        Task {
+            do {
+                try await model.setReminder(for: message, at: date)
+            } catch {
+                reminderError = error.localizedDescription
+            }
+        }
+    }
+
+    @ViewBuilder
     private var headerName: some View {
-        Text(verbatim: senderName)
-            .font(.headline)
-            .foregroundStyle(Brand.ink)
-            .lineLimit(1)
+        if message.sender != nil {
+            Button {
+                showingPersonCard = true
+            } label: {
+                Text(verbatim: senderName)
+                    .font(.headline)
+                    .foregroundStyle(Brand.ink)
+                    .lineLimit(1)
+            }
+            .buttonStyle(.plain)
+            .purlayPointerHover()
+        } else {
+            Text(verbatim: senderName)
+                .font(.headline)
+                .foregroundStyle(Brand.ink)
+                .lineLimit(1)
+        }
+    }
+
+    private func workItemReferencesBar(_ refs: [WorkItemReferenceHit]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Spacing.space2) {
+                ForEach(refs, id: \.self) { hit in
+                    Button {
+                        onOpenWorkItemReference?(hit.target)
+                    } label: {
+                        HStack(spacing: Spacing.space1) {
+                            Image(systemName: "ticket")
+                                .font(.caption2.weight(.semibold))
+                            Text(verbatim: hit.display)
+                                .font(.caption.weight(.semibold).monospaced())
+                                .lineLimit(1)
+                        }
+                        .foregroundStyle(Brand.accentText)
+                        .padding(.horizontal, Spacing.space2_5)
+                        .padding(.vertical, 5)
+                        .background(Brand.accentSubtle, in: Capsule())
+                        .overlay {
+                            Capsule()
+                                .strokeBorder(Brand.accentText.opacity(0.28), lineWidth: Stroke.strokeHairline)
+                        }
+                        .frame(minHeight: Size.sizeTouch)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .purlayPointerHover()
+                }
+            }
+        }
+        .scrollClipDisabled()
+        .padding(.top, 2)
     }
 
     @ViewBuilder
@@ -345,9 +600,9 @@ struct MessageHistoryRow: View {
         .padding(.horizontal, Spacing.space3)
         .padding(.vertical, Spacing.space2)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Brand.surface050, in: RoundedRectangle(cornerRadius: Radius.radiusXl))
+        .background(Brand.surface050, in: RoundedRectangle(cornerRadius: Radius.radiusCard, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: Radius.radiusXl)
+            RoundedRectangle(cornerRadius: Radius.radiusCard, style: .continuous)
                 .strokeBorder(Brand.hairline(contrast), lineWidth: Stroke.strokeHairline)
         }
     }
@@ -374,17 +629,48 @@ struct MessageHistoryRow: View {
                         .background(mine ? Brand.accentSubtle : Brand.surface200, in: Capsule())
                         .overlay {
                             if mine {
-                                Capsule().strokeBorder(Brand.accentText.opacity(0.4), lineWidth: 1)
+                                Capsule().strokeBorder(
+                                    contrast == .increased ? Brand.borderStrong : Brand.accentText.opacity(0.4),
+                                    lineWidth: Stroke.strokeHairline
+                                )
+                            } else if contrast == .increased {
+                                Capsule().strokeBorder(Brand.borderStrong, lineWidth: Stroke.strokeHairline)
                             }
                         }
+                        .frame(minWidth: Size.sizeTouch, minHeight: Size.sizeTouch)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .purlayPointerHover()
                     // The outline says it to the eye; this says it to VoiceOver.
                     .accessibilityAddTraits(mine ? .isSelected : [])
                 }
+
+                Button {
+                    showingEmojiPicker = true
+                } label: {
+                    Image(systemName: "face.smiling")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Brand.subtleInk(contrast))
+                        .padding(.horizontal, 8)
+                        .frame(minHeight: 30)
+                        .background(Brand.surface200, in: Capsule())
+                        .overlay {
+                            if contrast == .increased {
+                                Capsule().strokeBorder(Brand.borderStrong, lineWidth: Stroke.strokeHairline)
+                            }
+                        }
+                        .frame(minWidth: Size.sizeTouch, minHeight: Size.sizeTouch)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .purlayPointerHover()
+                .accessibilityLabel(Text(words.addReaction))
             }
         }
-        .padding(.top, 2)
+        .scrollClipDisabled()
+        .purlayAnimation(.snappy, value: message.reactions)
+        .padding(.vertical, -Spacing.space1)
     }
 
     private func threadPill(_ summary: ThreadSummary) -> some View {
@@ -417,11 +703,13 @@ struct MessageHistoryRow: View {
             .padding(.horizontal, Spacing.space3)
             .padding(.vertical, 6)
             .frame(minHeight: 34)
-            .background(Brand.accentSubtle, in: RoundedRectangle(cornerRadius: Radius.radiusLg))
+            .background(Brand.accentSubtle, in: RoundedRectangle(cornerRadius: Radius.radiusLg, style: .continuous))
+            .frame(minHeight: Size.sizeTouch, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(.top, 2)
+        .purlayPointerHover()
+        .padding(.top, -Spacing.space0_5)
     }
 
     private func statusBadge(resolved: Bool) -> some View {

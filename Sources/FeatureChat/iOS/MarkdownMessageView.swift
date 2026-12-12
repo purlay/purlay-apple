@@ -35,18 +35,19 @@ private struct MarkdownBlockView: View {
     @Environment(\.colorSchemeContrast) private var contrast
     let block: MarkdownBlock
     let words: ChatStrings
+    var inQuote = false
 
     var body: some View {
         switch block {
         case .paragraph(let inlines):
             inlineText(inlines)
                 .font(.body)
-                .foregroundStyle(Brand.ink)
+                .foregroundStyle(inQuote ? Brand.quietInk(contrast) : Brand.ink)
                 .textSelection(.enabled)
         case .heading(let inlines):
             inlineText(inlines)
                 .font(.body.weight(.semibold))
-                .foregroundStyle(Brand.ink)
+                .foregroundStyle(inQuote ? Brand.quietInk(contrast) : Brand.ink)
                 .textSelection(.enabled)
         case .code(let language, let code):
             CodeBlockCard(language: language, code: code, words: words)
@@ -57,8 +58,7 @@ private struct MarkdownBlockView: View {
                     .frame(width: 3)
                 VStack(alignment: .leading, spacing: Spacing.space1) {
                     ForEach(Array(children.enumerated()), id: \.offset) { _, child in
-                        MarkdownBlockView(block: child, words: words)
-                            .foregroundStyle(Brand.quietInk(contrast))
+                        MarkdownBlockView(block: child, words: words, inQuote: true)
                     }
                 }
             }
@@ -70,7 +70,7 @@ private struct MarkdownBlockView: View {
                         listMarker(index: index, start: start, checked: item.checked)
                         VStack(alignment: .leading, spacing: Spacing.space1) {
                             ForEach(Array(item.blocks.enumerated()), id: \.offset) { _, child in
-                                MarkdownBlockView(block: child, words: words)
+                                MarkdownBlockView(block: child, words: words, inQuote: inQuote)
                             }
                         }
                     }
@@ -90,7 +90,7 @@ private struct MarkdownBlockView: View {
                             }
                         }
                         if rowIndex == 0 {
-                            Divider()
+                            Divider().overlay(Brand.hairline(contrast))
                         }
                     }
                 }
@@ -102,7 +102,9 @@ private struct MarkdownBlockView: View {
                     .strokeBorder(Brand.hairline(contrast), lineWidth: Stroke.strokeHairline)
             }
         case .rule:
-            Divider().padding(.vertical, Spacing.space1)
+            Divider()
+                .overlay(Brand.hairline(contrast))
+                .padding(.vertical, Spacing.space1)
         }
     }
 
@@ -259,17 +261,20 @@ private struct CodeBlockCard: View {
                     Text(expanded ? words.collapseCode : words.showFullCode)
                         .font(.footnote.weight(.medium))
                         .foregroundStyle(Brand.accentText)
-                        .frame(maxWidth: .infinity, minHeight: 36)
+                        .frame(maxWidth: .infinity, minHeight: Size.sizeTouch)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .purlayPointerHover()
             }
         }
-        .background(Brand.codeBg, in: RoundedRectangle(cornerRadius: Radius.radiusXl, style: .continuous))
+        .background(Brand.codeBg, in: RoundedRectangle(cornerRadius: Radius.radiusCard, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Radius.radiusCard, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: Radius.radiusXl, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.radiusCard, style: .continuous)
                 .strokeBorder(Brand.hairline(contrast), lineWidth: Stroke.strokeHairline)
         }
+        .purlayAnimation(.snappy, value: expanded)
     }
 
     private var header: some View {
@@ -294,14 +299,15 @@ private struct CodeBlockCard: View {
                 .font(.caption.weight(.medium))
                 .foregroundStyle(copied ? Brand.successText : Brand.accentText)
                 .padding(.horizontal, Spacing.space2)
-                .padding(.vertical, Spacing.space1)
+                .frame(minWidth: Size.sizeTouch, minHeight: Size.sizeTouch)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .purlayPointerHover()
             .sensoryFeedback(.success, trigger: copied)
         }
-        .padding(.horizontal, Spacing.space3)
-        .padding(.vertical, Spacing.space2)
+        .padding(.leading, Spacing.space3)
+        .padding(.trailing, Spacing.space1)
     }
 
     private var highlighted: AttributedString {

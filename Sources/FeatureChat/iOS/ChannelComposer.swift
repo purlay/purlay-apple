@@ -3,21 +3,29 @@ import PurlayDesign
 import PurlayKit
 import PurlayTokens
 import SwiftUI
+import UniformTypeIdentifiers
 
 #if os(iOS) && canImport(PhotosUI)
 import PhotosUI
-import UniformTypeIdentifiers
 #endif
 
 struct ChannelComposer: View {
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     let scope: ChatScope
     let channelID: Uuid
     var parentID: Uuid?
     let words: ChatStrings
     let sent: () -> Void
 
+    @State private var text = ""
     @State private var sendPulse = false
+    @State private var suggestionPickPulse = false
+    @State private var slashFeedback: LocalizedStringResource?
+    @State private var showingFileImporter = false
+    @State private var showingScheduleSheet = false
+    @State private var loadedMentionPeople = false
     #if os(iOS) && canImport(PhotosUI)
     @State private var showingPhotoPicker = false
     @State private var pickedItems: [PhotosPickerItem] = []
@@ -32,85 +40,88 @@ struct ChannelComposer: View {
         return scope.canPost(in: channelID)
     }
 
-    private var draft: Binding<String> {
-        Binding(
-            get: { model.draft(for: channelID, parent: parentID) },
-            set: { model.setDraft($0, for: channelID, parent: parentID) })
+    private var caret: Int { text.utf16.count }
+
+    private var activeMention: (query: MentionQuery, suggestions: [User])? {
+        guard let meID = model.me?.user.id,
+            let query = MentionSuggest.query(text, caret: caret)
+        else { return nil }
+        let offerable = MentionSuggest.offerable(model.mentionCandidates, selfID: meID)
+        let suggestions = MentionSuggest.suggest(offerable, query.query)
+        return suggestions.isEmpty ? nil : (query, suggestions)
+    }
+
+    private var activeEmoji: (query: EmojiShortcode.Query, matches: [ReactionEmoji])? {
+        guard let query = EmojiShortcode.query(text, caret: caret) else { return nil }
+        let matches = EmojiShortcode.matches(query)
+        return matches.isEmpty ? nil : (query, matches)
+    }
+
+    private var activeSlash: [SlashCommand] {
+        guard parentID == nil, let query = SlashCommand.query(text, caret: caret) else { return [] }
+        return SlashCommand.matching(query)
+    }
+
+    private var suggestionKey: String {
+        if let activeMention {
+            return "mention:\(activeMention.suggestions.map(\.id.value).joined(separator: ","))"
+        }
+        if let activeEmoji {
+            return "emoji:\(activeEmoji.matches.map(\.id).joined(separator: ","))"
+        }
+        if !activeSlash.isEmpty {
+            return "slash:\(activeSlash.map(\.rawValue).joined(separator: ","))"
+        }
+        return ""
+    }
+
+    private var barTransition: AnyTransition {
+        reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity)
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.space1) {
+        let isCompactLayout = horizontalSizeClass == .compact
+        return VStack(alignment: .leading, spacing: Spacing.space1) {
             if canPost {
+                suggestionStrip
+                    .transition(barTransition)
+
                 if !uploads.isEmpty {
                     uploadStrip
+                        .transition(barTransition)
                 }
 
-                PurlayGlassGroup(spacing: Spacing.space2) {
-                    HStack(alignment: .bottom, spacing: Spacing.space2) {
-                        #if os(iOS) && canImport(PhotosUI)
-                        Button {
-                            showingPhotoPicker = true
-                        } label: {
-                            Label {
-                                Text(words.attachPhoto)
-                            } icon: {
-                                Image(systemName: "plus")
-                                    .font(.body.weight(.semibold))
-                            }
-                            .labelStyle(.iconOnly)
-                            .frame(width: Size.sizeTouch, height: Size.sizeTouch)
-                            .foregroundStyle(Brand.ink)
-                            .purlayInteractiveSurface(.floatingControl, in: Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .photosPicker(
-                            isPresented: $showingPhotoPicker,
-                            selection: $pickedItems,
-                            maxSelectionCount: ContractConstants.attachmentsPerMessageMax,
-                            matching: .images
-                        )
-                        .onChange(of: pickedItems) { _, items in
-                            guard !items.isEmpty else { return }
-                            let chosen = items
-                            pickedItems = []
-                            Task { await attachPhotos(chosen) }
-                        }
-                        #endif
+                if let slashFeedback {
+                    Text(slashFeedback)
+                        .font(.footnote)
+                        .foregroundStyle(Brand.dangerText)
+                        .padding(.horizontal, Spacing.space2)
+                }
 
-                        TextField(text: draft, axis: .vertical) {
+                PurlayGlassGroup(spacing: isCompactLayout ? Spacing.space1_5 : Spacing.space2) {
+                    HStack(alignment: .bottom, spacing: isCompactLayout ? Spacing.space1_5 : Spacing.space2) {
+                        attachmentMenu
+
+                        TextField(text: $text, axis: .vertical) {
                             Text(parentID == nil ? words.writeMessage : words.writeReply)
                         }
+                        .foregroundStyle(Brand.ink)
                         .lineLimit(1...5)
                         .padding(.horizontal, Spacing.space4)
                         .padding(.vertical, Spacing.space2)
                         .frame(minHeight: Size.sizeTouch)
                         .purlaySurface(.floatingControl, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                         .overlay {
-                            if contrast == .increased {
-                                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                    .strokeBorder(Brand.borderStrong, lineWidth: Stroke.strokeHairline)
-                            }
+                            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                .strokeBorder(
+                                    contrast == .increased ? Brand.borderStrong : Brand.composerRest,
+                                    lineWidth: Stroke.strokeHairline
+                                )
+                                .allowsHitTesting(false)
                         }
                         .accessibilityIdentifier(parentID == nil ? "chat.composer" : "chat.thread.composer")
 
-                        Button(action: send) {
-                            Label {
-                                Text(parentID == nil ? words.sendMessage : words.sendReply)
-                            } icon: {
-                                Image(systemName: "arrow.up")
-                                    .font(.body.weight(.semibold))
-                            }
-                            .labelStyle(.iconOnly)
-                            .frame(width: Size.sizeTouch, height: Size.sizeTouch)
-                            .foregroundStyle(canSend ? Brand.onAccent : Brand.subtleInk(contrast))
-                            .background(canSend ? Brand.accent : Color.clear, in: Circle())
-                            .purlaySurface(.floatingControl, in: Circle())
-                            .contentShape(Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(!canSend)
-                        .accessibilityIdentifier(parentID == nil ? "chat.send" : "chat.thread.send")
-                        .sensoryFeedback(.selection, trigger: sendPulse)
+                        sendButton
                     }
                 }
 
@@ -130,10 +141,257 @@ struct ChannelComposer: View {
                     .purlaySurface(.floatingControl, in: Capsule())
             }
         }
-        .padding(.horizontal, Spacing.space4)
+        .padding(.horizontal, isCompactLayout ? Spacing.space3 : Spacing.space4)
         .padding(.vertical, Spacing.space2)
         .frame(maxWidth: ChatLayout.readableWidth)
         .frame(maxWidth: .infinity)
+        .purlayAnimation(.snappy, value: suggestionKey)
+        .purlayAnimation(.snappy, value: uploads.map(\.id))
+        .purlayAnimation(.snappy, value: slashFeedback != nil)
+        .sensoryFeedback(.selection, trigger: suggestionPickPulse)
+        .onAppear {
+            text = model.draft(for: channelID, parent: parentID)
+            if let handed = model.takeHandedBack(channel: channelID, parent: parentID) {
+                text = handed
+                model.setDraft(handed, for: channelID, parent: parentID)
+            }
+        }
+        .onChange(of: text) { _, next in
+            slashFeedback = nil
+            model.setDraft(next, for: channelID, parent: parentID)
+            model.noteTyping(next, in: channelID, parent: parentID)
+            if !loadedMentionPeople && next.contains("@") && model.workspacePeople.isEmpty {
+                loadedMentionPeople = true
+                Task { _ = await model.refreshPeople() }
+            }
+        }
+        .onChange(of: model.handedBackCount) { _, _ in
+            if let handed = model.takeHandedBack(channel: channelID, parent: parentID) {
+                text = handed
+                model.setDraft(handed, for: channelID, parent: parentID)
+            }
+        }
+        .fileImporter(
+            isPresented: $showingFileImporter,
+            allowedContentTypes: [.item],
+            allowsMultipleSelection: true
+        ) { result in
+            handleImportedFiles(result)
+        }
+        .sheet(isPresented: $showingScheduleSheet) {
+            ScheduleMessageSheet(
+                model: model,
+                channel: channelID,
+                parent: parentID,
+                text: content,
+                words: words
+            ) {
+                text = ""
+                sendPulse.toggle()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var suggestionStrip: some View {
+        if let activeMention {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Spacing.space2) {
+                    ForEach(activeMention.suggestions, id: \.id) { person in
+                        Button {
+                            let edited = MentionSuggest.insert(
+                                text, activeMention.query, username: person.username)
+                            text = edited.text
+                            suggestionPickPulse.toggle()
+                        } label: {
+                            HStack(spacing: Spacing.space2) {
+                                AvatarView(
+                                    name: person.displayName,
+                                    seed: person.id.value,
+                                    size: 22,
+                                    presence: model.chat.presence[person.id],
+                                    ringBackground: Brand.surface200)
+                                VStack(alignment: .leading, spacing: 0) {
+                                    Text(verbatim: person.displayName)
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(Brand.ink)
+                                    Text(verbatim: "@\(person.username)")
+                                        .font(.caption2)
+                                        .foregroundStyle(Brand.subtleInk(contrast))
+                                }
+                            }
+                            .padding(.horizontal, Spacing.space2_5)
+                            .padding(.vertical, 6)
+                            .background(Brand.surface200, in: Capsule())
+                            .overlay {
+                                Capsule().strokeBorder(Brand.hairline(contrast), lineWidth: Stroke.strokeHairline)
+                            }
+                            .frame(minHeight: Size.sizeTouch)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .purlayPointerHover()
+                    }
+                }
+            }
+        } else if let activeEmoji {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Spacing.space2) {
+                    ForEach(activeEmoji.matches) { entry in
+                        Button {
+                            let updated = EmojiShortcode.insert(
+                                entry.symbol,
+                                for: activeEmoji.query,
+                                in: text,
+                                caret: caret,
+                                trailingSpace: true
+                            )
+                            text = updated.text
+                            suggestionPickPulse.toggle()
+                        } label: {
+                            HStack(spacing: 6) {
+                                Text(verbatim: entry.symbol)
+                                Text(verbatim: entry.name)
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(Brand.ink)
+                                    .lineLimit(1)
+                            }
+                            .padding(.horizontal, Spacing.space2_5)
+                            .padding(.vertical, 6)
+                            .background(Brand.surface200, in: Capsule())
+                            .overlay {
+                                Capsule().strokeBorder(Brand.hairline(contrast), lineWidth: Stroke.strokeHairline)
+                            }
+                            .frame(minHeight: Size.sizeTouch)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .purlayPointerHover()
+                    }
+                }
+            }
+        } else if !activeSlash.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Spacing.space2) {
+                    ForEach(activeSlash, id: \.self) { command in
+                        Button {
+                            text = "/\(command.rawValue) "
+                            suggestionPickPulse.toggle()
+                        } label: {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(verbatim: "/\(command.rawValue)")
+                                    .font(.caption.weight(.semibold).monospaced())
+                                    .foregroundStyle(Brand.accentText)
+                                Text(slashDescription(for: command))
+                                    .font(.caption2)
+                                    .foregroundStyle(Brand.subtleInk(contrast))
+                                    .lineLimit(1)
+                            }
+                            .padding(.horizontal, Spacing.space3)
+                            .padding(.vertical, 6)
+                            .background(Brand.surface200, in: Capsule())
+                            .overlay {
+                                Capsule().strokeBorder(Brand.hairline(contrast), lineWidth: Stroke.strokeHairline)
+                            }
+                            .frame(minHeight: Size.sizeTouch)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .purlayPointerHover()
+                    }
+                }
+            }
+        }
+    }
+
+    private var attachmentMenu: some View {
+        Menu {
+            #if os(iOS) && canImport(PhotosUI)
+            Button {
+                showingPhotoPicker = true
+            } label: {
+                Label {
+                    Text(words.attachPhoto)
+                } icon: {
+                    Image(systemName: "photo.on.rectangle")
+                }
+            }
+            #endif
+            Button {
+                showingFileImporter = true
+            } label: {
+                Label {
+                    Text(words.attachFile)
+                } icon: {
+                    Image(systemName: "doc")
+                }
+            }
+        } label: {
+            Label {
+                Text(words.attachPhoto)
+            } icon: {
+                Image(systemName: "plus")
+                    .font(.body.weight(.semibold))
+            }
+            .labelStyle(.iconOnly)
+            .frame(width: Size.sizeTouch, height: Size.sizeTouch)
+            .foregroundStyle(Brand.ink)
+            .purlayInteractiveSurface(.floatingControl, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .purlayPointerHover()
+        #if os(iOS) && canImport(PhotosUI)
+        .photosPicker(
+            isPresented: $showingPhotoPicker,
+            selection: $pickedItems,
+            maxSelectionCount: ContractConstants.attachmentsPerMessageMax,
+            matching: .images
+        )
+        .onChange(of: pickedItems) { _, items in
+            guard !items.isEmpty else { return }
+            let chosen = items
+            pickedItems = []
+            Task { await attachPhotos(chosen) }
+        }
+        #endif
+    }
+
+    private var sendButton: some View {
+        Button(action: send) {
+            Label {
+                Text(parentID == nil ? words.sendMessage : words.sendReply)
+            } icon: {
+                Image(systemName: "arrow.up")
+                    .font(.body.weight(.semibold))
+            }
+            .labelStyle(.iconOnly)
+            .frame(width: Size.sizeTouch, height: Size.sizeTouch)
+            .foregroundStyle(canSend ? Brand.onAccent : Brand.inkMuted)
+            .purlayComposerSendChrome(active: canSend)
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .purlayPointerHover()
+        .disabled(!canSend)
+        .accessibilityIdentifier(parentID == nil ? "chat.send" : "chat.thread.send")
+        .contextMenu {
+            if model.supportsScheduling && model.canSchedule(text: content, channel: channelID, parent: parentID) {
+                Button {
+                    showingScheduleSheet = true
+                } label: {
+                    Label {
+                        Text(words.sendLater)
+                    } icon: {
+                        Image(systemName: "clock")
+                    }
+                }
+            }
+        }
+        #if os(iOS)
+        .sensoryFeedback(.impact(weight: .light), trigger: sendPulse)
+        #else
+        .sensoryFeedback(.selection, trigger: sendPulse)
+        #endif
     }
 
     private var uploadStrip: some View {
@@ -176,9 +434,11 @@ struct ChannelComposer: View {
                     Image(systemName: "arrow.clockwise")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(Brand.accentText)
-                        .frame(minWidth: 32, minHeight: 32)
+                        .frame(minWidth: Size.sizeTouch, minHeight: Size.sizeTouch)
                         .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .purlayPointerHover()
                 .accessibilityLabel(Text(words.retryUpload))
             }
 
@@ -188,13 +448,15 @@ struct ChannelComposer: View {
                 Image(systemName: "xmark.circle.fill")
                     .font(.caption)
                     .foregroundStyle(Brand.subtleInk(contrast))
-                    .frame(minWidth: 32, minHeight: 32)
+                    .frame(minWidth: Size.sizeTouch, minHeight: Size.sizeTouch)
                     .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .purlayPointerHover()
             .accessibilityLabel(Text(words.removeAttachment))
         }
-        .padding(.horizontal, Spacing.space3)
-        .padding(.vertical, 6)
+        .padding(.leading, Spacing.space3)
+        .padding(.trailing, Spacing.space1)
         .background(
             upload.hasFailed ? Brand.dangerSubtle : Brand.surface050,
             in: Capsule()
@@ -202,6 +464,43 @@ struct ChannelComposer: View {
         .overlay {
             Capsule().strokeBorder(Brand.hairline(contrast), lineWidth: Stroke.strokeHairline)
         }
+    }
+
+    private func slashDescription(for command: SlashCommand) -> LocalizedStringResource {
+        switch command {
+        case .me: words.slashMeDesc
+        case .shrug: words.slashShrugDesc
+        case .mute: words.slashMuteDesc
+        case .unmute: words.slashUnmuteDesc
+        case .star: words.slashStarDesc
+        case .unstar: words.slashUnstarDesc
+        case .invite: words.slashInviteDesc
+        case .leave: words.slashLeaveDesc
+        case .deepwork: words.slashDeepWorkDesc
+        case .search: words.slashSearchDesc
+        }
+    }
+
+    private func handleImportedFiles(_ result: Result<[URL], any Error>) {
+        guard case .success(let urls) = result, !urls.isEmpty else { return }
+        var files: [PickedFile] = []
+        var unreadNames: [String] = []
+        for url in urls {
+            let accessed = url.startAccessingSecurityScopedResource()
+            defer {
+                if accessed { url.stopAccessingSecurityScopedResource() }
+            }
+            if let data = try? Data(contentsOf: url) {
+                files.append(PickedFile(name: url.lastPathComponent, data: data))
+            } else {
+                unreadNames.append(url.lastPathComponent)
+            }
+        }
+        if !unreadNames.isEmpty {
+            model.filesNotRead(unreadNames)
+        }
+        guard !files.isEmpty else { return }
+        Task { await model.attach(files, channel: channelID, parent: parentID) }
     }
 
     #if os(iOS) && canImport(PhotosUI)
@@ -217,7 +516,7 @@ struct ChannelComposer: View {
     }
     #endif
 
-    private var content: String { draft.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var content: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private var tooLong: Bool { content.count > ContractConstants.messageContentMax }
 
@@ -227,14 +526,42 @@ struct ChannelComposer: View {
 
     private func send() {
         guard canSend else { return }
+        if parentID == nil, let slash = SlashCommand.parse(content) {
+            Task { await executeSlash(slash) }
+            return
+        }
         let ok =
             if parentID != nil {
-                model.sendReply(draft.wrappedValue)
+                model.sendReply(text)
             } else {
-                model.send(draft.wrappedValue)
+                model.send(text)
             }
         guard ok else { return }
+        text = ""
         sendPulse.toggle()
         sent()
+    }
+
+    private func executeSlash(_ line: SlashCommand.Line) async {
+        let outcome = await model.runSlash(line)
+        switch outcome {
+        case .send(let outgoing):
+            if model.send(outgoing) {
+                text = ""
+                sendPulse.toggle()
+                sent()
+            }
+        case .done:
+            text = ""
+            model.setDraft("", for: channelID, parent: parentID)
+            sendPulse.toggle()
+        case .refused(let refusal):
+            switch refusal {
+            case .unknown:
+                slashFeedback = words.slashUnknown
+            case .usage, .notMember, .nobody, .failed:
+                slashFeedback = words.slashFailed
+            }
+        }
     }
 }

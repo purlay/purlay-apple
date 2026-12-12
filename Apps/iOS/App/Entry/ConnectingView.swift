@@ -5,6 +5,7 @@ import SwiftUI
 /// Something is under way. The shared mark (`entryMark`) stands exactly where the launch screen put it, so the launch flows into the app without a
 /// blink; what is under way is said under it only after a moment, so a fast connection shows nothing but the mark.
 struct ConnectingView: View {
+    @Environment(\.colorSchemeContrast) private var contrast
     let busy: RootScreen.Busy
     let brand: Namespace.ID
 
@@ -48,7 +49,7 @@ struct ConnectingView: View {
     private var status: some View {
         VStack(spacing: 12) {
             ProgressView()
-            Text(words).font(.headline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(words).font(.headline).foregroundStyle(Brand.quietInk(contrast)).multilineTextAlignment(.center)
         }
         .accessibilityElement(children: .combine)
         // Kept in the layout while hidden, so its arrival moves nothing.

@@ -1,6 +1,7 @@
 import PurlayContract
 import PurlayDesign
 import PurlayKit
+import PurlayTokens
 import SwiftUI
 
 /// What can be started from anywhere in Chat: a message, a channel, a channel to join, and a workspace. On a phone it is
@@ -16,6 +17,8 @@ struct ComposeMenu: View {
     let look: Look
     var onOpenChannel: (@MainActor (Uuid) -> Void)?
     var onNewWorkspace: (@MainActor () -> Void)?
+    var newProjectTitle: LocalizedStringResource?
+    var onCreateProject: (@MainActor () -> Void)?
 
     @State private var showingNewMessage = false
     @State private var showingNewChannel = false
@@ -47,6 +50,7 @@ struct ComposeMenu: View {
                     .frame(width: Self.glyphSide, height: Self.glyphSide)
             }
             .purlayFloatingAction()
+            .purlayPointerHover()
             .accessibilityLabel(Text(words.createNew))
             .accessibilityIdentifier("chat.createMenu")
         case .toolbar:
@@ -58,7 +62,10 @@ struct ComposeMenu: View {
                 } icon: {
                     Image(systemName: "square.and.pencil")
                 }
+                .frame(minWidth: Size.sizeTouch, minHeight: Size.sizeTouch)
+                .contentShape(Rectangle())
             }
+            .purlayPointerHover()
             .accessibilityIdentifier("chat.createMenu")
         }
     }
@@ -92,8 +99,22 @@ struct ComposeMenu: View {
                 Image(systemName: "rectangle.stack")
             }
         }
-        if let onNewWorkspace {
+        if let newProjectTitle, let onCreateProject {
             Divider()
+            Button {
+                onCreateProject()
+            } label: {
+                Label {
+                    Text(newProjectTitle)
+                } icon: {
+                    Image(systemName: "folder.badge.plus")
+                }
+            }
+        }
+        if let onNewWorkspace {
+            if onCreateProject == nil {
+                Divider()
+            }
             Button {
                 onNewWorkspace()
             } label: {
