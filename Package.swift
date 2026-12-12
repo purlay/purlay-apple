@@ -29,6 +29,7 @@ let package = Package(
         .library(name: "PurlayModuleAPI", targets: ["PurlayModuleAPI"]),
         .library(name: "PurlayMacUI", targets: ["PurlayMacUI"]),
         .library(name: "FeatureChat", targets: ["FeatureChat"]),
+        .library(name: "FeatureProjects", targets: ["FeatureProjects"]),
     ],
     targets: [
         // Generated from the server's contract bundle (scripts/generate); never edited by hand.
@@ -47,6 +48,10 @@ let package = Package(
         module("PurlayMacUI", ["PurlayKit", "PurlayContract", "PurlayTokens", "PurlayWords", "PurlayDesign"]),
         // The chat module's screens: the workspace's channels and their feeds.
         module("FeatureChat", ["PurlayModuleAPI", "PurlayKit", "PurlayContract", "PurlayTokens", "PurlayDesign"]),
+        // The projects module's screens: overview, My Work, unassigned triage, projects, and work-item detail.
+        module(
+            "FeatureProjects",
+            ["PurlayModuleAPI", "PurlayKit", "PurlayContract", "PurlayTokens", "PurlayDesign", "PurlayWords"]),
 
         tests("PurlayContractTests", ["PurlayContract"]),
         tests("PurlayTokensTests", ["PurlayTokens"]),
@@ -56,6 +61,7 @@ let package = Package(
         tests("PurlayModuleAPITests", ["PurlayModuleAPI"]),
         tests("PurlayWordsTests", ["PurlayWords", "PurlayKit", "PurlayContract"]),
         tests("FeatureChatTests", ["FeatureChat", "PurlayContract", "PurlayKit"]),
+        tests("FeatureProjectsTests", ["FeatureProjects", "PurlayContract", "PurlayKit", "PurlayWords"]),
         tests("PurlayMacUITests", ["PurlayMacUI", "PurlayKit", "PurlayContract", "PurlayTokens", "PurlayTestSupport"]),
         // The real client against a real server of the pinned version (§16.3): skipped, and saying so, without one;
         // scripts/contract-test starts one. Compiled in every pull request, so a change that breaks them is seen there.

@@ -1,0 +1,325 @@
+import PurlayContract
+import PurlayDesign
+import PurlayKit
+import PurlayTokens
+import PurlayWords
+import SwiftUI
+
+/// Personal work planner grouped into the four collapsible `MyWorkBucket` table containers with bulk selection and bucket moves.
+struct MyWorkView: View {
+    let model: AppModel
+    @Bindable var viewModel: ProjectsViewModel
+    let onInspect: (WorkItem) -> Void
+    var onDismissBackground: () -> Void = {}
+
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @State private var isFailedBannerDismissed = false
+
+    private var filteredItems: [WorkItem] {
+        viewModel.filteredItems(
+            model.myWorkItems,
+            projects: model.projects,
+            currentUserID: model.me?.user.id,
+            todayKey: model.projectsTodayKey
+        )
+    }
+
+    private var groupedBuckets: [MyWorkBucket: [WorkItem]] {
+        viewModel.groupMyWorkItems(filteredItems, placements: model.myWorkPlacements)
+    }
+
+    private var controlMinHeight: Double {
+        #if os(macOS)
+        return Size.sizeControl
+        #else
+        return Size.sizeControlTouch
+        #endif
+    }
+
+    private func pageHorizontalPadding(for width: CGFloat) -> Double {
+        let resolved: CGFloat
+        if width > 0 {
+            resolved = width
+        } else {
+            #if os(macOS)
+            resolved = 900
+            #else
+            resolved = horizontalSizeClass == .regular ? 900 : 390
+            #endif
+        }
+        return resolved >= 600 ? Spacing.space6 : Spacing.space3
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let horizontalPadding = pageHorizontalPadding(for: proxy.size.width)
+            let isCompact = proxy.size.width > 0 && proxy.size.width < 600
+            let tableWidth = max(0, proxy.size.width - horizontalPadding * 2)
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: isCompact ? Spacing.space3 : Spacing.space4) {
+                    ProjectsPageHeader(
+                        title: ProjectsWords.myWork,
+                        count: filteredItems.count
+                    ) {
+                        EmptyView()
+                    } trailing: {
+                        if !model.myWorkItems.isEmpty {
+                            Button(action: toggleSelectionMode) {
+                                Label {
+                                    Text(
+                                        viewModel.isSelecting ? ProjectsWords.clearSelection : ProjectsWords.selectItems
+                                    )
+                                } icon: {
+                                    Image(systemName: viewModel.isSelecting ? "xmark" : "checkmark.circle")
+                                }
+                            }
+                            .purlayActionButton(
+                                viewModel.isSelecting ? .primary : .secondary,
+                                compact: true,
+                                shape: .capsule
+                            )
+                        }
+                    }
+
+                    if model.myWorkStatus == .failed && !isFailedBannerDismissed {
+                        ProjectsLoadErrorBanner(
+                            message: ProjectsWords.loadProjectsFailed,
+                            onDismiss: { isFailedBannerDismissed = true },
+                            onRetry: reloadMyWork
+                        )
+                    }
+
+                    WorkItemFilterBar(viewModel: viewModel, showMineToggle: false)
+
+                    if model.myWorkStatus == .loading && model.myWorkItems.isEmpty {
+                        ProgressView(ProjectsWords.loadingProjects)
+                            .frame(maxWidth: .infinity)
+                            .padding(Spacing.space8)
+                    } else if model.myWorkItems.isEmpty {
+                        ProjectsEmptyStateCard(
+                            systemImage: "checkmark.seal",
+                            title: ProjectsWords.myWorkEmpty,
+                            description: ProjectsWords.myWorkEmptyDescription
+                        )
+                    } else if filteredItems.isEmpty && viewModel.hasActiveFilters {
+                        ProjectsEmptyStateCard(
+                            systemImage: "line.3.horizontal.decrease.circle",
+                            title: ProjectsWords.noMatchingItems,
+                            description: ProjectsWords.noMatchingItemsHint,
+                            actionTitle: ProjectsWords.resetFilters,
+                            action: viewModel.resetFilters
+                        )
+                    } else {
+                        LazyVStack(alignment: .leading, spacing: Spacing.space4) {
+                            ForEach(MyWorkBucket.allCases) { bucket in
+                                let items = groupedBuckets[bucket] ?? []
+                                if !items.isEmpty || !viewModel.hasActiveFilters {
+                                    let groupKey = "mywork.\(bucket.rawValue)"
+                                    WorkItemTableGroup(
+                                        title: Text(ProjectToneMapping.title(for: bucket)),
+                                        systemImage: ProjectToneMapping.systemImage(for: bucket),
+                                        tone: ProjectToneMapping.tone(for: bucket),
+                                        count: items.count,
+                                        availableWidth: tableWidth,
+                                        isCollapsible: true,
+                                        isCollapsed: viewModel.isGroupCollapsed(groupKey),
+                                        onToggleCollapse: { viewModel.toggleGroupCollapsed(groupKey) },
+                                        rows: {
+                                            bucketRows(items, in: bucket, availableWidth: tableWidth)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, horizontalPadding)
+                .padding(.vertical, isCompact ? Spacing.space2_5 : Spacing.space4)
+                .purlayCanvasBackgroundTap(minHeight: proxy.size.height, action: onDismissBackground)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .scrollIndicators(.automatic)
+        }
+        .purlayBottomBar {
+            if viewModel.isSelecting && !viewModel.selectedItemIDs.isEmpty {
+                bulkActionBar
+            }
+        }
+        .onChange(of: model.myWorkStatus) { _, newValue in
+            if newValue == .loading {
+                isFailedBannerDismissed = false
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func bucketRows(_ items: [WorkItem], in bucket: MyWorkBucket, availableWidth: CGFloat) -> some View {
+        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+            let assignee = ProjectPersonLookup.user(
+                id: item.assigneeId,
+                model: model,
+                projectID: item.projectId
+            )
+            let isRowSelected =
+                viewModel.isSelecting
+                ? viewModel.selectedItemIDs.contains(item.id)
+                : model.selectedWorkItem?.id == item.id
+
+            if index > 0 {
+                Rectangle()
+                    .fill(Brand.workDivider)
+                    .frame(height: Stroke.strokeHairline)
+            }
+
+            WorkItemRow(
+                item: item,
+                itemKey: viewModel.formattedKey(for: item, projects: model.projects),
+                status: statusFor(item: item),
+                assignee: assignee,
+                assigneeShortName: assignee.map { viewModel.shortName(for: $0) },
+                blockedBy: model.myWorkBlocked[item.id.value],
+                todayKey: model.projectsTodayKey,
+                density: viewModel.cardDensity,
+                isSelecting: viewModel.isSelecting,
+                isSelected: isRowSelected,
+                availableWidth: availableWidth,
+                onToggleComplete: {
+                    handlePrimaryRowControl(for: item)
+                },
+                onTap: {
+                    if viewModel.isSelecting {
+                        viewModel.toggleSelection(for: item.id)
+                    } else {
+                        onInspect(item)
+                    }
+                }
+            )
+            .contextMenu {
+                Menu {
+                    ForEach(MyWorkBucket.allCases) { target in
+                        Button {
+                            place(item, in: target)
+                        } label: {
+                            Label {
+                                Text(ProjectToneMapping.title(for: target))
+                            } icon: {
+                                Image(
+                                    systemName: target == bucket
+                                        ? "checkmark"
+                                        : ProjectToneMapping.systemImage(for: target)
+                                )
+                            }
+                        }
+                    }
+                } label: {
+                    Label {
+                        Text(ProjectsWords.moveToBucket)
+                    } icon: {
+                        Image(systemName: "arrow.right.circle")
+                    }
+                }
+
+                Button {
+                    toggleComplete(item)
+                } label: {
+                    Label {
+                        Text(item.state == .done ? ProjectsWords.reopenItem : ProjectsWords.markComplete)
+                    } icon: {
+                        Image(
+                            systemName: item.state == .done
+                                ? "arrow.uturn.backward.circle" : "checkmark.circle")
+                    }
+                }
+            }
+        }
+    }
+
+    private var bulkActionBar: some View {
+        HStack(spacing: Spacing.space2_5) {
+            Text(ProjectsWords.selectedItemsCount(viewModel.selectedItemIDs.count))
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(Brand.ink)
+                .lineLimit(1)
+
+            Spacer(minLength: 0)
+
+            PurlayDropdownMenu(arrowEdge: .top, minWidth: 200) { isOpen in
+                ProjectsMenuChipLabel(isActive: isOpen, isProminent: true, minHeight: controlMinHeight) {
+                    Label {
+                        Text(ProjectsWords.moveToBucket)
+                    } icon: {
+                        Image(systemName: "arrow.right.circle.fill")
+                    }
+                }
+            } content: { dismiss in
+                ForEach(MyWorkBucket.allCases) { bucket in
+                    PurlayDropdownItem(systemImage: ProjectToneMapping.systemImage(for: bucket)) {
+                        bulkPlace(in: bucket)
+                        dismiss()
+                    } label: {
+                        Text(ProjectToneMapping.title(for: bucket))
+                    }
+                }
+            }
+
+            Button(action: viewModel.clearSelection) {
+                Text(SharedWords.cancel)
+            }
+            .purlayActionButton(.secondary, shape: .capsule)
+        }
+        .padding(.horizontal, Spacing.space4)
+        .padding(.vertical, Spacing.space2_5)
+        .purlaySurface(.floatingControl, in: .rect(cornerRadius: Radius.radiusOverlay))
+        .padding(.horizontal, Spacing.space4)
+        .padding(.bottom, Spacing.space2)
+    }
+
+    private func statusFor(item: WorkItem) -> ProjectStatus? {
+        guard let projectID = item.projectId, let statusID = item.statusId else { return nil }
+        return model.projectDetails[projectID]?.statuses.first(where: { $0.id == statusID })
+    }
+
+    private func toggleSelectionMode() {
+        if viewModel.isSelecting {
+            viewModel.clearSelection()
+        } else {
+            viewModel.isSelecting = true
+        }
+    }
+
+    private func handlePrimaryRowControl(for item: WorkItem) {
+        if viewModel.isSelecting {
+            viewModel.toggleSelection(for: item.id)
+        } else {
+            toggleComplete(item)
+        }
+    }
+
+    private func toggleComplete(_ item: WorkItem) {
+        let nextState: WorkItemState = item.state == .done ? .open : .done
+        Task {
+            await model.updateWorkItem(item, state: nextState)
+        }
+    }
+
+    private func place(_ item: WorkItem, in bucket: MyWorkBucket) {
+        Task {
+            await model.placeMyWorkItem(item, in: bucket)
+        }
+    }
+
+    private func bulkPlace(in bucket: MyWorkBucket) {
+        let items = viewModel.selectedItems(from: model.myWorkItems)
+        guard !items.isEmpty else { return }
+        viewModel.clearSelection()
+        Task {
+            await model.placeMyWorkItems(items, in: bucket)
+        }
+    }
+
+    private func reloadMyWork() {
+        Task {
+            await model.reloadMyWork()
+        }
+    }
+}
