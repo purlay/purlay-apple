@@ -2,8 +2,8 @@ import SwiftUI
 
 /// A message as a few lines in a list (the inbox, the open topics, the saved ones): its words on one run, with the marks that
 /// only mean something in the full message (a list's dash, a checkbox, a heading's hashes, a quote's bracket) left out.
-enum MessagePreview {
-    static func text(_ content: String) -> Text {
+public enum MessagePreview {
+    public static func text(_ content: String) -> Text {
         let plain = flattened(content)
         if let attributed = try? AttributedString(
             markdown: plain,
@@ -15,7 +15,7 @@ enum MessagePreview {
     }
 
     /// The message's lines joined by spaces, each without the mark it begins with; empty lines are dropped.
-    static func flattened(_ content: String) -> String {
+    public static func flattened(_ content: String) -> String {
         content
             .split(whereSeparator: \.isNewline)
             .map { line($0.trimmingCharacters(in: .whitespaces)) }

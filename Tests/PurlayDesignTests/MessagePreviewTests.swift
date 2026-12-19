@@ -1,6 +1,6 @@
 import Testing
 
-@testable import Purlay
+@testable import PurlayDesign
 
 @Suite("a message as a few lines in a list")
 struct MessagePreviewTests {
