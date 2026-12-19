@@ -11,6 +11,8 @@ public struct CreateWorkItemSheet: View {
     private let model: AppModel
     private let onCreated: ((WorkItem) -> Void)?
     private let defaultProjectID: Uuid?
+    /// The notice the engine said for the last refused create, if the person has not put it away.
+    @State private var refusal: Notice?
     private let defaultStatusID: Uuid?
 
     @Environment(\.dismiss) private var dismiss
@@ -101,6 +103,16 @@ public struct CreateWorkItemSheet: View {
     public var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                // The engine's notice is drawn under this sheet; the refusal it said while creating is shown here too.
+                if let refusal, let words = EngineWords.notice(refusal.kind) {
+                    PurlayNoticeBanner(
+                        message: Text(words),
+                        dismissLabel: Text(EngineWords.dismiss),
+                        onDismiss: { self.refusal = nil }
+                    )
+                    .padding(.horizontal, Spacing.space4)
+                    .padding(.top, Spacing.space2)
+                }
                 ScrollViewReader { proxy in
                     Form {
                         Section {
@@ -297,6 +309,9 @@ public struct CreateWorkItemSheet: View {
         let startsOn = startsOnKey
         let dueOn = dueOnKey
 
+        refusal = nil
+        let saidBefore = Set(model.notices.map(\.id))
+
         Task {
             defer { isSubmitting = false }
             if let created = await model.createWorkItem(
@@ -311,8 +326,10 @@ public struct CreateWorkItemSheet: View {
             ) {
                 onCreated?(created)
                 dismiss()
+            } else {
+                // A refusal is said by the engine, in the server's words; the sheet shows it and stays open to try again.
+                refusal = model.notices.last { !saidBefore.contains($0.id) }
             }
-            // A refusal is said by the engine, in the server's words; the sheet stays open for another try.
         }
     }
 }
