@@ -425,6 +425,11 @@ struct ProjectTimelineView: View {
 
     private func undoMove(_ undo: TimelineNotice.Undo) {
         notice = nil
+        // The move is the newest thing on the system's stack: undoing it there keeps Redo, and Cmd+Z after it, right.
+        if let undoManager, undoManager.canUndo {
+            undoManager.undo()
+            return
+        }
         let writer = TimelineDateWriter(model: model, projectID: projectID, undoManager: undoManager)
         Task { @MainActor in
             _ = await writer.change(undo.itemID, to: undo.dates)
