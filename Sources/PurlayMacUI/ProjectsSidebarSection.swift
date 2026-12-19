@@ -10,10 +10,21 @@ private struct RequestCreateProjectKey: EnvironmentKey {
     static let defaultValue: (@MainActor @Sendable () -> Void)? = nil
 }
 
+private struct RequestCreateWorkItemKey: EnvironmentKey {
+    static let defaultValue: (@MainActor @Sendable (Uuid?) -> Void)? = nil
+}
+
 extension EnvironmentValues {
     public var requestCreateProject: (@MainActor @Sendable () -> Void)? {
         get { self[RequestCreateProjectKey.self] }
         set { self[RequestCreateProjectKey.self] = newValue }
+    }
+
+    /// Asks the app to open its New Work Item sheet, in the project given (nil: no project): the toolbar's way to it on a
+    /// Projects screen, the sheet being the Projects module's, which this package does not see.
+    public var requestCreateWorkItem: (@MainActor @Sendable (Uuid?) -> Void)? {
+        get { self[RequestCreateWorkItemKey.self] }
+        set { self[RequestCreateWorkItemKey.self] = newValue }
     }
 }
 
@@ -173,11 +184,11 @@ private struct ProjectDestinationRow: View {
             .contentShape(.rect)
             .background {
                 if selected {
-                    RoundedRectangle(cornerRadius: Radius.radiusLg)
+                    RoundedRectangle(cornerRadius: Radius.radiusMd)
                         .fill(Brand.navSelected)
                         .matchedGeometryEffect(id: "sidebar.project.active", in: activeNamespace)
                 } else if hovering {
-                    RoundedRectangle(cornerRadius: Radius.radiusLg)
+                    RoundedRectangle(cornerRadius: Radius.radiusMd)
                         .fill(Brand.navHover)
                 }
             }
@@ -186,7 +197,7 @@ private struct ProjectDestinationRow: View {
         .onHover { hovering = $0 }
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: selected)
-        .accessibilityElement(children: .ignore)
+        // The button stays the element, so VoiceOver says it is one and can press it; the label and the count are set on it.
         .accessibilityLabel(title)
         .accessibilityValue(count > 0 ? Text(ProjectsWords.itemsCount(count)) : Text(""))
         .accessibilityAddTraits(selected ? [.isSelected] : [])
@@ -238,11 +249,11 @@ private struct ProjectNavRow: View {
             .contentShape(.rect)
             .background {
                 if selected {
-                    RoundedRectangle(cornerRadius: Radius.radiusLg)
+                    RoundedRectangle(cornerRadius: Radius.radiusMd)
                         .fill(Brand.navSelected)
                         .matchedGeometryEffect(id: "sidebar.project.active", in: activeNamespace)
                 } else if hovering {
-                    RoundedRectangle(cornerRadius: Radius.radiusLg)
+                    RoundedRectangle(cornerRadius: Radius.radiusMd)
                         .fill(Brand.navHover)
                 }
             }
@@ -279,7 +290,7 @@ private struct NewProjectRow: View {
             .contentShape(.rect)
             .background(
                 hovering && enabled ? Brand.navHover : .clear,
-                in: .rect(cornerRadius: Radius.radiusLg)
+                in: .rect(cornerRadius: Radius.radiusMd)
             )
         }
         .buttonStyle(.plain)

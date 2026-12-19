@@ -21,7 +21,7 @@ struct FilterChipToggle: View {
     private var borderColor: Color {
         if isSelected { return Brand.accentText.opacity(0.4) }
         if contrast == .increased { return Brand.borderStrong }
-        return isHovered ? Brand.controlEdgeHover : Brand.workBorder
+        return isHovered ? Brand.buttonEdgeHover : Brand.workBorder
     }
 
     var body: some View {
@@ -33,7 +33,7 @@ struct FilterChipToggle: View {
             } icon: {
                 Image(systemName: systemImage)
             }
-            .font(.system(size: Typography.control.size, weight: .medium))
+            .purlayFont(Typography.control, weight: .medium)
             .foregroundStyle(isSelected ? Brand.accentText : (isHovered ? Brand.ink : Brand.inkMuted))
             .padding(.horizontal, Spacing.space3_5)
             .frame(minHeight: minHeight)

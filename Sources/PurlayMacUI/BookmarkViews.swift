@@ -6,17 +6,22 @@ import PurlayTokens
 import PurlayWords
 import SwiftUI
 
-/// The row under a channel's header (D-218, D-243): the megaphone of an announcement channel, then the channel's links, each opened in
-/// the browser, and a way to add one for a member. Nothing at all where there is nothing to show.
+/// The row under the window's title (D-218, D-243): the megaphone of an announcement channel, how many topics are open in what
+/// is loaded (a press shows them), then the channel's links, each opened in the browser, and a way to add one for a member.
+/// Nothing at all where there is nothing to show. The channel's name, topic and controls are the toolbar's alone.
 struct ChannelBar: View {
     let model: AppModel
     let channel: Channel
 
     private var bookmarks: [ChannelBookmark] { model.bookmarks(in: channel.id) }
     private var canChange: Bool { model.canChangeBookmarks(in: channel.id) }
+    private var openTopics: Int {
+        model.window?.messages.filter { $0.thread != nil && $0.thread?.resolvedAt == nil }.count ?? 0
+    }
 
     var body: some View {
-        if channel.onlyAdminsPost || !bookmarks.isEmpty {
+        let openTopics = openTopics
+        if channel.onlyAdminsPost || openTopics > 0 || !bookmarks.isEmpty {
             ScrollView(.horizontal) {
                 HStack(spacing: Spacing.space2) {
                     if channel.onlyAdminsPost {
@@ -25,7 +30,21 @@ struct ChannelBar: View {
                             .foregroundStyle(Brand.inkMuted)
                             .help("Only owners and admins post here")
                             .accessibilityLabel("Announcement channel: only owners and admins post here")
-                        if !bookmarks.isEmpty { Divider().frame(height: Size.sizeIconMd) }
+                    }
+                    if openTopics > 0 {
+                        Button {
+                            Task {
+                                await model.setUnresolvedChannel(channel.id)
+                                await model.openUnresolved()
+                            }
+                        } label: {
+                            PurlayStatusPill(Text("\(openTopics) open topics"), tone: .blue)
+                        }
+                        .buttonStyle(.plain)
+                        .help("Show this channel's open topics")
+                    }
+                    if (channel.onlyAdminsPost || openTopics > 0) && !bookmarks.isEmpty {
+                        Divider().frame(height: Size.sizeIconMd)
                     }
                     ForEach(bookmarks, id: \.id) { bookmark in
                         BookmarkChip(model: model, bookmark: bookmark, canRemove: canChange)

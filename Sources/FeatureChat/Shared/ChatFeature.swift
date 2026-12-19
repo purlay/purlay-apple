@@ -163,6 +163,8 @@ public struct ChatStrings: Sendable {
     let messageSendFailed: LocalizedStringResource
     let retryMessage: LocalizedStringResource
     let unread: @Sendable (Int) -> LocalizedStringResource
+    /// How many of a place's messages mention the person, as its badge shows them.
+    let mentionCount: @Sendable (Int) -> LocalizedStringResource
 
     // Rich UI labels
     let edited: LocalizedStringResource
@@ -345,6 +347,7 @@ public struct ChatStrings: Sendable {
         sendingMessage: LocalizedStringResource, sentMessage: LocalizedStringResource,
         messageSendFailed: LocalizedStringResource, retryMessage: LocalizedStringResource,
         unread: @escaping @Sendable (Int) -> LocalizedStringResource,
+        mentionCount: @escaping @Sendable (Int) -> LocalizedStringResource,
         edited: LocalizedStringResource,
         replies: @escaping @Sendable (Int) -> LocalizedStringResource,
         muted: LocalizedStringResource,
@@ -525,6 +528,7 @@ public struct ChatStrings: Sendable {
         self.messageSendFailed = messageSendFailed
         self.retryMessage = retryMessage
         self.unread = unread
+        self.mentionCount = mentionCount
         self.edited = edited
         self.replies = replies
         self.muted = muted

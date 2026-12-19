@@ -11,22 +11,21 @@ struct AccountSheet: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage("app.appearance") private var appearance = "system"
-    @AppStorage("notifications.quietHours.enabled") private var quietHoursEnabled = false
-    @AppStorage("notifications.quietHours.startMinutes") private var quietStartMinutes = 22 * 60
-    @AppStorage("notifications.quietHours.endMinutes") private var quietEndMinutes = 8 * 60
 
     let sessions: WorkspaceSessions
-    let onRequestSignOut: (SignOutScope) -> Void
+    /// Signs out once the person has confirmed here, so that a Cancel on the way leaves them where they were.
+    let onSignOut: (SignOutScope) -> Void
 
     @State private var showingProfileEditor = false
     @State private var showingDevices = false
     @State private var showingEraseAccount = false
     @State private var showingTimeZonePicker = false
     @State private var confirmingSignOutChoice = false
-    @State private var quietStartDate =
-        Calendar.current.date(bySettingHour: 22, minute: 0, second: 0, of: Date()) ?? Date()
-    @State private var quietEndDate =
-        Calendar.current.date(bySettingHour: 8, minute: 0, second: 0, of: Date()) ?? Date()
+    @State private var confirmingEverywhere = false
+    /// A sign-out asked for while messages are unsent: it waits for the person to accept that they are deleted.
+    @State private var signOutLosingUnsent: SignOutScope?
+    @State private var quietStartDate = QuietHoursClock.date(minutes: 22 * 60)
+    @State private var quietEndDate = QuietHoursClock.date(minutes: 8 * 60)
 
     private var model: AppModel { sessions.active }
 
@@ -57,6 +56,9 @@ struct AccountSheet: View {
                 signOutSection
                     .listRowBackground(Brand.surface100)
             }
+            // The sheet's links and switches in Purlay's blue, like the rest of the app, and not the system's. Only the form's:
+            // the close button in the bar keeps the ink every other sheet's has.
+            .tint(Brand.accent)
             .scrollContentBackground(.hidden)
             .background(Brand.surface000.ignoresSafeArea())
             .navigationTitle(Text(Words.account))
@@ -65,7 +67,7 @@ struct AccountSheet: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    PurlayCloseButton(Text(EngineWords.dismiss)) { dismiss() }
+                    PurlayCloseButton(Text(SharedWords.close)) { dismiss() }
                 }
             }
             .sheet(isPresented: $showingProfileEditor) {
@@ -82,26 +84,21 @@ struct AccountSheet: View {
                     await model.setWorkspaceTimeZone(chosen)
                 }
             }
-            .onAppear {
-                quietStartDate = dateFromMinutes(quietStartMinutes)
-                quietEndDate = dateFromMinutes(quietEndMinutes)
+            .task {
+                await model.loadQuietHours()
+                syncQuietDates()
             }
-            .confirmationDialog(
-                Text(Words.signOutOfPurlay),
-                isPresented: $confirmingSignOutChoice,
-                titleVisibility: .visible
-            ) {
+            // An alert and not a popover, so Cancel is always there to see.
+            .alert(Text(Words.signOutOfPurlay), isPresented: $confirmingSignOutChoice) {
                 Button(role: .destructive) {
-                    dismiss()
-                    onRequestSignOut(.thisDevice)
+                    requestSignOut(.thisDevice)
                 } label: {
                     Text(Words.signOutThisDevice)
                 }
                 .accessibilityIdentifier("account.signOutThisDevice")
 
                 Button(role: .destructive) {
-                    dismiss()
-                    onRequestSignOut(.everywhere)
+                    requestSignOut(.everywhere)
                 } label: {
                     Text(SharedWords.signOutEverywhereMenu)
                 }
@@ -112,11 +109,43 @@ struct AccountSheet: View {
                     Text(SharedWords.cancel)
                 }
             }
+            .alert(Text(SharedWords.signOutEverywhere), isPresented: $confirmingEverywhere) {
+                Button(role: .destructive) {
+                    signOut(.everywhere)
+                } label: {
+                    Text(SharedWords.signOutEverywhere)
+                }
+                .accessibilityIdentifier("account.confirmSignOutEverywhere")
+                Button(role: .cancel) {
+                } label: {
+                    Text(SharedWords.cancel)
+                }
+            } message: {
+                Text(Words.signOutEverywhereDetail)
+            }
+            .alert(
+                Text(Words.unsentWillBeDeleted(model.unsentMessageCount)),
+                isPresented: Binding(
+                    get: { signOutLosingUnsent != nil },
+                    set: { if !$0 { signOutLosingUnsent = nil } }),
+                presenting: signOutLosingUnsent
+            ) { scope in
+                Button(role: .destructive) {
+                    signOut(scope)
+                } label: {
+                    Text(scope == .everywhere ? SharedWords.signOutEverywhere : Words.signOutThisDevice)
+                }
+                .accessibilityIdentifier("account.confirmSignOutLosingUnsent")
+                Button(role: .cancel) {
+                } label: {
+                    Text(SharedWords.cancel)
+                }
+            } message: { scope in
+                if scope == .everywhere { Text(Words.signOutEverywhereDetail) }
+            }
         }
         .presentationDetents([.large])
         .presentationBackground(Brand.surface000)
-        // The sheet's links and switches in Purlay's blue, like the rest of the app, and not the system's.
-        .tint(Brand.accent)
     }
 
     private func identitySection(_ me: MeResponse) -> some View {
@@ -237,31 +266,43 @@ struct AccountSheet: View {
         }
     }
 
+    /// Quiet hours live on the server (D-234): they hold back push and mail on the profile's clock, as Deep Work does.
+    private var quietHoursEnabled: Binding<Bool> {
+        Binding {
+            model.quietHours != nil
+        } set: { on in
+            Task {
+                if on {
+                    await model.setQuietHours(
+                        from: QuietHoursClock.minutes(of: quietStartDate), to: QuietHoursClock.minutes(of: quietEndDate)
+                    )
+                } else {
+                    await model.setQuietHours(from: nil, to: nil)
+                }
+                syncQuietDates()
+            }
+        }
+    }
+
     private var quietHoursSection: some View {
         Section {
-            Toggle(isOn: $quietHoursEnabled) {
+            Toggle(isOn: quietHoursEnabled) {
                 Label {
                     Text(Words.quietHoursToggle)
                 } icon: {
                     Image(systemName: "moon.zzz")
                 }
             }
-            if quietHoursEnabled {
+            .disabled(!model.quietHoursLoaded)
+            if model.quietHours != nil {
                 DatePicker(selection: $quietStartDate, displayedComponents: .hourAndMinute) {
                     Text(Words.quietHoursStart)
                 }
-                .onChange(of: quietStartDate) { _, next in
-                    let comps = Calendar.current.dateComponents([.hour, .minute], from: next)
-                    quietStartMinutes = (comps.hour ?? 22) * 60 + (comps.minute ?? 0)
-                }
-
                 DatePicker(selection: $quietEndDate, displayedComponents: .hourAndMinute) {
                     Text(Words.quietHoursEnd)
                 }
-                .onChange(of: quietEndDate) { _, next in
-                    let comps = Calendar.current.dateComponents([.hour, .minute], from: next)
-                    quietEndMinutes = (comps.hour ?? 8) * 60 + (comps.minute ?? 0)
-                }
+                .onChange(of: quietStartDate) { _, _ in saveQuietTimes() }
+                .onChange(of: quietEndDate) { _, _ in saveQuietTimes() }
             }
         } header: {
             Text(Words.quietHoursSection)
@@ -270,10 +311,22 @@ struct AccountSheet: View {
         }
     }
 
-    private func dateFromMinutes(_ minutes: Int) -> Date {
-        let clamped = max(0, min(23 * 60 + 59, minutes))
-        return Calendar.current.date(
-            bySettingHour: clamped / 60, minute: clamped % 60, second: 0, of: Date()) ?? Date()
+    private func syncQuietDates() {
+        if let hours = model.quietHours {
+            quietStartDate = QuietHoursClock.date(minutes: hours.from)
+            quietEndDate = QuietHoursClock.date(minutes: hours.to)
+        }
+    }
+
+    /// A change to either time is saved once it differs from what the server holds; equal ends are refused in words.
+    private func saveQuietTimes() {
+        guard let hours = model.quietHours else { return }
+        let from = QuietHoursClock.minutes(of: quietStartDate)
+        let to = QuietHoursClock.minutes(of: quietEndDate)
+        guard from != hours.from || to != hours.to else { return }
+        Task {
+            if await !model.setQuietHours(from: from, to: to, days: hours.days) { syncQuietDates() }
+        }
     }
 
     private func workspaceSection(_ workspace: Workspace) -> some View {
@@ -347,21 +400,36 @@ struct AccountSheet: View {
             Button {
                 showingTimeZonePicker = true
             } label: {
-                HStack {
-                    Label {
-                        Text(Words.workspaceTimeZone)
-                    } icon: {
-                        Image(systemName: "clock.badge.checkmark")
-                    }
-                    Spacer()
-                    Text(verbatim: model.workspaceTimeZone)
-                        .foregroundStyle(Brand.subtleInk(contrast))
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
+                timeZoneRow(model.workspaceTimeZone)
             }
+            .accessibilityValue(Text(verbatim: TimeZoneName.full(model.workspaceTimeZone)))
         } header: {
             Text(Words.workspaceAndAdmin)
+        }
+    }
+
+    /// The zone's city and name when the row has room for both beside its label, else its city: the label stays on one line.
+    /// At the largest text sizes the zone goes under the label.
+    private func timeZoneRow(_ identifier: String) -> some View {
+        let layout =
+            dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space1))
+            : AnyLayout(HStackLayout(spacing: Spacing.space2))
+        return layout {
+            Label {
+                Text(Words.workspaceTimeZone)
+            } icon: {
+                Image(systemName: "clock.badge.checkmark")
+            }
+            .layoutPriority(1)
+            if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
+            ViewThatFits(in: .horizontal) {
+                Text(verbatim: TimeZoneName.full(identifier))
+                Text(verbatim: TimeZoneName.city(identifier))
+            }
+            .lineLimit(1)
+            .foregroundStyle(Brand.subtleInk(contrast))
+            .accessibilityHidden(true)
         }
     }
 
@@ -526,6 +594,23 @@ struct AccountSheet: View {
         } header: {
             Text(Words.aboutThisApp)
         }
+    }
+
+    /// A sign-out with nothing unsent on this device goes at once (everywhere asks first); one with unsent messages asks before
+    /// deleting them. Each question is asked over this sheet, which closes only when the person goes ahead.
+    private func requestSignOut(_ scope: SignOutScope) {
+        if WorkspaceShell.asksBeforeSigningOut(unsent: model.unsentMessageCount) {
+            signOutLosingUnsent = scope
+        } else if scope == .everywhere {
+            confirmingEverywhere = true
+        } else {
+            signOut(.thisDevice)
+        }
+    }
+
+    private func signOut(_ scope: SignOutScope) {
+        dismiss()
+        onSignOut(scope)
     }
 
     private var signOutSection: some View {
@@ -744,7 +829,7 @@ private struct DevicesSheet: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    PurlayCloseButton(Text(EngineWords.dismiss)) { dismiss() }
+                    PurlayCloseButton(Text(SharedWords.close)) { dismiss() }
                 }
             }
             .task { await load() }
@@ -869,7 +954,7 @@ private struct TimeZonePickerSheet: View {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let all = TimeZone.knownTimeZoneIdentifiers
         guard !trimmed.isEmpty else { return all }
-        return all.filter { $0.localizedStandardContains(trimmed) }
+        return all.filter { TimeZoneName.matches($0, query: trimmed) }
     }
 
     var body: some View {
@@ -885,8 +970,15 @@ private struct TimeZonePickerSheet: View {
                     }
                 } label: {
                     HStack {
-                        Text(verbatim: identifier)
-                            .foregroundStyle(Brand.ink)
+                        VStack(alignment: .leading, spacing: Spacing.space0_5) {
+                            Text(verbatim: TimeZoneName.city(identifier))
+                                .foregroundStyle(Brand.ink)
+                            if let name = TimeZoneName.name(identifier) {
+                                Text(verbatim: name)
+                                    .font(.caption)
+                                    .foregroundStyle(Brand.subtleInk(contrast))
+                            }
+                        }
                         Spacer()
                         if identifier == currentZone {
                             Image(systemName: "checkmark")

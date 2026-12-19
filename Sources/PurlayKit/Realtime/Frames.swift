@@ -60,6 +60,7 @@ extension AppErrorBody {
         case .stageHasOpenItems: return .stageHasOpenItems
         case .depthLimit: return .depthLimit
         case .containerDone: return .containerDone
+        case .wipLimitReached: return .wipLimitReached
         case .linkExists: return .linkExists
         case .linkCycle: return .linkCycle
         case .blockedByOpenItem: return .blockedByOpenItem

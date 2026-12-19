@@ -451,7 +451,7 @@ private struct BrowseChannelRow: View {
         }
         .padding(.horizontal, Spacing.space2)
         .padding(.vertical, Spacing.space2)
-        .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusLg))
+        .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusMd))
         .onHover { hovering = $0 }
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
     }
@@ -482,7 +482,7 @@ private struct NewConversationPersonRow: View {
             }
             .padding(.horizontal, Spacing.space2)
             .padding(.vertical, Spacing.space2)
-            .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusLg))
+            .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusMd))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

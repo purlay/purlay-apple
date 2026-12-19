@@ -34,7 +34,7 @@ struct ProjectsMenuChipLabel<Content: View>: View {
         if isProminent { return isHovered ? Brand.onAccent.opacity(0.24) : .clear }
         if isActive { return Brand.accentText.opacity(0.4) }
         if contrast == .increased { return Brand.borderStrong }
-        return isHovered ? Brand.controlEdgeHover : Brand.workBorder
+        return isHovered ? Brand.buttonEdgeHover : Brand.workBorder
     }
 
     var body: some View {

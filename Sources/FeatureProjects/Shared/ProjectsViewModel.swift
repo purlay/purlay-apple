@@ -11,6 +11,8 @@ public final class ProjectsViewModel {
     public enum ViewMode: String, CaseIterable, Identifiable, Hashable, Sendable {
         case list
         case board
+        case timeline
+        case calendar
 
         public var id: String { rawValue }
 
@@ -18,6 +20,8 @@ public final class ProjectsViewModel {
             switch self {
             case .list: ProjectsWords.listMode
             case .board: ProjectsWords.boardMode
+            case .timeline: ProjectsWords.timelineMode
+            case .calendar: ProjectsWords.calendarMode
             }
         }
 
@@ -25,8 +29,13 @@ public final class ProjectsViewModel {
             switch self {
             case .list: "list.bullet"
             case .board: "rectangle.split.3x1"
+            case .timeline: "chart.bar.xaxis"
+            case .calendar: "calendar"
             }
         }
+
+        /// The List and the Board read the density; the Timeline and the Calendar keep their own rows (D-436).
+        public var usesDensity: Bool { self == .list || self == .board }
     }
 
     public enum CardDensity: String, CaseIterable, Identifiable, Hashable, Sendable {
@@ -43,6 +52,15 @@ public final class ProjectsViewModel {
             case .spacious: ProjectsWords.densitySpacious
             }
         }
+
+        /// The List reads its density as rows (D-436): the same three values, named for the row.
+        public var rowTitle: LocalizedStringResource {
+            switch self {
+            case .compact: ProjectsWords.rowDensityCompact
+            case .comfortable: ProjectsWords.rowDensityComfortable
+            case .spacious: ProjectsWords.rowDensitySpacious
+            }
+        }
     }
 
     public var viewMode: ViewMode = .list
@@ -55,6 +73,10 @@ public final class ProjectsViewModel {
     public var selectedItemIDs: Set<Uuid> = []
     public var isSelecting: Bool = false
     public var collapsedGroupIDs: Set<String> = []
+    /// The List's sort: up to three keys, empty for Manual order (D-432). Sorting never filters.
+    public var sortChain = WorkItemSortChain()
+    /// The optional columns a List shows (D-433), changed from Fields.
+    public var visibleColumns: Set<WorkItemColumn> = WorkItemColumn.defaultVisible
 
     public init() {}
 
@@ -121,7 +143,6 @@ public final class ProjectsViewModel {
         currentUserID: Uuid?,
         todayKey: String
     ) -> [WorkItem] {
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         return items.filter { item in
             if hideCompleted && item.state == .done {
                 return false
@@ -135,16 +156,50 @@ public final class ProjectsViewModel {
             if let selectedPriority, item.priority != selectedPriority {
                 return false
             }
-            if !query.isEmpty {
-                let matchesTitle = item.title.localizedStandardContains(query)
-                let matchesBody = item.body.localizedStandardContains(query)
-                let matchesKey = formattedKey(for: item, projects: projects)?.localizedStandardContains(query) ?? false
-                if !matchesTitle && !matchesBody && !matchesKey {
-                    return false
-                }
-            }
-            return true
+            return matchesSearch(item, projects: projects)
         }
+    }
+
+    /// Whether an item matches the search text (title, body or key). An empty search matches everything. The Done
+    /// lately record is narrowed by this alone (D-413): its rows are finished, so the other filters do not apply.
+    public func matchesSearch(_ item: WorkItem, projects: [Project] = []) -> Bool {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return true }
+        let matchesTitle = item.title.localizedStandardContains(query)
+        let matchesBody = item.body.localizedStandardContains(query)
+        let matchesKey = formattedKey(for: item, projects: projects)?.localizedStandardContains(query) ?? false
+        return matchesTitle || matchesBody || matchesKey
+    }
+
+    /// The items in the List's order: the Manual order as given, or the sort chain applied to them.
+    public func sortedItems(_ items: [WorkItem], context: WorkItemSortContext) -> [WorkItem] {
+        WorkItemSorter.sorted(items, by: sortChain, context: context)
+    }
+
+    /// A click or Shift-click on a column head (D-432).
+    public func tapSortHead(_ key: WorkItemSortKey, extendingSort: Bool) {
+        sortChain = extendingSort ? sortChain.shiftClicked(key) : sortChain.clicked(key)
+    }
+
+    /// The Sort menu: a direction sets the key (nil removes it).
+    public func setSort(_ key: WorkItemSortKey, direction: WorkItemSortDirection?) {
+        sortChain = sortChain.setting(key, direction: direction)
+    }
+
+    public func clearSort() {
+        sortChain = WorkItemSortChain()
+    }
+
+    public func toggleColumn(_ column: WorkItemColumn) {
+        if visibleColumns.contains(column) {
+            visibleColumns.remove(column)
+        } else {
+            visibleColumns.insert(column)
+        }
+    }
+
+    public func resetColumns() {
+        visibleColumns = WorkItemColumn.defaultVisible
     }
 
     public func groupMyWorkItems(

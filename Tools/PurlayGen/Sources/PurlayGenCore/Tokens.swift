@@ -51,10 +51,17 @@ public enum TokenGenerator {
         var raw: [String: [String: String]] = [:]
         var order: [(String, String)] = []
         for token in list {
-            guard let name = token["name"] as? String, let value = token["value"] as? [String: String] else {
+            guard let name = token["name"] as? String else {
                 throw GenerationError("a colour token has no name or no value by theme")
             }
-            raw[name] = value
+            if let value = token["value"] as? [String: String] {
+                raw[name] = value
+            } else if let reference = token["value"] as? String, reference.hasPrefix("{"), reference.hasSuffix("}") {
+                // A whole-token alias (`"value": "{table-page}"`): the other token's value in every theme.
+                raw[name] = Dictionary(uniqueKeysWithValues: themes.map { ($0, reference) })
+            } else {
+                throw GenerationError("a colour token has no name or no value by theme")
+            }
             order.append((name, token["usage"] as? String ?? ""))
         }
         return try order.map { name, usage in
@@ -364,10 +371,11 @@ public enum TokenGenerator {
             guard let minimum = pair["minimum"] as? Double else { throw GenerationError("a pair has no minimum") }
             let maximumPart = (pair["maximum"] as? Double).map { ", maximum: \(format($0))" } ?? ""
             let themePart = (pair["theme"] as? String).map { ", theme: \(quoted($0))" } ?? ""
+            let tierPart = (pair["tier"] as? String).map { ", tier: \(quoted($0))" } ?? ""
             out +=
                 "        ContrastPair(foreground: Colors.\(identifier(foreground)), background: Colors.\(identifier(background)), "
             out +=
-                "minimum: \(format(minimum))\(maximumPart)\(themePart), why: \(quoted(pair["why"] as? String ?? ""))),\n"
+                "minimum: \(format(minimum))\(maximumPart)\(themePart)\(tierPart), why: \(quoted(pair["why"] as? String ?? ""))),\n"
         }
         out += "    ]\n}\n"
         return out

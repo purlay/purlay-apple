@@ -132,6 +132,10 @@ struct MyWorkView: View {
                             }
                         }
                     }
+
+                    if !(model.myWorkStatus == .loading && model.myWorkItems.isEmpty) {
+                        MyWorkDoneLatelySection(model: model, viewModel: viewModel, onInspect: onInspect)
+                    }
                 }
                 .padding(.horizontal, horizontalPadding)
                 .padding(.vertical, isCompact ? Spacing.space2_5 : Spacing.space4)
@@ -150,6 +154,7 @@ struct MyWorkView: View {
                 isFailedBannerDismissed = false
             }
         }
+        .task(id: projectsWithoutDetail) { await loadMissingDetails() }
     }
 
     @ViewBuilder
@@ -194,7 +199,12 @@ struct MyWorkView: View {
                     }
                 }
             )
-            .contextMenu {
+            .workItemActions(
+                model: model,
+                item: item,
+                itemKey: viewModel.formattedKey(for: item, projects: model.projects),
+                onOpen: { onInspect(item) }
+            ) {
                 Menu {
                     ForEach(MyWorkBucket.allCases) { target in
                         Button {
@@ -216,18 +226,6 @@ struct MyWorkView: View {
                         Text(ProjectsWords.moveToBucket)
                     } icon: {
                         Image(systemName: "arrow.right.circle")
-                    }
-                }
-
-                Button {
-                    toggleComplete(item)
-                } label: {
-                    Label {
-                        Text(item.state == .done ? ProjectsWords.reopenItem : ProjectsWords.markComplete)
-                    } icon: {
-                        Image(
-                            systemName: item.state == .done
-                                ? "arrow.uturn.backward.circle" : "checkmark.circle")
                     }
                 }
             }
@@ -272,6 +270,18 @@ struct MyWorkView: View {
         .purlaySurface(.floatingControl, in: .rect(cornerRadius: Radius.radiusOverlay))
         .padding(.horizontal, Spacing.space4)
         .padding(.bottom, Spacing.space2)
+    }
+
+    /// The projects My Work's items belong to whose statuses are not read yet: their names fill the Work Status column.
+    private var projectsWithoutDetail: [Uuid] {
+        Array(Set(model.myWorkItems.compactMap(\.projectId))).filter { model.projectDetails[$0] == nil }
+            .sorted { $0.description < $1.description }
+    }
+
+    private func loadMissingDetails() async {
+        for projectID in projectsWithoutDetail {
+            await model.loadProjectDetail(projectID)
+        }
     }
 
     private func statusFor(item: WorkItem) -> ProjectStatus? {

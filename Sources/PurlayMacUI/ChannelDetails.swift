@@ -154,15 +154,15 @@ struct ChannelDetails: View {
                     Divider().padding(.leading, Spacing.space10)
                     detailAction(
                         channel.starred ? "Remove from Starred" : "Add to Starred",
-                        image: channel.starred ? "star.fill" : "star", value: nil
+                        image: channel.starred ? "star.fill" : "star", value: nil, opensPage: false
                     ) {
                         Task { await model.setStarred(!channel.starred, channel) }
                     }
                 }
-                .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radius2xl))
-                .clipShape(.rect(cornerRadius: Radius.radius2xl))
+                .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radiusOverlay))
+                .clipShape(.rect(cornerRadius: Radius.radiusOverlay))
                 .overlay {
-                    RoundedRectangle(cornerRadius: Radius.radius2xl)
+                    RoundedRectangle(cornerRadius: Radius.radiusOverlay)
                         .strokeBorder(Brand.workBorder, lineWidth: Stroke.strokeHairline)
                 }
                 BookmarkDetails(model: model, channel: channel)
@@ -192,7 +192,7 @@ struct ChannelDetails: View {
                         .overlay {
                             RoundedRectangle(cornerRadius: Radius.radiusControl)
                                 .strokeBorder(
-                                    isOpen || notificationHover ? Brand.controlEdgeHover : Brand.borderSubtle,
+                                    isOpen || notificationHover ? Brand.buttonEdgeHover : Brand.borderSubtle,
                                     lineWidth: Stroke.strokeHairline
                                 )
                         }
@@ -255,10 +255,11 @@ struct ChannelDetails: View {
         }
     }
 
-    private func detailAction(_ title: LocalizedStringKey, image: String, value: String?, action: @escaping () -> Void)
-        -> some View
-    {
-        DetailActionRow(title: title, image: image, value: value, action: action)
+    private func detailAction(
+        _ title: LocalizedStringKey, image: String, value: String?, opensPage: Bool = true,
+        action: @escaping () -> Void
+    ) -> some View {
+        DetailActionRow(title: title, image: image, value: value, opensPage: opensPage, action: action)
     }
 
     private var index: some View {
@@ -275,9 +276,9 @@ struct ChannelDetails: View {
                     }
                 }
                 .padding(Spacing.space3)
-                .background(Brand.surface050, in: .rect(cornerRadius: Radius.radiusLg))
+                .background(Brand.surface050, in: .rect(cornerRadius: Radius.radiusMd))
                 .overlay {
-                    RoundedRectangle(cornerRadius: Radius.radiusLg)
+                    RoundedRectangle(cornerRadius: Radius.radiusMd)
                         .strokeBorder(Brand.borderSubtle, lineWidth: Stroke.strokeHairline)
                 }
                 .padding(Spacing.space3)
@@ -490,7 +491,7 @@ private struct ChannelMemberRow: View {
             }
             .padding(.horizontal, Spacing.space2)
             .padding(.vertical, Spacing.space1)
-            .background(hovering && !isSelf ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusLg))
+            .background(hovering && !isSelf ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusMd))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -505,6 +506,8 @@ private struct DetailActionRow: View {
     let title: LocalizedStringKey
     let image: String
     let value: String?
+    /// A row that goes to a page shows the chevron; one that acts at once (starring) does not promise a page.
+    var opensPage = true
     let action: () -> Void
     @State private var hovering = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -516,7 +519,9 @@ private struct DetailActionRow: View {
                 Text(title).foregroundStyle(Brand.ink)
                 Spacer()
                 if let value { Text(value).foregroundStyle(Brand.inkMuted).monospacedDigit() }
-                Image(systemName: "chevron.right").font(.caption).foregroundStyle(Brand.inkSubtle)
+                if opensPage {
+                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(Brand.inkSubtle)
+                }
             }
             .padding(Spacing.space3)
             .background(hovering ? Brand.workHover : .clear)

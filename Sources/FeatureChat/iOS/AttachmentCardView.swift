@@ -100,9 +100,9 @@ struct AttachmentCardView: View {
         }
         .padding(.horizontal, Spacing.space3)
         .padding(.vertical, Spacing.space2)
-        .background(Brand.surface050, in: RoundedRectangle(cornerRadius: Radius.radiusLg))
+        .background(Brand.surface050, in: RoundedRectangle(cornerRadius: Radius.radiusMd))
         .overlay {
-            RoundedRectangle(cornerRadius: Radius.radiusLg)
+            RoundedRectangle(cornerRadius: Radius.radiusMd)
                 .strokeBorder(Brand.hairline(contrast), lineWidth: Stroke.strokeHairline)
         }
     }
@@ -175,7 +175,7 @@ private struct AttachmentPreviewSheet: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    PurlayCloseButton(Text(words.dismiss)) { dismiss() }
+                    PurlayCloseButton(Text(words.close)) { dismiss() }
                 }
             }
         }

@@ -113,7 +113,10 @@ struct SidebarOrganizer: View {
             presenting: removing
         ) { group in
             Button("Remove Group", role: .destructive) { remove(group) }
-            Button("Cancel", role: .cancel) {}
+            Button(role: .cancel) {
+            } label: {
+                Text(SharedWords.cancel)
+            }
         } message: { group in
             Text("“\(group.name)” is removed and its conversations return to their default sections.")
         }

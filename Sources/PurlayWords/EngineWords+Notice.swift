@@ -86,6 +86,17 @@ extension EngineWords {
         case .awayFailed: LocalizedStringResource("Could not change your away status. Try again.", bundle: .module)
         case .groupFailed: LocalizedStringResource("Could not change your groups. Try again.", bundle: .module)
         case .projectFailed: LocalizedStringResource("Could not update that project item. Try again.", bundle: .module)
+        case .wipLimitFailed:
+            LocalizedStringResource("Could not change the column’s limit. Try again.", bundle: .module)
+        case .wipLimitReached(let status, let limit):
+            LocalizedStringResource(
+                "“\(status)” is at its limit of \(limit). Finish or move an item there first.", bundle: .module)
+        case .workItemChangedElsewhere:
+            LocalizedStringResource(
+                "Someone else changed this item. Its latest version is shown; try again.", bundle: .module)
+        case .blockedByOpenItem:
+            LocalizedStringResource(
+                "This item waits on open work. Finish what blocks it first.", bundle: .module)
         case .joinFailed:
             LocalizedStringResource("Could not open that. Check your connection and try again.", bundle: .module)
         case .leaveFailed:
@@ -110,6 +121,10 @@ extension EngineWords {
         case .deleteFailed:
             LocalizedStringResource(
                 "Could not delete the message. Check your connection and try again.", bundle: .module)
+        case .quietHoursFailed:
+            LocalizedStringResource(
+                "Could not save your quiet hours. Check that your profile has a time zone and the times differ.",
+                bundle: .module)
         case .profileFailed:
             LocalizedStringResource(
                 "Could not save your profile. Check your connection and try again.", bundle: .module)

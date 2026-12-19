@@ -233,9 +233,9 @@ public struct SettingsView: View {
                 }
                 .padding(Spacing.space2)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Brand.surface100, in: .rect(cornerRadius: Radius.radiusLg))
+                .background(Brand.surface100, in: .rect(cornerRadius: Radius.radiusMd))
                 .overlay {
-                    RoundedRectangle(cornerRadius: Radius.radiusLg)
+                    RoundedRectangle(cornerRadius: Radius.radiusMd)
                         .strokeBorder(Brand.borderSubtle, lineWidth: Stroke.strokeHairline)
                 }
                 .padding(.vertical, Spacing.space1)
@@ -260,6 +260,7 @@ public struct SettingsView: View {
                 )
                 .font(.caption).foregroundStyle(Brand.inkMuted)
             }
+            QuietHoursSection(model: model)
             Section("Time to Focus") {
                 Label("Deep Work keeps interruptions quiet", systemImage: "moon")
                 HStack(spacing: Spacing.space2) {
@@ -354,7 +355,7 @@ private struct SettingsPageHeader: View {
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(Brand.accentText)
                 .frame(width: Size.sizeAvatarLg, height: Size.sizeAvatarLg)
-                .background(Brand.accentSoft, in: .rect(cornerRadius: Radius.radiusLg))
+                .background(Brand.accentSoft, in: .rect(cornerRadius: Radius.radiusMd))
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: Spacing.space0_5) {
@@ -405,15 +406,15 @@ private struct SettingsNavRow: View {
             .frame(maxWidth: .infinity, minHeight: Size.sizeSmall)
             .background {
                 if selected {
-                    RoundedRectangle(cornerRadius: Radius.radiusLg)
+                    RoundedRectangle(cornerRadius: Radius.radiusMd)
                         .fill(Brand.navSelected)
                         .matchedGeometryEffect(id: "settings.nav.active", in: namespace)
                 } else if hovering {
-                    RoundedRectangle(cornerRadius: Radius.radiusLg)
+                    RoundedRectangle(cornerRadius: Radius.radiusMd)
                         .fill(Brand.navHover)
                 }
             }
-            .contentShape(.rect(cornerRadius: Radius.radiusLg))
+            .contentShape(.rect(cornerRadius: Radius.radiusMd))
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }

@@ -159,14 +159,14 @@ public struct PurlayDropdownItem<Label: View>: View {
             HStack(spacing: Spacing.space2) {
                 if let systemImage {
                     Image(systemName: systemImage)
-                        .font(.system(size: Typography.control.size))
+                        .purlayFont(Typography.control, weight: .regular)
                         .foregroundStyle(resolvedIconColor)
                         .frame(width: Size.sizeIconMd)
                         .accessibilityHidden(true)
                 }
 
                 label
-                    .font(.system(size: Typography.control.size, weight: isSelected ? .semibold : .regular))
+                    .purlayFont(Typography.control, weight: isSelected ? .semibold : .regular)
                     .foregroundStyle(labelForeground)
                     .lineLimit(1)
 
@@ -174,7 +174,7 @@ public struct PurlayDropdownItem<Label: View>: View {
 
                 if isSelected {
                     Image(systemName: "checkmark")
-                        .font(.system(size: Typography.fine.size, weight: .semibold))
+                        .purlayFont(Typography.fine, weight: .semibold)
                         .foregroundStyle(isDisabled ? Brand.disabledInk : Brand.accentText)
                         .accessibilityHidden(true)
                 }
@@ -219,7 +219,7 @@ public struct PurlayDropdownSectionHeader<Content: View>: View {
 
     public var body: some View {
         content
-            .font(.system(size: Typography.fine.size, weight: .semibold))
+            .purlayFont(Typography.fine, weight: .semibold)
             .foregroundStyle(Brand.inkSubtle)
             .padding(.horizontal, Spacing.space2_5)
             .padding(.top, Spacing.space1_5)

@@ -53,6 +53,12 @@ public struct APIError: Error, Sendable, Equatable {
     // A module the server does not run has the same response as an unknown route (D-250).
     var isMissingRoute: Bool { status == 404 && code == .routeNotFound }
 
+    /// For `WIP_LIMIT_REACHED`: the column held at its limit, the limit and how many it holds (D-396).
+    public var wipLimitReached: WipLimitReachedDetails? {
+        guard code == .wipLimitReached, let details, let data = try? JSONEncoder().encode(details) else { return nil }
+        return try? JSONDecoder().decode(WipLimitReachedDetails.self, from: data)
+    }
+
     /// For `426`: what the server asks of this client, if it said.
     public var clientTooOld: ClientTooOldDetails? {
         guard code == .clientTooOld, let details,

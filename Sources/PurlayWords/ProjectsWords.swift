@@ -23,6 +23,8 @@ public enum ProjectsWords {
     // View modes & density
     public static let listMode = LocalizedStringResource("List", bundle: .module)
     public static let boardMode = LocalizedStringResource("Board", bundle: .module)
+    public static let timelineMode = LocalizedStringResource("Timeline", bundle: .module)
+    public static let calendarMode = LocalizedStringResource("Calendar", bundle: .module)
     public static let density = LocalizedStringResource("Card Density", bundle: .module)
     public static let densityCompact = LocalizedStringResource("Compact Cards", bundle: .module)
     public static let densityComfortable = LocalizedStringResource("Comfortable Cards", bundle: .module)
@@ -51,7 +53,7 @@ public enum ProjectsWords {
     public static let myWorkEmptyDescription = LocalizedStringResource(
         "Work items assigned to you across projects appear here for personal planning.", bundle: .module)
     public static let moveToBucket = LocalizedStringResource("Plan For…", bundle: .module)
-    public static let markComplete = LocalizedStringResource("Mark Complete", bundle: .module)
+    public static let markComplete = LocalizedStringResource("Mark Done", bundle: .module)
     public static let reopenItem = LocalizedStringResource("Reopen Item", bundle: .module)
     public static let selectItems = LocalizedStringResource("Select", bundle: .module)
     public static let clearSelection = LocalizedStringResource("Clear Selection", bundle: .module)

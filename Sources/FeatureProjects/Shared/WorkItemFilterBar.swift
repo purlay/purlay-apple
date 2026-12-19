@@ -8,6 +8,8 @@ import SwiftUI
 struct WorkItemFilterBar: View {
     @Bindable var viewModel: ProjectsViewModel
     var showMineToggle: Bool = true
+    /// The List's Sort and Fields menus (D-432, D-433); My work has its own order and fields.
+    var showsListOptions: Bool = false
 
     @FocusState private var isSearchFocused: Bool
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -85,7 +87,7 @@ struct WorkItemFilterBar: View {
 
             TextField("", text: $viewModel.searchText, prompt: Text(ProjectsWords.searchWorkItemsPrompt))
                 .textFieldStyle(.plain)
-                .font(.system(size: Typography.row.size))
+                .purlayFont(Typography.row, weight: .regular)
                 .foregroundStyle(Brand.ink)
                 .focused($isSearchFocused)
                 #if os(macOS)
@@ -193,6 +195,11 @@ struct WorkItemFilterBar: View {
                         Text(ProjectToneMapping.title(for: priority))
                     }
                 }
+            }
+
+            if showsListOptions {
+                WorkItemSortMenu(viewModel: viewModel, minHeight: chipMinHeight)
+                WorkItemFieldsMenu(viewModel: viewModel, minHeight: chipMinHeight)
             }
         }
     }

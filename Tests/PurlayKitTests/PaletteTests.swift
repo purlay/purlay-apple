@@ -140,4 +140,71 @@ struct PaletteTests {
             Palette.entries(query: "chan", channels: many, people: [], selfID: people[0].id).count <= Palette.limit + 1)
         #expect(Palette.entries(query: "", channels: many, people: [], selfID: people[0].id).count <= Palette.limit)
     }
+
+    private func project(_ n: Int, key: String, name: String) -> Project {
+        let now = "2026-12-10T12:00:00.000Z"
+        return FakeServer.decoded(
+            Project.self,
+            """
+            {"id":"\(idAt(41_000 + n).value)","key":"\(key)","name":"\(name)","description":"",\
+            "leadId":null,"startsOn":null,"dueOn":null,"archivedAt":null,"templateName":null,\
+            "createdBy":null,"createdAt":"\(now)","updatedAt":"\(now)"}
+            """)
+    }
+
+    private func item(_ n: Int, in project: Project, title: String) -> WorkItem {
+        let now = "2026-12-10T12:00:00.000Z"
+        return FakeServer.decoded(
+            WorkItem.self,
+            """
+            {"id":"\(idAt(42_000 + n).value)","projectId":"\(project.id.value)","typeId":null,"statusId":null,\
+            "parentId":null,"number":\(n),"title":"\(title)","body":"","bodyFormat":"markdown","state":"open",\
+            "priority":"none","assigneeId":null,"startsOn":null,"dueOn":null,"estimateMinutes":null,\
+            "remainingMinutes":null,"rank":"a\(n)","depth":0,"commentCount":0,"completedAt":null,"createdBy":null,\
+            "updatedBy":null,"createdAt":"\(now)","updatedAt":"\(now)"}
+            """)
+    }
+
+    @Test("projects are found by name or key, after chat's own rows (D-420)")
+    func projects() {
+        let kmy = project(1, key: "KMY", name: "Kampanya Mayıs")
+        let web = project(2, key: "WEB", name: "Website relaunch")
+        let byName = Palette.entries(
+            query: "kampanya", channels: channels, people: people, selfID: people[1].id, projects: [kmy, web])
+        #expect(byName.first?.target == .project(kmy.id))
+        #expect(byName.first?.subtitle == "KMY")
+        let byKey = Palette.entries(
+            query: "web", channels: channels, people: people, selfID: people[1].id, projects: [kmy, web])
+        #expect(byKey.contains { $0.target == .project(web.id) })
+        let design = project(3, key: "DES", name: "Design refresh")
+        let chatFirst = Palette.entries(
+            query: "de", channels: channels, people: people, selfID: people[1].id, projects: [design])
+        let designAt = chatFirst.firstIndex { $0.target == .project(design.id) }
+        let channelAt = chatFirst.firstIndex { if case .channel = $0.target { true } else { false } }
+        #expect(designAt != nil && channelAt != nil)
+        #expect((channelAt ?? .max) < (designAt ?? .min))
+        #expect(
+            Palette.entries(query: "", channels: channels, people: people, selfID: people[1].id, projects: [kmy])
+                .allSatisfy { $0.target != .project(kmy.id) })
+    }
+
+    @Test("a work item's whole key comes first, named from the items read, and is offered even when none is (D-420)")
+    func workItemKey() {
+        let kmy = project(1, key: "KMY", name: "Kampanya")
+        let cached = Palette.entries(
+            query: "kmy-7", channels: channels, people: people, selfID: people[1].id, projects: [kmy],
+            workItems: [item(7, in: kmy, title: "Launch plan")])
+        #expect(cached.first?.target == .workItem(key: "KMY-7"))
+        #expect(cached.first?.title == "Launch plan")
+        #expect(cached.first?.subtitle == "KMY-7")
+        let unread = Palette.entries(
+            query: "KMY-12", channels: [], people: [], selfID: people[1].id, projects: [kmy])
+        #expect(unread.first?.target == .workItem(key: "KMY-12"))
+        #expect(unread.first?.title == "KMY-12")
+        for typed in ["ZZZ-7", "KMY-", "KMY-x", "KMY-0", "KMY"] {
+            #expect(
+                !Palette.entries(query: typed, channels: [], people: [], selfID: people[1].id, projects: [kmy])
+                    .contains { if case .workItem = $0.target { true } else { false } }, "\(typed)")
+        }
+    }
 }

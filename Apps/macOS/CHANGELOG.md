@@ -6,6 +6,14 @@ User-facing changes to Purlay for macOS. Releases require macOS 26 or later.
 
 ### New
 
+- **Server 0.16.0.** Projects gain **Timeline** and **Calendar** views beside List and Board; Board columns take a
+  work-in-progress limit (soft or hard) from their menu; items carry a start day; My Work shows what you finished lately;
+  the List sorts by several columns and picks its fields.
+- **Quiet Hours** in Settings ▸ Notifications, kept by the server for every device.
+- The sidebar's places are Inbox, Search, Mentions and Saved, then Open Topics, Drafts, Reminders and Scheduled. ⌘K finds
+  projects by name and work items by key. Projects has its own toolbar and title, and Go ▸ Chat returns.
+- VoiceOver can press every sidebar place.
+
 - **Projects module (0.10.2).** Full Overview (KPI cards & health tracking), My Work (4 planning buckets with bulk move), No Project triage, Project List & 6-tone Kanban Board views with 3 card densities, and a right-hand Work Item Inspector injected via shared `FeatureProjects`.
 - **macOS Liquid Glass & tonal-depth redesign.** Redesigned left rail with Workspace Header Card, Chat/Projects segmented mode switcher, `⌘K` Quick Jump pill, Floating User Footer Card, elevated conversation canvas (`Brand.canvas`) with clickable `PRJ-12` work item chips, floating hover `ActionBar`, and floating glass `Composer`.
 - **Workspace Time Zone setting** in Workspace Settings and live **Mac Demo Preview** (`PURLAY_DEMO_PREVIEW=1`) across two seeded workspaces.
@@ -28,6 +36,9 @@ User-facing changes to Purlay for macOS. Releases require macOS 26 or later.
 
 ### Changed
 
+- The smallest window is 780 × 600, and the sidebar folds while the inspector needs the room. A channel's controls live
+  in the toolbar only. The settings window is called Settings, with one Settings… menu item.
+- "Focus" is called Deep Work everywhere.
 - Sign Out asks first, from the Purlay menu and from the account menu.
 - Empty and failed pages use the same title case throughout; Scheduled and Reminders show one clear failure, with Try Again,
   instead of an empty list beside it.

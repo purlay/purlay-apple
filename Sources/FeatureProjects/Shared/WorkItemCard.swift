@@ -5,41 +5,52 @@ import PurlayTokens
 import PurlayWords
 import SwiftUI
 
-/// Crisp board card representing a single work item inside a status column with hover elevation and selection state.
-struct WorkItemCard: View {
+/// A Board card: white on its column's well, in the view's density (D-394), with every priority but none, Blocked, its
+/// estimate and its due day as badges (D-418), its open ring in the inspector (D-419), its choice's tint, line and tick
+/// (D-416), and the item's one menu from its ⋯ and from a right click or a long press (D-417).
+struct WorkItemCard<MenuItems: View>: View {
     let item: WorkItem
     let itemKey: String?
     let assignee: User?
     var assigneeShortName: String?
-    let blockedBy: BlockedBy?
-    let todayKey: String
+    let facts: WorkItemCardFacts
     let density: ProjectsViewModel.CardDensity
-    let statuses: [ProjectStatus]
-    var isSelected: Bool = false
+    /// Open in the inspector: its blue ring.
+    var isOpen: Bool = false
+    /// Chosen for a bulk change or a carried drag.
+    var isChosen: Bool = false
+    /// Any card is chosen: every card shows its box in place of its done circle.
+    var isChoosing: Bool = false
     let onToggleComplete: () -> Void
-    let onMoveStatus: (ProjectStatus) -> Void
+    let onToggleChoice: () -> Void
     let onTap: () -> Void
+    @ViewBuilder let menuItems: () -> MenuItems
 
     @State private var isHovered = false
-    @State private var isMenuHovered = false
     @State private var isToggleHovered = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var isDone: Bool {
-        item.state == .done
-    }
+    private var isDone: Bool { item.state == .done }
 
-    private var urgency: ProjectDateKey.DueUrgency {
-        guard !isDone else { return .none }
-        return ProjectDateKey.urgency(dueOn: item.dueOn, today: todayKey)
-    }
-
-    private var cardPadding: Double {
+    /// The card's own height in each density, its gap under it left out (`size-card-row*`, D-394); Dynamic Type grows it.
+    private var minimumHeight: Double {
         switch density {
-        case .compact: Spacing.space2_5
-        case .comfortable: Spacing.space3_5
-        case .spacious: Spacing.space4
+        case .compact: Size.sizeCardRowCompact - Spacing.space1
+        case .comfortable: Size.sizeCardRow - Spacing.space2
+        case .spacious: Size.sizeCardRowSpacious - Spacing.space2
+        }
+    }
+
+    private var cardPadding: EdgeInsets {
+        switch density {
+        case .compact:
+            EdgeInsets(top: Spacing.space2, leading: Spacing.space3, bottom: Spacing.space2, trailing: Spacing.space3)
+        case .comfortable:
+            EdgeInsets(top: Spacing.space3, leading: Spacing.space3, bottom: Spacing.space3, trailing: Spacing.space3)
+        case .spacious:
+            EdgeInsets(top: Spacing.space4, leading: Spacing.space4, bottom: Spacing.space4, trailing: Spacing.space4)
         }
     }
 
@@ -55,33 +66,73 @@ struct WorkItemCard: View {
         item.body.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private var hasTagsRow: Bool {
-        (item.priority != .none && density != .compact)
-            || blockedBy != nil
-            || (density == .spacious && item.estimateMinutes != nil)
-    }
-
-    private var hasFooterRow: Bool {
-        assignee != nil || (item.dueOn?.isEmpty == false) || item.commentCount > 0
-    }
-
-    private var cardBorderColor: Color {
-        if isSelected { return Brand.accent }
+    private var edgeColor: Color {
+        if isChosen { return Brand.checkFill }
+        if isOpen { return Brand.accent }
         if contrast == .increased { return Brand.borderStrong }
-        return isHovered ? Brand.controlEdgeHover : Brand.workBorder
+        return isHovered ? Brand.buttonEdgeHover : Brand.workBorder
     }
 
-    private var dueForeground: Color {
-        switch urgency {
-        case .overdue: return Brand.dangerText
-        case .today: return Brand.warningText
-        case .upcoming, .none: return Brand.inkMuted
-        }
+    private var edgeWidth: Double {
+        isChosen || isOpen ? Stroke.strokeFocus : Stroke.strokeHairline
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: density == .compact ? Spacing.space2 : Spacing.space2_5) {
-            HStack(spacing: Spacing.space1_5) {
+        VStack(alignment: .leading, spacing: density == .compact ? Spacing.space1 : Spacing.space2) {
+            keyLine
+            Button(action: onTap) {
+                content
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(item.title))
+            .accessibilityValue(accessibilityFacts)
+            .accessibilityAddTraits(isChosen ? .isSelected : [])
+            .accessibilityHint(Text(ProjectsWords.openItem))
+            .accessibilityAction(named: Text(isChosen ? ProjectsWords.deselectCard : ProjectsWords.selectCard)) {
+                onToggleChoice()
+            }
+        }
+        .padding(cardPadding)
+        .frame(maxWidth: .infinity, minHeight: minimumHeight, alignment: .topLeading)
+        .background(isChosen ? Brand.workSelected : Brand.workSurface, in: .rect(cornerRadius: Radius.radius2))
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.radius2)
+                .strokeBorder(edgeColor, lineWidth: edgeWidth)
+                .allowsHitTesting(false)
+        }
+        .purlayTokenShadow(
+            isHovered ? Shadows.shadowCard : Shadows.shadowWorkCard,
+            intensity: isHovered ? 0.25 : 0.12
+        )
+        .contextMenu { menuItems() }
+        .purlayCardHoverEffect()
+        .onHover { hovering in
+            isHovered = hovering
+        }
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isHovered)
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isOpen)
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isChosen)
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isDone)
+    }
+
+    // MARK: - Key line
+
+    private var keyLine: some View {
+        HStack(spacing: Spacing.space1_5) {
+            if isChoosing {
+                Button(action: onToggleChoice) {
+                    Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(isChosen ? Brand.checkFill : Brand.inkSubtle)
+                        .frame(minWidth: controlTargetSize, minHeight: controlTargetSize)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(isChosen ? ProjectsWords.deselectCard : ProjectsWords.selectCard))
+                .help(Text(isChosen ? ProjectsWords.deselectCard : ProjectsWords.selectCard))
+            } else {
                 Button(action: onToggleComplete) {
                     Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
                         .font(.callout.weight(.semibold))
@@ -95,176 +146,203 @@ struct WorkItemCard: View {
                 .onHover { hovering in
                     isToggleHovered = hovering
                 }
-                .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isToggleHovered)
-                .accessibilityLabel(isDone ? ProjectsWords.reopenItem : ProjectsWords.markComplete)
-
-                if let itemKey {
-                    Text(itemKey)
-                        .font(.system(size: Typography.fine.size, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(Brand.inkMuted)
-                        .padding(.horizontal, Spacing.space2)
-                        .padding(.vertical, 2.5)
-                        .background(Brand.surface200, in: .rect(cornerRadius: Radius.radiusChip))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: Radius.radiusChip)
-                                .strokeBorder(Brand.workBorder, lineWidth: Stroke.strokeHairline)
-                        }
-                }
-
-                Spacer(minLength: 0)
-
-                if !statuses.isEmpty {
-                    PurlayDropdownMenu(arrowEdge: .bottom, minWidth: 196) { isOpen in
-                        Image(systemName: "ellipsis")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(isOpen || isMenuHovered ? Brand.ink : Brand.inkMuted)
-                            .frame(minWidth: controlTargetSize, minHeight: controlTargetSize)
-                            .background(
-                                isOpen ? Brand.workSelected : (isMenuHovered ? Brand.workHover : .clear),
-                                in: .circle
-                            )
-                            .contentShape(.circle)
-                    } content: { dismiss in
-                        ForEach(statuses, id: \.id) { status in
-                            PurlayDropdownItem(
-                                systemImage: ProjectToneMapping.systemImage(for: status.glyph),
-                                iconTint: ProjectToneMapping.tone(for: status.tone).ink,
-                                isSelected: status.id == item.statusId
-                            ) {
-                                onMoveStatus(status)
-                                dismiss()
-                            } label: {
-                                Text(status.name)
-                            }
-                        }
-                    }
-                    .onHover { hovering in
-                        isMenuHovered = hovering
-                    }
-                    .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isMenuHovered)
-                    .accessibilityLabel(ProjectsWords.statusLabel)
-                }
+                .accessibilityLabel(Text(isDone ? ProjectsWords.reopenItem : ProjectsWords.markDone))
+                .help(Text(isDone ? ProjectsWords.reopenItem : ProjectsWords.markDone))
             }
 
-            Button(action: onTap) {
-                VStack(alignment: .leading, spacing: density == .compact ? Spacing.space1_5 : Spacing.space2_5) {
-                    VStack(alignment: .leading, spacing: Spacing.space1_5) {
-                        Text(item.title)
-                            .font(.system(size: density == .spacious ? 15.5 : 14.5, weight: .semibold))
-                            .foregroundStyle(isDone ? Brand.inkSubtle : Brand.ink)
-                            .strikethrough(isDone)
-                            .lineLimit(density == .compact ? 1 : 2)
-                            .multilineTextAlignment(.leading)
-
-                        if density != .compact && !trimmedDescription.isEmpty {
-                            Text(trimmedDescription)
-                                .font(.system(size: Typography.control.size))
-                                .foregroundStyle(Brand.inkMuted)
-                                .lineLimit(2)
-                                .multilineTextAlignment(.leading)
-                        }
-                    }
-
-                    if hasTagsRow {
-                        WrappingPillLayout(
-                            horizontalSpacing: Spacing.space1_5,
-                            verticalSpacing: Spacing.space1_5
-                        ) {
-                            if item.priority != .none && density != .compact {
-                                PurlayStatusPill(
-                                    Text(ProjectToneMapping.title(for: item.priority)),
-                                    tone: ProjectToneMapping.tone(for: item.priority),
-                                    showDot: false,
-                                    systemImage: ProjectToneMapping.systemImage(for: item.priority)
-                                )
-                            }
-
-                            if blockedBy != nil {
-                                PurlayStatusPill(
-                                    Text(ProjectsWords.blockedWork),
-                                    tone: .red,
-                                    showDot: false,
-                                    systemImage: "hand.raised.fill"
-                                )
-                            }
-
-                            if density == .spacious, let estimate = item.estimateMinutes {
-                                PurlayStatusPill(
-                                    Text(ProjectsWords.estimateMinutes(estimate)),
-                                    tone: .neutral,
-                                    showDot: false,
-                                    systemImage: "clock"
-                                )
-                            }
-                        }
-                    }
-
-                    if hasFooterRow && (density != .compact || urgency == .overdue || assignee != nil) {
-                        if density == .spacious {
-                            Rectangle()
-                                .fill(Brand.workDivider)
-                                .frame(height: Stroke.strokeHairline)
-                        }
-
-                        HStack(spacing: Spacing.space2) {
-                            if let assignee {
-                                ProjectAvatarChip(
-                                    user: assignee,
-                                    diameter: Size.sizeAvatarSm + 4,
-                                    showName: density == .spacious,
-                                    displayNameOverride: assigneeShortName
-                                )
-                            }
-
-                            Spacer(minLength: 0)
-
-                            if item.commentCount > 0 && density != .compact {
-                                Label {
-                                    Text(item.commentCount, format: .number)
-                                } icon: {
-                                    Image(systemName: "bubble.left")
-                                }
-                                .font(.system(size: 12.5, weight: .medium))
-                                .monospacedDigit()
-                                .foregroundStyle(Brand.inkMuted)
-                            }
-
-                            if let dueOn = item.dueOn, !dueOn.isEmpty {
-                                Label {
-                                    Text(dueOn)
-                                } icon: {
-                                    Image(systemName: urgency == .overdue ? "exclamationmark.circle.fill" : "calendar")
-                                }
-                                .font(.system(size: 12.5, weight: urgency == .overdue ? .semibold : .medium))
-                                .monospacedDigit()
-                                .foregroundStyle(dueForeground)
-                            }
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(.rect)
+            if let itemKey {
+                Text(verbatim: itemKey)
+                    .purlayFont(Typography.fine, weight: .semibold, design: .monospaced)
+                    .foregroundStyle(Brand.inkMuted)
+                    .lineLimit(1)
             }
+
+            if isChosen {
+                Text(ProjectsWords.cardSelected)
+                    .purlayFont(Typography.fine, weight: .semibold)
+                    .foregroundStyle(Brand.accentText)
+                    .accessibilityHidden(true)
+            }
+
+            Spacer(minLength: 0)
+
+            Menu {
+                menuItems()
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(isHovered ? Brand.ink : Brand.inkMuted)
+                    .frame(minWidth: controlTargetSize, minHeight: controlTargetSize)
+                    .contentShape(.rect)
+            }
+            .menuStyle(.button)
             .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .accessibilityLabel(Text(ProjectsWords.moreActions))
+            .help(Text(ProjectsWords.moreActions))
         }
-        .padding(cardPadding)
-        .background(
-            isSelected ? Brand.workSelected : Brand.workSurface,
-            in: .rect(cornerRadius: Radius.radiusCard)
+    }
+
+    // MARK: - Body
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: density == .compact ? Spacing.space1 : Spacing.space2) {
+            Text(item.title)
+                .purlayFont(density == .spacious ? Typography.heading : Typography.body, weight: .semibold)
+                .foregroundStyle(isDone ? Brand.inkSubtle : Brand.ink)
+                .strikethrough(isDone)
+                .lineLimit(density == .compact ? 1 : 2)
+                .multilineTextAlignment(.leading)
+
+            if density == .spacious && !trimmedDescription.isEmpty {
+                Text(trimmedDescription)
+                    .purlayFont(Typography.control, weight: .regular)
+                    .foregroundStyle(Brand.inkMuted)
+                    .lineLimit(1)
+                    .multilineTextAlignment(.leading)
+            }
+
+            if density != .compact && (facts.showsPriority || facts.isBlocked) {
+                WrappingPillLayout(horizontalSpacing: Spacing.space1_5, verticalSpacing: Spacing.space1_5) {
+                    if facts.showsPriority {
+                        priorityBadge
+                    }
+                    if facts.isBlocked {
+                        blockedBadge
+                    }
+                }
+            }
+
+            Spacer(minLength: 0)
+
+            foot
+        }
+    }
+
+    private var priorityBadge: some View {
+        PurlayStatusPill(
+            Text(ProjectToneMapping.title(for: item.priority)),
+            tone: ProjectToneMapping.tone(for: item.priority),
+            showDot: false,
+            systemImage: ProjectToneMapping.systemImage(for: item.priority)
         )
-        .overlay {
-            RoundedRectangle(cornerRadius: Radius.radiusCard)
-                .strokeBorder(cardBorderColor, lineWidth: isSelected ? 1.5 : Stroke.strokeHairline)
-        }
-        .purlayTokenShadow(
-            isHovered ? Shadows.shadowCard : Shadows.shadowWorkCard,
-            intensity: isHovered ? 0.25 : 0.12
+    }
+
+    private var blockedBadge: some View {
+        PurlayStatusPill(
+            Text(ProjectsWords.blockedWork),
+            tone: .red,
+            showDot: false,
+            systemImage: "lock.fill"
         )
-        .onHover { hovering in
-            isHovered = hovering
+    }
+
+    /// At the accessibility text sizes the foot's facts stack, so a card never grows past its column.
+    private var footLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space1))
+            : AnyLayout(HStackLayout(spacing: Spacing.space2))
+    }
+
+    private var foot: some View {
+        footLayout {
+            if let assignee {
+                ProjectAvatarChip(
+                    user: assignee,
+                    diameter: Size.sizeAvatarSm + Spacing.space1,
+                    showName: density == .spacious,
+                    displayNameOverride: assigneeShortName
+                )
+            }
+
+            if density == .compact {
+                // Compact folds the badges into its foot as marks, each with its words for VoiceOver (D-394).
+                if facts.showsPriority {
+                    Image(systemName: ProjectToneMapping.systemImage(for: item.priority))
+                        .purlayFont(Typography.fine, weight: .semibold)
+                        .foregroundStyle(ProjectToneMapping.tone(for: item.priority).ink)
+                        .help(Text(ProjectToneMapping.title(for: item.priority)))
+                }
+                if facts.isBlocked {
+                    Image(systemName: "lock.fill")
+                        .purlayFont(Typography.fine, weight: .semibold)
+                        .foregroundStyle(PurlayTone.red.ink)
+                        .help(Text(ProjectsWords.blockedWork))
+                }
+            }
+
+            Spacer(minLength: 0)
+
+            if item.commentCount > 0 && density != .compact {
+                Label {
+                    Text(item.commentCount, format: .number)
+                } icon: {
+                    Image(systemName: "bubble.left")
+                }
+                .purlayFont(Typography.fine, weight: .medium)
+                .monospacedDigit()
+                .foregroundStyle(Brand.inkMuted)
+            }
+
+            if let minutes = facts.estimateMinutes {
+                Label {
+                    Text(WorkItemCardFormat.estimate(minutes))
+                } icon: {
+                    Image(systemName: "clock")
+                }
+                .purlayFont(Typography.fine, weight: .medium)
+                .monospacedDigit()
+                .foregroundStyle(Brand.inkMuted)
+                .lineLimit(1)
+                .help(Text(ProjectsWords.estimatedAt(WorkItemCardFormat.estimate(minutes))))
+            }
+
+            if let due = facts.due, let dueOn = item.dueOn {
+                PurlayStatusPill(
+                    Text(verbatim: WorkItemCardFormat.day(dueOn)),
+                    tone: due.tone,
+                    showDot: false,
+                    systemImage: Self.glyph(for: due)
+                )
+                .fixedSize()
+                .help(Text(Self.dueWords(due, dueOn: dueOn)))
+            }
         }
-        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isHovered)
-        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isSelected)
-        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isDone)
+        .frame(minHeight: Spacing.space5)
+    }
+
+    // MARK: - Words for VoiceOver
+
+    /// The card's facts after its title: chosen, done, priority, blocked, due, estimate, assignee and its key.
+    private var accessibilityFacts: Text {
+        var parts: [String] = []
+        if isChosen { parts.append(String(localized: ProjectsWords.cardSelected)) }
+        if let itemKey { parts.append(itemKey) }
+        if isDone { parts.append(String(localized: ProjectsWords.completedWork)) }
+        if facts.showsPriority { parts.append(String(localized: ProjectToneMapping.title(for: item.priority))) }
+        if facts.isBlocked { parts.append(String(localized: ProjectsWords.blockedWork)) }
+        if let due = facts.due, let dueOn = item.dueOn {
+            parts.append(String(localized: Self.dueWords(due, dueOn: dueOn)))
+        }
+        if let minutes = facts.estimateMinutes {
+            parts.append(String(localized: ProjectsWords.estimatedAt(WorkItemCardFormat.estimate(minutes))))
+        }
+        if let assignee { parts.append(assignee.displayName) }
+        return Text(verbatim: parts.joined(separator: ", "))
+    }
+
+    // MARK: - Pure formatting
+
+    static func glyph(for due: WorkItemCardFacts.DueLook) -> String {
+        switch due {
+        case .late: "exclamationmark.circle.fill"
+        case .today: "clock.fill"
+        case .plain: "calendar"
+        }
+    }
+
+    static func dueWords(_ due: WorkItemCardFacts.DueLook, dueOn: String) -> LocalizedStringResource {
+        due.words(dueOn: dueOn)
     }
 }

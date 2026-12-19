@@ -91,7 +91,7 @@ private struct PinRow: View {
         }
         .padding(.horizontal, Spacing.space2)
         .padding(.vertical, Spacing.space2)
-        .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusLg))
+        .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusMd))
         .onHover { hovering = $0 }
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
     }
@@ -236,7 +236,15 @@ private struct SavedRow: View {
                         Button("Mark Completed", systemImage: "checkmark.circle") { move(.completed) }
                     }
                     if item.state != .archived {
-                        Button("Archive", systemImage: "archivebox") { move(.archived) }
+                        Button {
+                            move(.archived)
+                        } label: {
+                            Label {
+                                Text(SharedWords.archive)
+                            } icon: {
+                                Image(systemName: "archivebox")
+                            }
+                        }
                     }
                     Divider()
                     Button("Remove from Saved", systemImage: "bookmark.slash") {
@@ -253,7 +261,7 @@ private struct SavedRow: View {
         }
         .padding(.horizontal, Spacing.space2)
         .padding(.vertical, Spacing.space2)
-        .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusLg))
+        .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusMd))
         .onHover { hovering = $0 }
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
     }

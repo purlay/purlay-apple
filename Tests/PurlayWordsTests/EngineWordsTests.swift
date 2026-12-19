@@ -32,6 +32,8 @@ struct EngineWordsTests {
             .deepWorkFailed, .awayFailed, .groupFailed, .projectFailed, .joinFailed, .leaveFailed, .lastMember,
             .starFailed, .threadFailed, .resolveFailed, .followFailed, .editFailed, .deleteFailed, .profileFailed,
             .reactionFailed, .reactionLimit, .loadFailed, .knowledgeFailed, .knowledgeConflict,
+            .wipLimitReached(status: "Review", limit: 2), .blockedByOpenItem, .quietHoursFailed, .wipLimitFailed,
+            .workItemChangedElsewhere,
         ]
     private static let uploads: [UploadFailure] = [
         .empty, .tooLarge, .imageTooLarge, .imageUnreadable, .unsupported, .storageFull(remainingBytes: 2048),

@@ -11,9 +11,11 @@ enum ProjectToneMapping {
         case .neutral, .unknown: .neutral
         case .blue: .blue
         case .violet: .violet
+        case .teal: .teal
         case .green: .green
         case .amber: .amber
         case .red: .red
+        case .pink: .pink
         }
     }
 

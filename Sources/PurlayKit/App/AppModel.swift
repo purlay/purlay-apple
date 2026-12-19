@@ -53,6 +53,14 @@ public struct Notice: Equatable, Identifiable, Sendable {
         case awayFailed
         case groupFailed
         case projectFailed
+        /// A column's work-in-progress limit could not be saved.
+        case wipLimitFailed
+        /// A Board column held at its limit refused one more item (`WIP_LIMIT_REACHED`, D-396).
+        case wipLimitReached(status: String, limit: Int)
+        /// An item cannot be finished while what blocks it is open (`BLOCKED_BY_OPEN_ITEM`).
+        case blockedByOpenItem
+        /// A guarded change was refused because somebody else changed the item first; its latest is shown.
+        case workItemChangedElsewhere
         case joinFailed
         case leaveFailed
         case lastMember
@@ -63,6 +71,8 @@ public struct Notice: Equatable, Identifiable, Sendable {
         case editFailed
         case deleteFailed
         case profileFailed
+        /// Quiet hours could not be saved: no time zone on the profile, equal ends, or the server refused.
+        case quietHoursFailed
         case reactionFailed
         /// The person already has as many reactions on the message as one may (D-249).
         case reactionLimit
@@ -310,6 +320,15 @@ public final class AppModel {
     public internal(set) var myWorkItems: [WorkItem] = []
     public internal(set) var myWorkPlacements: [String: MyWorkPlacement] = [:]
     public internal(set) var myWorkBlocked: [String: BlockedBy] = [:]
+    /// What the person finished in the last seven days of the workspace's calendar, newest first (D-413).
+    /// The person's quiet hours as the server keeps them, and the profile time zone they are read in (D-234).
+    public internal(set) var quietHours: QuietHours?
+    public internal(set) var quietHoursZone: String?
+    public internal(set) var quietHoursLoaded = false
+    public internal(set) var doneLatelyItems: [WorkItem] = []
+    public internal(set) var doneLatelyStatus: InboxStatus = .idle
+    /// A project's items reached the read limit (1 000): the screen says there are more (UX §Projects).
+    public internal(set) var workItemsTruncated = false
     public internal(set) var workItemsStatus: InboxStatus = .idle
     public internal(set) var workItemsByProject: [Uuid: [WorkItem]] = [:]
     public internal(set) var noProjectItems: [WorkItem] = []
@@ -319,6 +338,9 @@ public final class AppModel {
     var linkPreviewFailures: [String: Date] = [:]
     var projectsGeneration = 0
     var myWorkGeneration = 0
+    var doneLatelyGeneration = 0
+    /// This app's guarded changes of each item, chained: the instants they asked for and left, and the last one sent.
+    var ownGuardedWrites: [Uuid: OwnGuardedWrites] = [:]
     var workItemsGeneration = 0
     public internal(set) var unresolvedChannelID: Uuid?
     public internal(set) var unresolvedItems: [Message] = []
@@ -1523,6 +1545,7 @@ public final class AppModel {
         clearInbox()
         clearUnresolved()
         clearProjects()
+        clearQuietHours()
         linkPreviews = [:]
         linkPreviewFailures = [:]
         uploadBytes = [:]
@@ -1851,4 +1874,24 @@ struct SharedServer {
     /// A sign-out of the server started here: the other sessions send nothing more; released if it does not happen.
     var holdSends: (_ hold: UUID, _ stoppingEngine: Bool) -> Void = { _, _ in }
     var releaseSends: (_ signOut: UUID) -> Void = { _ in }
+}
+
+/// The guarded changes of one item this app sent: every instant they were guarded by or left, and the last of them,
+/// which tells what it left once it lands (`nil` for one refused).
+struct OwnGuardedWrites {
+    /// How many instants are kept: enough for a key held through a burst of moves, without growing for ever.
+    static let knownMax = 32
+
+    private(set) var recent: [Timestamp] = []
+    var known: Set<Timestamp> {
+        get { Set(recent) }
+        set { recent = Array(newValue) }
+    }
+    var last: Task<Timestamp?, Never>?
+
+    mutating func remember(_ instant: Timestamp) {
+        recent.removeAll { $0 == instant }
+        recent.append(instant)
+        if recent.count > Self.knownMax { recent.removeFirst(recent.count - Self.knownMax) }
+    }
 }

@@ -96,6 +96,7 @@ enum Words {
         writeMessage: writeMessage, sendMessage: sendMessage, messageTooLong: messageTooLong,
         channelReadOnly: channelReadOnly, sendingMessage: SharedWords.sending, sentMessage: SharedWords.sent,
         messageSendFailed: messageSendFailed, retryMessage: retryMessage, unread: SharedWords.unread,
+        mentionCount: mentionCount,
         edited: SharedWords.edited, replies: SharedWords.replies, muted: SharedWords.muted,
         star: SharedWords.star, unstar: unstarChannel, openThread: openThread, threadTitle: SharedWords.thread,
         markResolved: markThreadResolved, reopenThread: reopenThisThread,
@@ -158,15 +159,15 @@ enum Words {
         slashInviteDesc: slashInviteDesc, slashLeaveDesc: slashLeaveDesc,
         slashDeepWorkDesc: slashDeepWorkDesc, slashSearchDesc: slashSearchDesc,
         slashUnknown: slashUnknown, slashFailed: slashFailed,
-        openInApp: SharedWords.openInApp, close: SharedWords.cancel)
+        openInApp: SharedWords.openInApp, close: SharedWords.close)
 
     // Shell tabs & screens
     static let topics = LocalizedStringResource("Topics")
     static let jumpToPlaceholder = LocalizedStringResource("Jump to channel or person…")
     static let noMatchingChannels = LocalizedStringResource("No Matching Channels")
     /// What VoiceOver says of a section of the channel list, after its name.
-    static let sectionCollapsed = LocalizedStringResource("Collapsed")
-    static let sectionExpanded = LocalizedStringResource("Expanded")
+    static let sectionCollapsed = SharedWords.collapsed
+    static let sectionExpanded = SharedWords.expanded
     static let quickActions = LocalizedStringResource("Quick Actions")
     static let openProfile = LocalizedStringResource("Profile & Settings")
     static let filter = LocalizedStringResource("Filter")
@@ -375,22 +376,39 @@ enum Words {
     static let noScheduledMessagesDetail = LocalizedStringResource(
         "Long-press Send in any conversation to schedule a message.")
     static let scheduledLoadFailed = LocalizedStringResource("Couldn’t Load Scheduled Messages")
-    static let sendNow = LocalizedStringResource("Send Right Now")
-    static let cancelScheduled = LocalizedStringResource("Cancel Scheduled Send")
+    static let sendNow = SharedWords.sendNow
+    static let cancelScheduled = LocalizedStringResource("Cancel Send")
     static let drafts = LocalizedStringResource("Message Drafts")
     static let noDrafts = LocalizedStringResource("No Unsent Drafts")
     static let noDraftsDetail = LocalizedStringResource("Unfinished messages appear here so you can pick up anytime.")
     static let discardDraft = LocalizedStringResource("Discard Draft")
-    static let quietHoursSection = LocalizedStringResource("Quiet Hours")
+    static let quietHoursSection = SharedWords.quietHours
     static let quietHoursToggle = LocalizedStringResource("Enable Quiet Hours")
     static let quietHoursStart = LocalizedStringResource("Quiet Starts")
     static let quietHoursEnd = LocalizedStringResource("Quiet Ends")
-    static let quietHoursHint = LocalizedStringResource("Mute non-urgent alerts during your rest hours.")
+    static let quietHoursHint = SharedWords.quietHoursHint
     static let workspaceTimeZone = LocalizedStringResource("Workspace Time Zone")
     static let selectTimeZone = LocalizedStringResource("Choose Time Zone")
     static let searchTimeZones = LocalizedStringResource("Search time zones…")
     static let workspaceTools = LocalizedStringResource("Workspace Tools")
     static let quickChannels = LocalizedStringResource("Recent Channels")
+
+    /// A saved message's actions in the Saved list, said as verbs: the filter names say where each one goes.
+    static let markSavedDone = ProjectsWords.markDone
+    static let removeSaved = SharedWords.remove
+    static let removedFromSaved = LocalizedStringResource("Removed from Saved")
+    static let undo = SharedWords.undo
+    /// The card that asks, once and in context, before the system asks to send notifications.
+    static let notificationsTitle = LocalizedStringResource("Never Miss a Mention")
+    static let notificationsDetail = LocalizedStringResource(
+        "Get a notification when someone mentions you or sends you a direct message, and reply right from it.")
+    static let turnOnNotifications = LocalizedStringResource("Turn On Notifications")
+    static let notNow = LocalizedStringResource("Not Now")
+
+    /// How many of a channel's messages mention the person: what its badge says, for VoiceOver.
+    static func mentionCount(_ count: Int) -> LocalizedStringResource {
+        LocalizedStringResource("\(count) mentions")
+    }
 
     static func backToWorkspace(_ name: String) -> LocalizedStringResource {
         LocalizedStringResource("Back to \(name)")
@@ -446,6 +464,7 @@ enum Words {
         sendNow, cancelScheduled, drafts, noDrafts, noDraftsDetail, discardDraft,
         quietHoursSection, quietHoursToggle, quietHoursStart, quietHoursEnd, quietHoursHint,
         workspaceTimeZone, selectTimeZone, searchTimeZones, workspaceTools, quickChannels,
+        removedFromSaved, undo, notificationsTitle, notificationsDetail, turnOnNotifications, notNow,
     ]
 
     /// Where the sign-in goes on: the person's browser, on the server's host.

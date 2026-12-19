@@ -82,7 +82,7 @@ struct ProfileForm: View {
                                 .overlay {
                                     RoundedRectangle(cornerRadius: Radius.radiusControl)
                                         .strokeBorder(
-                                            isOpen ? Brand.controlEdgeHover : Brand.borderSubtle,
+                                            isOpen ? Brand.buttonEdgeHover : Brand.borderSubtle,
                                             lineWidth: Stroke.strokeHairline
                                         )
                                 }

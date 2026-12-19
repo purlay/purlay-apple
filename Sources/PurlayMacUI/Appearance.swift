@@ -33,7 +33,7 @@ enum LiquidGlass {
 }
 
 struct ControlSurface: ViewModifier {
-    var radius: Double = Radius.radius2xl
+    var radius: Double = Radius.radiusOverlay
     var interactive = false
     var borderColor: Color?
     var borderWidth: Double?

@@ -1,6 +1,7 @@
 import AppIntents
 import AppKit
 import FeatureProjects
+import PurlayContract
 import PurlayKit
 import PurlayMacUI
 import SwiftUI
@@ -68,7 +69,7 @@ struct PurlayApp: App {
         .windowToolbarStyle(.unified)
         Settings {
             TabView {
-                Tab("Preferences", systemImage: "gearshape") { SettingsView(model: sessions.settingsModel) }
+                Tab("Settings", systemImage: "gearshape") { SettingsView(model: sessions.settingsModel) }
                 Tab("Updates", systemImage: "arrow.triangle.2.circlepath") { UpdateSettings(updates: updates) }
             }
             .frame(width: 840, height: 640)
@@ -82,6 +83,7 @@ private struct DesktopMainScene: View {
     let attention: SystemAttention
     let mainWindow: MainWindowOpener
     @State private var showCreateProject = false
+    @State private var newWorkItem: NewWorkItemRequest?
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -102,6 +104,12 @@ private struct DesktopMainScene: View {
         .environment(\.requestCreateProject) {
             showCreateProject = true
         }
+        .environment(\.requestCreateWorkItem) { projectID in
+            newWorkItem = NewWorkItemRequest(projectID: projectID)
+        }
+        .sheet(item: $newWorkItem) { request in
+            CreateWorkItemSheet(model: model, defaultProjectID: request.projectID)
+        }
         .toolbar {
             ToolbarItem(placement: .navigation) { DesktopSwitcher(sessions: sessions) }
         }
@@ -115,6 +123,12 @@ private struct DesktopMainScene: View {
         }
         .onChange(of: sessions.selectedID) { _, _ in delegate.model = sessions.active }
     }
+}
+
+/// The toolbar's New Work Item, asked for in a project (or none): each ask is a sheet of its own.
+private struct NewWorkItemRequest: Identifiable {
+    let id = UUID()
+    let projectID: Uuid?
 }
 
 private struct ConversationScene: View {

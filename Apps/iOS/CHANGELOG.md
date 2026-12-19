@@ -6,6 +6,19 @@ land, headed "Unreleased" until it ships (`scripts/ci/changelog-versions` requir
 
 ## [0.1.0] — Unreleased
 
+- Speaks server `0.16.0`. Projects gain **Timeline** (Day, Week, Month and Quarter, a today line, a No Dates tray, drag or
+  menu to move a bar, Set Dates…, Undo) and **Calendar** (Month and Week on iPad, an agenda on iPhone, quick add on a
+  day, drag a chip to another day, Undo) beside List and Board.
+- Board columns can hold a work-in-progress limit, soft or hard; a full hard column refuses a card, and says why. Items
+  carry a start day, set when you create one. My Work shows what you finished lately. Blocked items say so.
+- The List sorts by several columns, picks its fields and row density, and keeps the title readable at any width.
+- Projects text grows with your text size; at the largest sizes rows stack the key above the title. Every drag has a
+  menu and VoiceOver alternative.
+- Quiet Hours are kept by the server, so they hold on every device.
+- Notifications are asked for from a card in the Inbox, not the moment you sign in. Removing a saved message can be
+  undone. Switching workspace keeps the tab you are on. Reminder times say "Today at" and "Tomorrow at".
+- Turkish: one name for a work item ("iş"), and menu actions read naturally ("Okunmadı Olarak İşaretle").
+
 - Upgraded to server contract `0.10.2` and `PurlayTokens` v6: replaced legacy Issues with the shared **Projects** module (Overview KPIs & health breakdown, My Work planning buckets, No Project triage, List & 6-tone Kanban Board detail views, and work item inspector/editor).
 - First-class iPadOS adaptive shell (`.sidebarAdaptable` sidebar covering Chat & Projects, `.inspector` work item & thread side panels, and hardware keyboard shortcuts `⌘K`, `⌘1–5`, `⌘N`).
 - Complete Chat & Workspace parity on iPhone and iPad: edit messages with edit history, forward & share, quick Remind Me presets, full emoji reaction picker, clickable `PRJ-12` work item references, interactive person cards, channel bookmarks bar, add people & leave channel, thread follow toggle, `@mention` / `:emoji:` / `/slash` autocomplete, document file attachments, scheduled messages, Reminders/Scheduled/Drafts screens, connection status bar, `purlay://` deep linking, and Quiet Hours + Workspace Time Zone settings.

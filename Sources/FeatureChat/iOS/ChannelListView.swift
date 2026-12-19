@@ -257,9 +257,9 @@ struct ChannelListView: View {
         .padding(.leading, Spacing.space3)
         .padding(.trailing, Spacing.space1)
         .padding(.vertical, Spacing.space0_5)
-        .background(Brand.warningSubtle, in: RoundedRectangle(cornerRadius: Radius.radiusLg, style: .continuous))
+        .background(Brand.warningSubtle, in: RoundedRectangle(cornerRadius: Radius.radiusMd, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: Radius.radiusLg, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.radiusMd, style: .continuous)
                 .strokeBorder(Brand.hairline(contrast), lineWidth: Stroke.strokeHairline)
         }
     }
@@ -405,7 +405,17 @@ struct ChannelListView: View {
         }
         .frame(minHeight: Size.sizeTouch)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(unread > 0 ? Text(words.unread(unread)) : Text(verbatim: ""))
+        .accessibilityValue(Text(verbatim: rowCounts(channel, unread: unread)))
+    }
+
+    /// What the row's badge and counts say, read out: the unread messages and, when the badge shows them, the mentions.
+    private func rowCounts(_ channel: Channel, unread: Int) -> String {
+        var counts: [String] = []
+        if unread > 0 { counts.append(String(localized: words.unread(unread))) }
+        if let mentions = channel.mentionBadge(deepWork: deepWorkActive) {
+            counts.append(String(localized: words.mentionCount(mentions)))
+        }
+        return counts.formatted(.list(type: .and, width: .narrow))
     }
 
     @ViewBuilder
@@ -417,7 +427,7 @@ struct ChannelListView: View {
                 size: 32,
                 presence: channel.peer.flatMap { model.chat.presence[$0.id] })
         } else {
-            RoundedRectangle(cornerRadius: Radius.radiusLg, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.radiusMd, style: .continuous)
                 .fill(channelTileFill(channel))
                 .frame(width: 32, height: 32)
                 .overlay {

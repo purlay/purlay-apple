@@ -47,19 +47,11 @@ extension View {
         #endif
     }
 
-    /// Applies `TypeStyle` typography from `PurlayTokens` across iOS, iPadOS and macOS.
+    /// Applies `TypeStyle` typography from `PurlayTokens` across iOS, iPadOS and macOS. The size grows with Dynamic Type
+    /// on iOS and iPadOS and stays the token's on the Mac.
     public func purlayType(_ style: TypeStyle) -> some View {
-        let weight: Font.Weight =
-            switch style.weight {
-            case ..<350: .light
-            case ..<450: .regular
-            case ..<550: .medium
-            case ..<650: .semibold
-            default: .bold
-            }
-        let design: Font.Design = style.family == .mono ? .monospaced : .default
         let extraSpacing = max(0, style.lineHeight - style.size * 1.25)
-        return font(.system(size: style.size, weight: weight, design: design))
+        return purlayFont(style)
             .tracking(style.kerning)
             .lineSpacing(extraSpacing)
     }

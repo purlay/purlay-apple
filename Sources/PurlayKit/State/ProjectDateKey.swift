@@ -39,6 +39,44 @@ public enum ProjectDateKey {
         return "\(padded(year, width: 4))-\(padded(month, width: 2))-\(padded(day, width: 2))"
     }
 
+    /// The first instant of the day `key` (`YYYY-MM-DD`) in a zone: what a date picker running in that zone holds for the
+    /// day, and what `string(from:timeZone:)` turns back into the same key. A zone whose midnight is skipped by DST starts
+    /// that day at its first real instant, which `startOfDay(for:)` knows.
+    public static func startOfDay(of key: String?, timeZoneIdentifier: String) -> Date? {
+        guard let key, key.count == 10 else { return nil }
+        let parts = key.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: timeZoneIdentifier) ?? .current
+        // Noon exists on every day, so the day is found first and its own first instant asked of the calendar.
+        guard
+            let noon = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12))
+        else { return nil }
+        return calendar.startOfDay(for: noon)
+    }
+
+    /// The first instant of the day `daysBefore` days before `today` (a `YYYY-MM-DD` key) in the workspace's zone.
+    public static func startOfDay(daysBefore: Int, today: String, timeZoneIdentifier: String) -> Date {
+        let key = adding(days: -daysBefore, to: today) ?? today
+        return startOfDay(of: key, timeZoneIdentifier: timeZoneIdentifier)
+            ?? Calendar.current.startOfDay(for: .now)
+    }
+
+    /// The key `days` days after (or before, when negative) `key`, by the civil calendar.
+    public static func adding(days: Int, to key: String) -> String? {
+        guard let date = date(from: key) else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
+        guard let moved = calendar.date(byAdding: .day, value: days, to: date) else { return nil }
+        return string(from: moved, timeZone: calendar.timeZone)
+    }
+
+    /// Whole days from `from` to `to` (negative when `to` is earlier).
+    public static func days(from: String, to: String) -> Int? {
+        guard let start = date(from: from), let end = date(from: to) else { return nil }
+        return Int((end.timeIntervalSince(start) / 86_400).rounded())
+    }
+
     private static func padded(_ value: Int, width: Int) -> String {
         let raw = String(max(0, value))
         if raw.count >= width { return raw }

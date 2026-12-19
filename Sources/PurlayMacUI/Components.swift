@@ -16,7 +16,7 @@ struct SheetHeading: View {
             Image(systemName: image)
                 .font(.title3.weight(.medium)).foregroundStyle(Brand.accentText)
                 .frame(width: Size.sizeRailItem, height: Size.sizeRailItem)
-                .background(Brand.accentSoft, in: .rect(cornerRadius: Radius.radius2xl))
+                .background(Brand.accentSoft, in: .rect(cornerRadius: Radius.radiusOverlay))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Spacing.space1) {
                 Text(title).font(.title2.bold()).foregroundStyle(Brand.ink).accessibilityAddTraits(.isHeader)

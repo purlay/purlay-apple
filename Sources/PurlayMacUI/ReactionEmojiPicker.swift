@@ -2,6 +2,7 @@
 import PurlayDesign
 import PurlayKit
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 
 /// Reactions use ordinary buttons so keyboard and assistive-technology activation stay native.
@@ -26,10 +27,18 @@ struct ReactionEmojiPicker: View {
             HStack {
                 Text("Add Reaction").font(.headline)
                 Spacer()
-                Button("Close", systemImage: "xmark") { dismiss() }
-                    .labelStyle(.iconOnly)
-                    .purlayActionButton(.ghost, compact: true, shape: .circle)
-                    .help("Close emoji picker")
+                Button {
+                    dismiss()
+                } label: {
+                    Label {
+                        Text(SharedWords.close)
+                    } icon: {
+                        Image(systemName: "xmark")
+                    }
+                }
+                .labelStyle(.iconOnly)
+                .purlayActionButton(.ghost, compact: true, shape: .circle)
+                .help("Close emoji picker")
             }
             TextField("Search emoji…", text: $query)
                 .purlayTextField()

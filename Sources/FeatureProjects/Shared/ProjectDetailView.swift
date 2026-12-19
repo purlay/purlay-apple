@@ -15,9 +15,12 @@ struct ProjectDetailView: View {
     var onDismissBackground: () -> Void = {}
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var quickAddTitle = ""
     @State private var isCreating = false
     @State private var isFailedBannerDismissed = false
+    /// The word after a Timeline or Calendar change, at the foot of the screen with its Undo (IPD-09).
+    @State private var undoNotice: ProjectsUndoNotice?
 
     private var detail: ProjectDetail? {
         model.projectDetails[projectID]
@@ -101,7 +104,7 @@ struct ProjectDetailView: View {
                     }
 
                     VStack(alignment: .leading, spacing: Spacing.space2_5) {
-                        WorkItemFilterBar(viewModel: viewModel)
+                        WorkItemFilterBar(viewModel: viewModel, showsListOptions: viewModel.viewMode == .list)
 
                         ProjectQuickAddBar(
                             text: $quickAddTitle,
@@ -124,8 +127,37 @@ struct ProjectDetailView: View {
                         )
                     } else if viewModel.viewMode == .board && !sortedStatuses.isEmpty {
                         boardContent(availableWidth: contentWidth)
+                    } else if viewModel.viewMode == .timeline {
+                        ProjectTimelineView(
+                            model: model,
+                            projectID: projectID,
+                            items: filteredItems,
+                            statuses: sortedStatuses,
+                            viewModel: viewModel,
+                            availableWidth: contentWidth,
+                            isCompact: isCompact,
+                            onInspect: onInspect,
+                            notice: $undoNotice
+                        )
+                    } else if viewModel.viewMode == .calendar {
+                        ProjectCalendarView(
+                            model: model,
+                            projectID: projectID,
+                            items: filteredItems,
+                            statuses: sortedStatuses,
+                            viewModel: viewModel,
+                            availableWidth: contentWidth,
+                            isCompact: isCompact,
+                            onInspect: onInspect,
+                            onNewWorkItem: onNewWorkItem,
+                            notice: $undoNotice
+                        )
                     } else {
                         listContent(availableWidth: contentWidth)
+                    }
+
+                    if model.workItemsTruncated {
+                        ProjectsTruncatedNote()
                     }
                 }
                 .padding(.horizontal, horizontalPadding)
@@ -134,6 +166,37 @@ struct ProjectDetailView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .scrollIndicators(.automatic)
+            .overlay(alignment: .bottom) {
+                if let notice = undoNotice {
+                    ProjectsUndoBanner(
+                        message: notice.message,
+                        onUndo: notice.undo.map { undo in
+                            {
+                                undoNotice = nil
+                                undo()
+                            }
+                        },
+                        onDismiss: { undoNotice = nil }
+                    )
+                    .padding(Spacing.space3)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .purlayAnimation(.smooth, value: undoNotice?.id)
+        }
+        .task(id: undoNotice?.id) {
+            guard let id = undoNotice?.id else { return }
+            // A cancelled sleep only means the notice changed or the screen left; either way nothing is owed.
+            try? await Task.sleep(for: .seconds(6))
+            if undoNotice?.id == id { undoNotice = nil }
+        }
+        .onChange(of: viewModel.viewMode) { _, _ in
+            undoNotice = nil
+        }
+        .purlayBottomBar {
+            if viewModel.isSelecting && viewModel.viewMode == .list {
+                selectionBar
+            }
         }
         .onChange(of: model.workItemsStatus) { _, newValue in
             if newValue == .loading {
@@ -142,8 +205,25 @@ struct ProjectDetailView: View {
         }
     }
 
+    private var selectionBar: some View {
+        WorkItemSelectionBar(
+            count: viewModel.selectedItemIDs.count,
+            onMarkComplete: markSelectedComplete,
+            onAssignToMe: assignSelectedToMe,
+            onCancel: viewModel.clearSelection
+        )
+    }
+
+    /// At an accessibility text size the New Work Item button goes under the title, at its own width; otherwise it
+    /// stands beside it and drops to its icon where its words do not fit (A11Y-07).
+    private var pageHeaderLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space3))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.space3))
+    }
+
     private var pageHeader: some View {
-        HStack(alignment: .top, spacing: Spacing.space3) {
+        pageHeaderLayout {
             VStack(alignment: .leading, spacing: Spacing.space1_5) {
                 HStack(spacing: Spacing.space2) {
                     if let projectKey {
@@ -171,7 +251,9 @@ struct ProjectDetailView: View {
                                 .font(.caption.weight(.medium))
                                 .monospacedDigit()
                                 .foregroundStyle(Brand.inkSubtle)
+                                .lineLimit(1)
                         }
+                        .fixedSize()
                     }
                 }
 
@@ -187,19 +269,33 @@ struct ProjectDetailView: View {
                 }
             }
 
-            Spacer(minLength: Spacing.space2)
-
-            Button {
-                onNewWorkItem(sortedStatuses.first?.id)
-            } label: {
-                Label {
-                    Text(ProjectsWords.newWorkItem)
-                } icon: {
-                    Image(systemName: "plus")
-                }
+            if !dynamicTypeSize.isAccessibilitySize {
+                Spacer(minLength: Spacing.space2)
             }
-            .purlayActionButton(.primary, shape: .capsule)
+
+            ViewThatFits(in: .horizontal) {
+                newWorkItemButton(iconOnly: false)
+                newWorkItemButton(iconOnly: true)
+            }
+            .layoutPriority(dynamicTypeSize.isAccessibilitySize ? 0 : 1)
         }
+    }
+
+    private func newWorkItemButton(iconOnly: Bool) -> some View {
+        Button {
+            onNewWorkItem(sortedStatuses.first?.id)
+        } label: {
+            Label {
+                Text(ProjectsWords.newWorkItem)
+                    .lineLimit(1)
+            } icon: {
+                Image(systemName: "plus")
+            }
+            .labelStyle(NewItemLabelStyle(iconOnly: iconOnly))
+        }
+        .purlayActionButton(.primary, shape: iconOnly ? .circle : .capsule)
+        .fixedSize()
+        .help(Text(ProjectsWords.newWorkItem))
     }
 
     private var uncategorizedFilteredItems: [WorkItem] {
@@ -212,6 +308,7 @@ struct ProjectDetailView: View {
 
     @ViewBuilder
     private func listContent(availableWidth: CGFloat) -> some View {
+        let sortContext = WorkItemSortContext.make(items: allItems, statuses: sortedStatuses, model: model)
         if sortedStatuses.isEmpty {
             if filteredItems.isEmpty {
                 ProjectsEmptyStateCard(
@@ -222,23 +319,30 @@ struct ProjectDetailView: View {
                     action: { onNewWorkItem(nil) }
                 )
             } else {
+                let rows = viewModel.sortedItems(filteredItems, context: sortContext)
                 WorkItemTableGroup(
                     title: Text(projectName),
                     systemImage: "tray.full",
                     tone: .neutral,
-                    count: filteredItems.count,
+                    count: rows.count,
                     availableWidth: availableWidth,
                     isCollapsible: false,
+                    visibleColumns: viewModel.visibleColumns,
+                    sortChain: viewModel.sortChain,
+                    onSort: sortHandler,
                     onAddItem: { onNewWorkItem(nil) },
                     rows: {
-                        tableRows(for: filteredItems, status: nil, availableWidth: availableWidth)
+                        tableRows(for: rows, status: nil, availableWidth: availableWidth)
                     }
                 )
             }
         } else {
             LazyVStack(alignment: .leading, spacing: Spacing.space4) {
                 ForEach(sortedStatuses, id: \.id) { status in
-                    let groupItems = filteredItems.filter { $0.statusId == status.id }
+                    let groupItems = viewModel.sortedItems(
+                        filteredItems.filter { $0.statusId == status.id },
+                        context: sortContext
+                    )
                     if !groupItems.isEmpty || !viewModel.hasActiveFilters {
                         let groupKey = "project.\(projectID.value).\(status.id.value)"
                         WorkItemTableGroup(
@@ -250,6 +354,9 @@ struct ProjectDetailView: View {
                             isCollapsible: true,
                             isCollapsed: viewModel.isGroupCollapsed(groupKey),
                             onToggleCollapse: { viewModel.toggleGroupCollapsed(groupKey) },
+                            visibleColumns: viewModel.visibleColumns,
+                            sortChain: viewModel.sortChain,
+                            onSort: sortHandler,
                             onAddItem: { onNewWorkItem(status.id) },
                             rows: {
                                 tableRows(for: groupItems, status: status, availableWidth: availableWidth)
@@ -258,7 +365,7 @@ struct ProjectDetailView: View {
                     }
                 }
 
-                let uncategorized = uncategorizedFilteredItems
+                let uncategorized = viewModel.sortedItems(uncategorizedFilteredItems, context: sortContext)
                 if !uncategorized.isEmpty {
                     let groupKey = "project.\(projectID.value).uncategorized"
                     WorkItemTableGroup(
@@ -270,6 +377,9 @@ struct ProjectDetailView: View {
                         isCollapsible: true,
                         isCollapsed: viewModel.isGroupCollapsed(groupKey),
                         onToggleCollapse: { viewModel.toggleGroupCollapsed(groupKey) },
+                        visibleColumns: viewModel.visibleColumns,
+                        sortChain: viewModel.sortChain,
+                        onSort: sortHandler,
                         onAddItem: { onNewWorkItem(nil) },
                         rows: {
                             tableRows(for: uncategorized, status: nil, availableWidth: availableWidth)
@@ -280,18 +390,25 @@ struct ProjectDetailView: View {
         }
     }
 
+    /// Heads sort only where the List is a table (a desk or a tablet); a phone sorts from its Sort menu.
+    private var sortHandler: ((WorkItemSortKey, Bool) -> Void)? {
+        { key, extending in viewModel.tapSortHead(key, extendingSort: extending) }
+    }
+
     @ViewBuilder
     private func tableRows(
         for items: [WorkItem],
         status: ProjectStatus?,
         availableWidth: CGFloat
     ) -> some View {
+        let isPhone = availableWidth > 0 && availableWidth < 600
         ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
             let assignee = ProjectPersonLookup.user(
                 id: item.assigneeId,
                 model: model,
                 projectID: projectID
             )
+            let itemKey = viewModel.formattedKey(for: item, projects: model.projects)
             if index > 0 {
                 Rectangle()
                     .fill(Brand.workDivider)
@@ -299,7 +416,7 @@ struct ProjectDetailView: View {
             }
             ProjectDetailListRow(
                 item: item,
-                itemKey: viewModel.formattedKey(for: item, projects: model.projects),
+                itemKey: itemKey,
                 status: status,
                 allStatuses: sortedStatuses,
                 assignee: assignee,
@@ -308,18 +425,71 @@ struct ProjectDetailView: View {
                 todayKey: model.projectsTodayKey,
                 density: viewModel.cardDensity,
                 availableWidth: availableWidth,
-                isSelected: model.selectedWorkItem?.id == item.id,
-                onToggleComplete: { toggleComplete(item) },
+                visibleColumns: viewModel.visibleColumns,
+                isSelecting: viewModel.isSelecting,
+                isSelected: isChosen(item),
                 onMoveStatus: { target in moveStatus(item, to: target) },
-                onTap: { onInspect(item) }
+                onToggleComplete: { handlePrimaryControl(item) },
+                onTap: { handleRowTap(item) },
+                onChoose: isPhone ? { viewModel.selectItems([item.id]) } : nil
             )
+            .workItemActions(
+                model: model,
+                item: item,
+                itemKey: itemKey,
+                isMenuEnabled: !isPhone,
+                onOpen: { onInspect(item) }
+            )
+        }
+    }
+
+    private func isChosen(_ item: WorkItem) -> Bool {
+        viewModel.isSelecting
+            ? viewModel.selectedItemIDs.contains(item.id)
+            : model.selectedWorkItem?.id == item.id
+    }
+
+    private func handlePrimaryControl(_ item: WorkItem) {
+        if viewModel.isSelecting {
+            viewModel.toggleSelection(for: item.id)
+        } else {
+            toggleComplete(item)
+        }
+    }
+
+    private func handleRowTap(_ item: WorkItem) {
+        if viewModel.isSelecting {
+            viewModel.toggleSelection(for: item.id)
+        } else {
+            onInspect(item)
+        }
+    }
+
+    private func markSelectedComplete() {
+        let items = viewModel.selectedItems(from: filteredItems).filter { $0.state != .done }
+        viewModel.clearSelection()
+        Task {
+            for item in items {
+                await model.updateWorkItem(item, state: .done)
+            }
+        }
+    }
+
+    private func assignSelectedToMe() {
+        guard let me = model.me?.user.id else { return }
+        let items = viewModel.selectedItems(from: filteredItems)
+        viewModel.clearSelection()
+        Task {
+            for item in items {
+                await model.updateWorkItem(item, assigneeID: .some(me))
+            }
         }
     }
 
     private func boardContent(availableWidth: CGFloat) -> some View {
         let uncategorized = uncategorizedFilteredItems
         return ScrollView(.horizontal) {
-            LazyHStack(alignment: .top, spacing: Spacing.space3) {
+            HStack(alignment: .top, spacing: Spacing.space3) {
                 ForEach(sortedStatuses, id: \.id) { status in
                     let columnItems = filteredItems.filter { $0.statusId == status.id }
                     ProjectBoardColumnView(
@@ -351,6 +521,7 @@ struct ProjectDetailView: View {
                     )
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
             .frame(minWidth: availableWidth, alignment: .leading)
             .background {
                 Color.clear
@@ -392,6 +563,21 @@ struct ProjectDetailView: View {
     private func reloadProject() {
         Task {
             await model.reloadProjectsData(for: .project(projectID))
+        }
+    }
+}
+
+/// The New Work Item button's label: words and icon, or the icon alone (VoiceOver still reads the words).
+private struct NewItemLabelStyle: LabelStyle {
+    let iconOnly: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        if iconOnly {
+            Label(configuration)
+                .labelStyle(.iconOnly)
+        } else {
+            Label(configuration)
+                .labelStyle(.titleAndIcon)
         }
     }
 }

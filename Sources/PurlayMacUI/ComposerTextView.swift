@@ -77,7 +77,8 @@ struct ComposerTextView: NSViewRepresentable {
     /// The fewest lines the box is tall, empty: room to see what is being written without it growing at the first line.
     var minRows: CGFloat = 1
 
-    private static let maxRows: CGFloat = 12
+    /// The most lines it grows to before it scrolls: a share of the window's height (`ComposerRows`), so it never covers the feed.
+    var maxRows: CGFloat = ComposerRows.most
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -154,7 +155,8 @@ struct ComposerTextView: NSViewRepresentable {
         let width = proposal.width ?? 400
         let font = view.font ?? Typography.body.nsFont
         let key = MeasurementKey(
-            text: state.text, width: width, minRows: minRows, font: font.fontName, size: font.pointSize)
+            text: state.text, width: width, minRows: minRows, maxRows: maxRows, font: font.fontName,
+            size: font.pointSize)
         if context.coordinator.measurementKey == key, let size = context.coordinator.measuredSize { return size }
         let inner = max(
             width - 2 * view.textContainerInset.width - 2 * (view.textContainer?.lineFragmentPadding ?? 5), 10)
@@ -167,7 +169,7 @@ struct ComposerTextView: NSViewRepresentable {
         let inset = 2 * view.textContainerInset.height
         let content = ceil(text.height) + inset
         let result = CGSize(
-            width: width, height: min(max(content, line * minRows + inset), line * Self.maxRows + inset))
+            width: width, height: min(max(content, line * minRows + inset), line * max(maxRows, minRows) + inset))
         context.coordinator.measurementKey = key
         context.coordinator.measuredSize = result
         return result
@@ -179,6 +181,7 @@ struct ComposerTextView: NSViewRepresentable {
         let text: String
         let width: CGFloat
         let minRows: CGFloat
+        let maxRows: CGFloat
         let font: String
         let size: CGFloat
     }

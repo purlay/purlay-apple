@@ -15,9 +15,10 @@ struct InboxPage: View {
     var body: some View {
         VStack(spacing: 0) {
             ViewThatFits(in: .horizontal) {
+                // At their own width, so a title never wraps; where they do not fit, they scroll.
                 HStack {
                     GlassTabs(tabs: Inbox.Category.allCases, selection: category) { Text(title(of: $0)) }
-                        .frame(maxWidth: 460)
+                        .fixedSize()
                     Spacer(minLength: 0)
                 }
                 ScrollView(.horizontal) {

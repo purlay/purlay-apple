@@ -163,7 +163,7 @@ struct WorkspaceDrawer: View {
             }
             .buttonStyle(.plain)
             .hoverEffect(.highlight)
-            .accessibilityLabel(Text(SharedWords.cancel))
+            .accessibilityLabel(Text(SharedWords.close))
             .accessibilityIdentifier("workspace.drawer.close")
         }
         .padding(.horizontal, Spacing.space4)
@@ -245,7 +245,7 @@ struct WorkspaceDrawer: View {
                 onCreateWorkspace()
             } label: {
                 HStack(spacing: Spacing.space3) {
-                    RoundedRectangle(cornerRadius: Radius.radiusLg)
+                    RoundedRectangle(cornerRadius: Radius.radiusMd)
                         .fill(Brand.accentSubtle)
                         .frame(width: 40, height: 40)
                         .overlay {

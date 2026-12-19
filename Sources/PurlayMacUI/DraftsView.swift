@@ -68,7 +68,7 @@ private struct DraftRow: View {
             }
             .padding(.horizontal, Spacing.space2)
             .padding(.vertical, Spacing.space3)
-            .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusLg))
+            .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusMd))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

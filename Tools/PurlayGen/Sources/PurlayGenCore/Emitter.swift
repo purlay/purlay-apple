@@ -2,6 +2,14 @@ import Foundation
 
 /// Swift source for declarations. Indentation is four spaces per level.
 struct Emitter {
+    /// Fields a later server made required, with what an older server's answer that omits them means (the oldest
+    /// server read is `CompatibleContracts.minimumServer`). Keyed `Schema.key`.
+    static let requiredSince: [String: String] = [
+        // 0.10.3 (D-396): a Board column's work-in-progress limit. Before it, no column had one.
+        "ProjectStatus.wipLimit": "nil",
+        "ProjectStatus.wipMode": ".soft",
+    ]
+
     private var lines: [String] = []
     private var level = 0
 
@@ -165,6 +173,12 @@ struct Emitter {
                         // #958: a pre-module server omitted this key. An explicit empty list or malformed value keeps its meaning.
                         out.line(
                             "self.modules = container.contains(.modules) ? try container.decode([ModuleId].self, forKey: .modules) : [.chat]"
+                        )
+                    } else if let absent = Self.requiredSince[value.name + "." + field.key], field.required {
+                        // A field a later server made required: an older server's answer omits the key, and reads as
+                        // the value that server meant. A key that is there is decoded as the contract says.
+                        out.line(
+                            "self.\(field.name) = container.contains(.\(field.name)) ? try container.decode(\(field.type)\(field.nullable ? "?" : "").self, forKey: .\(field.name)) : \(absent)"
                         )
                     } else if isRequest && !field.required && field.nullable {
                         out.block("if container.contains(.\(field.name))") { out in

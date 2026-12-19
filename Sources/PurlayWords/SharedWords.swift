@@ -26,6 +26,9 @@ public enum SharedWords {
     public static let twoStepVerificationRequired = LocalizedStringResource(
         "Two-Step Verification Required", bundle: .module)
 
+    public static let quietHours = LocalizedStringResource("Quiet Hours", bundle: .module)
+    public static let quietHoursHint = LocalizedStringResource(
+        "Notifications wait during these hours on every device, by your profile’s time zone.", bundle: .module)
     public static let markAllRead = LocalizedStringResource("Mark All as Read", bundle: .module)
     public static let star = LocalizedStringResource("Star", bundle: .module)
     /// A channel that tells the person nothing.

@@ -364,7 +364,7 @@ private struct PurlayActionButtonBody: View {
             return contrast == .increased ? Brand.focusOnFill : .clear
         case .secondary:
             if contrast == .increased { return Brand.borderStrong }
-            return hovered ? Brand.controlEdgeHover : Brand.controlEdge
+            return hovered ? Brand.buttonEdgeHover : Brand.buttonEdge
         case .ghost:
             return .clear
         case .destructive:

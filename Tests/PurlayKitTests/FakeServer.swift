@@ -79,7 +79,22 @@ final class FakeServer: HTTPTransport {
         var workItems: [WorkItem] = []
         var myWorkPlacements: [String: MyWorkPlacement] = [:]
         var projectsStatus = 200
+        /// When set, a work item's PATCH is refused with this status and error body.
+        var workItemRefusal: (status: Int, body: String)?
+        /// When set, a work item's POST is refused with this status and error body.
+        var workItemCreateRefusal: (status: Int, body: String)?
+        /// When set, the next work item PATCH waits for the gate and is then refused with this status and body (once).
+        var workItemPatchHeld: (gate: Gate, status: Int, body: String)?
+        /// When set, a quiet hours PUT waits for the gate before it answers.
+        var quietHoursGate: Gate?
+        /// When set with a page size, the work item list always answers with the same next cursor.
+        var workItemsStuckCursor = false
+        /// QA: when set, a successful work item PATCH waits for it first.
+        var workItemPatchGate: Gate?
+        /// When set, the work item list answers in pages of this many, with a cursor.
+        var workItemsPageSize: Int?
         var workspaceTimeZone: String? = "UTC"
+        var quietHours: QuietHours?
         var findStatus = 200
         /// A link's preview as the server answers it, by URL; a link that is not here is answered `null`.
         var linkPreviews: [String: String] = [:]
@@ -498,6 +513,15 @@ final class FakeServer: HTTPTransport {
                     meExtraJSON: snapshot.meExtraJSON, profile: snapshot.profile,
                     username: snapshot.username, userID: cookie.flatMap { snapshot.userIDBySession[$0] } ?? Self.userID)
             )
+        case ("GET", "/api/me/quiet-hours"):
+            guard hasSession, snapshot.sessionValid else { return unauthenticated() }
+            return json(200, Self.encoded(QuietHoursSetting(quietHours: snapshot.quietHours, timeZone: "UTC")))
+        case ("PUT", "/api/me/quiet-hours"):
+            guard hasSession, snapshot.sessionValid else { return unauthenticated() }
+            await snapshot.quietHoursGate?.wait()
+            let sent = request.body.flatMap { try? JSONDecoder().decode(SetQuietHoursRequest.self, from: $0) }
+            state.withLock { $0.quietHours = sent?.quietHours }
+            return json(200, Self.encoded(QuietHoursSetting(quietHours: sent?.quietHours, timeZone: "UTC")))
         case ("GET", "/api/workspaces/\(Self.workspaceID)/channels"):
             guard hasSession, snapshot.sessionValid else { return unauthenticated() }
             if snapshot.channelsStatus == 404 {
@@ -950,7 +974,12 @@ final class FakeServer: HTTPTransport {
             if snapshot.projectsStatus != 200 {
                 return json(snapshot.projectsStatus, #"{"error":{"code":"INTERNAL","message":"x"}}"#)
             }
-            let items = snapshot.workItems.filter { $0.assigneeId?.value == Self.userID && $0.state == .open }
+            let wantState =
+                URLComponents(url: request.url, resolvingAgainstBaseURL: false)?.queryItems?
+                .first { $0.name == "state" }?.value ?? "open"
+            let items = snapshot.workItems.filter {
+                $0.assigneeId?.value == Self.userID && $0.state.rawValue == wantState
+            }
             return json(
                 200,
                 Self.encoded(
@@ -1000,6 +1029,22 @@ final class FakeServer: HTTPTransport {
             let query = URLComponents(url: request.url, resolvingAgainstBaseURL: false)?.queryItems ?? []
             let body = request.body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
             let now = Timestamp(Date())
+            if request.method == "PUT", let pid = id, path.hasSuffix("/statuses") {
+                guard var detail = snapshot.projectDetails[pid] else { return HTTPResponse(status: 404) }
+                let sent = body?["statuses"] as? [[String: Any]] ?? []
+                detail.statuses = sent.enumerated().map { index, entry in
+                    let old = detail.statuses.first { $0.id.value == entry["id"] as? String }
+                    return ProjectStatus(
+                        category: WorkItemState(rawValue: entry["category"] as? String ?? "open"),
+                        glyph: old?.glyph ?? .dashed, id: old?.id ?? idAt(43_100 + index),
+                        name: entry["name"] as? String ?? "", position: index,
+                        tone: StatusTone(rawValue: entry["tone"] as? String ?? "neutral"),
+                        wipLimit: entry["wipLimit"] as? Int,
+                        wipMode: WipMode(rawValue: entry["wipMode"] as? String ?? "soft"))
+                }
+                state.withLock { $0.projectDetails[pid] = detail }
+                return json(200, Self.encoded(detail))
+            }
             switch (request.method, id) {
             case ("GET", nil):
                 let wantArchived = query.first(where: { $0.name == "archived" })?.value == "true"
@@ -1089,8 +1134,20 @@ final class FakeServer: HTTPTransport {
                 if let stateParam = query.first(where: { $0.name == "state" })?.value {
                     list = list.filter { $0.state.rawValue == stateParam }
                 }
+                if let size = snapshot.workItemsPageSize {
+                    let start = Int(query.first(where: { $0.name == "after" })?.value ?? "0") ?? 0
+                    let end = min(list.count, start + size)
+                    return json(
+                        200,
+                        Self.encoded(
+                            WorkItemPage(
+                                data: Array(list[start..<end]),
+                                nextCursor: snapshot.workItemsStuckCursor ? "0" : end < list.count ? String(end) : nil))
+                    )
+                }
                 return json(200, Self.encoded(WorkItemPage(data: list, nextCursor: nil)))
             case ("POST", nil):
+                if let refusal = snapshot.workItemCreateRefusal { return json(refusal.status, refusal.body) }
                 let wid = idAt(42_000 + snapshot.workItems.count)
                 let projectId = (body?["projectId"] as? String).flatMap(Uuid.init)
                 let assigneeId = (body?["assigneeId"] as? String).flatMap(Uuid.init)
@@ -1113,7 +1170,7 @@ final class FakeServer: HTTPTransport {
                     projectId: projectId,
                     rank: "a0",
                     remainingMinutes: nil,
-                    startsOn: nil,
+                    startsOn: body?["startsOn"] as? String,
                     state: .`open`,
                     statusId: (body?["statusId"] as? String).flatMap(Uuid.init),
                     title: body?["title"] as? String ?? "",
@@ -1128,10 +1185,25 @@ final class FakeServer: HTTPTransport {
                 }
                 return json(200, Self.encoded(item))
             case ("PATCH", let wid?):
+                if let refusal = snapshot.workItemRefusal { return json(refusal.status, refusal.body) }
+                if let held = snapshot.workItemPatchHeld {
+                    state.withLock { $0.workItemPatchHeld = nil }
+                    await held.gate.wait()
+                    return json(held.status, held.body)
+                }
                 guard let at = snapshot.workItems.firstIndex(where: { $0.id.value == wid }) else {
                     return HTTPResponse(status: 404)
                 }
-                var item = snapshot.workItems[at]
+                await snapshot.workItemPatchGate?.wait()
+                var item = state.withLock { $0.workItems[at] }
+                // QA: the server's check (apps/api work-items.ts:533): Date.parse(expected) !== stored ms is 409.
+                if let expected = body?["expectedUpdatedAt"] as? String {
+                    let sent = Timestamp(expected).map { ($0.date.timeIntervalSince1970 * 1000).rounded() }
+                    let stored = (item.updatedAt.date.timeIntervalSince1970 * 1000).rounded()
+                    if sent != stored {
+                        return json(409, #"{"error":{"code":"WORK_ITEM_CHANGED","message":"x"}}"#)
+                    }
+                }
                 if let title = body?["title"] as? String { item.title = title }
                 if let content = body?["body"] as? String { item.body = content }
                 if let st = body?["state"] as? String { item.state = WorkItemState(rawValue: st) }
@@ -1149,7 +1221,9 @@ final class FakeServer: HTTPTransport {
                 if body?.keys.contains("estimateMinutes") == true {
                     item.estimateMinutes = body?["estimateMinutes"] as? Int
                 }
-                item.updatedAt = now
+                // To the millisecond, as the server keeps it.
+                let milliseconds = (Date().timeIntervalSince1970 * 1000).rounded(.down)
+                item.updatedAt = Timestamp(Date(timeIntervalSince1970: milliseconds / 1000))
                 state.withLock { $0.workItems[at] = item }
                 let changed = ChangedWorkItem(
                     assigneeId: item.assigneeId, body: item.body, bodyFormat: item.bodyFormat,
@@ -1588,12 +1662,17 @@ final class FakeServer: HTTPTransport {
     static func defaultProjectStatuses() -> [ProjectStatus] {
         [
             ProjectStatus(
-                category: .`open`, glyph: .dashed, id: idAt(43_001), name: "Backlog", position: 0, tone: .neutral),
+                category: .`open`, glyph: .dashed, id: idAt(43_001), name: "Backlog", position: 0, tone: .neutral,
+                wipLimit: nil, wipMode: .soft),
             ProjectStatus(
-                category: .`open`, glyph: .half, id: idAt(43_002), name: "In Progress", position: 1, tone: .blue),
+                category: .`open`, glyph: .half, id: idAt(43_002), name: "In Progress", position: 1, tone: .blue,
+                wipLimit: nil, wipMode: .soft),
             ProjectStatus(
-                category: .`open`, glyph: .threeQuarters, id: idAt(43_003), name: "Review", position: 2, tone: .violet),
-            ProjectStatus(category: .done, glyph: .check, id: idAt(43_004), name: "Done", position: 3, tone: .green),
+                category: .`open`, glyph: .threeQuarters, id: idAt(43_003), name: "Review", position: 2, tone: .violet,
+                wipLimit: nil, wipMode: .soft),
+            ProjectStatus(
+                category: .done, glyph: .check, id: idAt(43_004), name: "Done", position: 3, tone: .green,
+                wipLimit: nil, wipMode: .soft),
         ]
     }
 

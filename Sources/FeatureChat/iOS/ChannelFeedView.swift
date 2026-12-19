@@ -227,13 +227,14 @@ struct ChannelFeedView: View {
                 scope: scope, channelID: channelID, words: words,
                 onOpenWorkItemReference: onOpenWorkItemReference)
         }
-        .inspector(isPresented: regularThreadBinding) {
-            ThreadSheetView(
-                scope: scope, channelID: channelID, words: words, isInspector: true,
-                onOpenWorkItemReference: onOpenWorkItemReference
-            )
-            .inspectorColumnWidth(min: 340, ideal: 400, max: 460)
-        }
+        .modifier(
+            ThreadInspector(isPresented: regularThreadBinding) {
+                ThreadSheetView(
+                    scope: scope, channelID: channelID, words: words, isInspector: true,
+                    onOpenWorkItemReference: onOpenWorkItemReference
+                )
+                .inspectorColumnWidth(min: 340, ideal: 400, max: 460)
+            })
         #else
         .sheet(isPresented: threadBinding) {
             ThreadSheetView(
@@ -387,7 +388,7 @@ struct ChannelFeedView: View {
                 .frame(width: 36, height: 36)
                 .background(
                     channel.incident != nil ? Brand.dangerSubtle : Brand.accentSubtle,
-                    in: RoundedRectangle(cornerRadius: Radius.radiusLg))
+                    in: RoundedRectangle(cornerRadius: Radius.radiusMd))
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: channel.title)
@@ -449,8 +450,8 @@ struct ChannelFeedView: View {
             .padding(.horizontal, Spacing.space3)
             .padding(.vertical, Spacing.space2)
             .frame(minHeight: Size.sizeTouch)
-            .background(Brand.dangerFill, in: RoundedRectangle(cornerRadius: Radius.radiusLg, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: Radius.radiusLg, style: .continuous))
+            .background(Brand.dangerFill, in: RoundedRectangle(cornerRadius: Radius.radiusMd, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Radius.radiusMd, style: .continuous))
         }
         .buttonStyle(.plain)
         .purlayPointerHover()
@@ -743,7 +744,7 @@ private struct ThreadSheetView: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    PurlayCloseButton(Text(words.dismiss)) {
+                    PurlayCloseButton(Text(words.close)) {
                         if isInspector {
                             model.closeThread()
                         } else {
@@ -904,7 +905,7 @@ private struct PinnedMessagesSheet: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    PurlayCloseButton(Text(words.dismiss)) { dismiss() }
+                    PurlayCloseButton(Text(words.close)) { dismiss() }
                 }
             }
         }
@@ -912,3 +913,22 @@ private struct PinnedMessagesSheet: View {
         .presentationBackground(Brand.surface000)
     }
 }
+
+#if os(iOS)
+/// A thread beside the feed on a wide screen. On a phone the thread is a sheet, and the inspector is not attached at all:
+/// even closed, an `.inspector` on a view pushed onto a `NavigationStack` that is bound to a typed path makes iOS 27 compare
+/// that path with its own and stop with `AnyNavigationPath.Error.comparisonTypeMismatch` as the push settles.
+private struct ThreadInspector<Panel: View>: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Binding var isPresented: Bool
+    @ViewBuilder let panel: () -> Panel
+
+    func body(content: Content) -> some View {
+        if sizeClass == .regular {
+            content.inspector(isPresented: $isPresented, content: panel)
+        } else {
+            content
+        }
+    }
+}
+#endif

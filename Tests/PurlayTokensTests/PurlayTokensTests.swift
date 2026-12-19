@@ -22,42 +22,60 @@ struct PurlayTokensTests {
         return list.compactMap { $0["name"] as? String }
     }
 
+    /// One site of a named contrast exception: a foreground on a background in one theme.
+    struct ContrastSite: Hashable {
+        let foreground: String
+        let background: String
+        let theme: String
+    }
+
+    /// The server's named contrast exceptions (D-401), site by site as `packages/tokens/exceptions.json` lists them; the
+    /// bundle does not carry them. A pair is excused only at the sites below, in no other background or theme.
+    /// `soft-control-edge`: a control's resting edge in the light theme is soft by design (D-247).
+    /// `composer-focus-edge`: the focused composer's edge, whose caret is the other focus cue.
+    static let namedExceptions: Set<ContrastSite> = {
+        let softControlEdge = ["surface-000", "surface-050", "surface-100", "surface-200", "accent-subtle", "code-bg"]
+            .map { ContrastSite(foreground: "border-strong", background: $0, theme: "light") }
+        let composerFocusEdge = ["surface-000", "surface-050", "surface-100", "surface-200"].flatMap { background in
+            ["dark", "light", "midnight"].map {
+                ContrastSite(foreground: "composer-focus", background: background, theme: $0)
+            }
+        }
+        return Set(softControlEdge + composerFocusEdge)
+    }()
+
+    /// The themes a pair is held in: the one it names, or light and dark.
+    private static func themes(of pair: ContrastPair) -> [String] {
+        pair.theme.map { [$0] } ?? ["light", "dark"]
+    }
+
+    private static func ratio(of pair: ContrastPair, in theme: String) -> Double {
+        switch theme {
+        case "midnight":
+            let back = pair.background.midnight
+            return RGBA.contrast(pair.foreground.midnight.over(back), back)
+        case "dark": return pair.ratio(in: .dark)
+        default: return pair.ratio(in: .light)
+        }
+    }
+
     @Test("every pair that must be readable is, in light and in dark", arguments: ContrastPairs.all.indices)
     func contrast(index: Int) {
         let pair = ContrastPairs.all[index]
-        let appearances: [Appearance]
-        switch pair.theme {
-        case "light":
-            appearances = [.light]
-        case "dark":
-            appearances = [.dark]
-        case "midnight":
-            let back = pair.background.midnight
-            let ratio = RGBA.contrast(pair.foreground.midnight.over(back), back)
+        // A surface step is taste the server measures and reports, never refuses (D-401).
+        guard pair.tier != "surface" else { return }
+        for theme in Self.themes(of: pair) {
+            let site = ContrastSite(foreground: pair.foreground.name, background: pair.background.name, theme: theme)
+            guard !Self.namedExceptions.contains(site) else { continue }
+            let ratio = Self.ratio(of: pair, in: theme)
             #expect(
                 ratio >= pair.minimum,
-                "\(pair.foreground.name) on \(pair.background.name) in midnight: \(ratio) < \(pair.minimum) (\(pair.why))"
+                "\(pair.foreground.name) on \(pair.background.name) in \(theme): \(ratio) < \(pair.minimum) (\(pair.why))"
             )
             if let maximum = pair.maximum {
                 #expect(
                     ratio <= maximum,
-                    "\(pair.foreground.name) on \(pair.background.name) in midnight: \(ratio) > \(maximum) (\(pair.why))"
-                )
-            }
-            return
-        default:
-            appearances = Appearance.allCases
-        }
-        for appearance in appearances {
-            let ratio = pair.ratio(in: appearance)
-            #expect(
-                ratio >= pair.minimum,
-                "\(pair.foreground.name) on \(pair.background.name) in \(appearance): \(ratio) < \(pair.minimum) (\(pair.why))"
-            )
-            if let maximum = pair.maximum {
-                #expect(
-                    ratio <= maximum,
-                    "\(pair.foreground.name) on \(pair.background.name) in \(appearance): \(ratio) > \(maximum) (\(pair.why))"
+                    "\(pair.foreground.name) on \(pair.background.name) in \(theme): \(ratio) > \(maximum) (\(pair.why))"
                 )
             }
         }

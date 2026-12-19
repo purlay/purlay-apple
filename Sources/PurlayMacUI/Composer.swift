@@ -6,6 +6,23 @@ import PurlayTokens
 import PurlayWords
 import SwiftUI
 
+extension EnvironmentValues {
+    /// The most lines a message box grows to, set by the view it sits in from the height it has (`ComposerRows`).
+    @Entry var composerRowLimit: CGFloat = ComposerRows.most
+}
+
+/// How tall a message box may grow: a quarter of the height of the view it sits in, two lines at the least and twelve at the
+/// most, so a long message in a short window scrolls in its box and leaves the conversation in view.
+enum ComposerRows {
+    static let most: CGFloat = 12
+    static let least: CGFloat = 2
+
+    static func limit(forHeight height: CGFloat) -> CGFloat {
+        guard height > 0 else { return most }
+        return min(most, max(least, (height / 4 / Typography.body.lineHeightPoints).rounded(.down)))
+    }
+}
+
 /// Where a message is written: a row for every construct the renderer draws, the box, and under it what is left before the limit and
 /// Send (`UX.md` §5). What is half written is kept for the channel, so a switch, a quit or a crash does not lose it.
 struct ComposerView: View {
@@ -22,6 +39,7 @@ struct ComposerView: View {
     @State private var draftLoaded = false
     @AppStorage("composer.hints") private var showHints = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.composerRowLimit) private var rowLimit
     @State private var previewing = false
     @State private var scheduling = false
     @State private var saving: Task<Void, Never>?
@@ -144,7 +162,7 @@ struct ComposerView: View {
                 .frame(
                     maxWidth: .infinity,
                     minHeight: Typography.body.lineHeightPoints * 2,
-                    maxHeight: 260,
+                    maxHeight: Typography.body.lineHeightPoints * rowLimit,
                     alignment: .topLeading
                 )
             } else {
@@ -155,7 +173,8 @@ struct ComposerView: View {
                     takesFocus: true,
                     onEdit: { text in model.noteTyping(text, in: channel, parent: parent) },
                     onEditLast: parent == nil ? { _ = model.editLastMessage() } : nil, onFiles: { files in add(files) },
-                    minRows: compact ? 2 : 3
+                    minRows: compact ? 2 : 3,
+                    maxRows: rowLimit
                 )
                 .padding(.horizontal, Spacing.space2)
                 .padding(.top, Spacing.space1)
@@ -165,7 +184,7 @@ struct ComposerView: View {
         // Floating glass composer dock with tonal elevation and focus ring.
         .modifier(
             ControlSurface(
-                radius: Radius.radius2xl,
+                radius: Radius.radiusOverlay,
                 borderColor: dropping ? Brand.accent : (state.isFocused ? Brand.composerFocus : Brand.composerRest),
                 borderWidth: dropping ? Stroke.strokeFocus : Stroke.strokeHairline
             )
@@ -359,20 +378,33 @@ private struct FormatRow: View {
 
     var body: some View {
         HStack(spacing: Spacing.space1) {
-            ScrollView(.horizontal, showsIndicators: false) {
+            // Every button where they fit; in a narrow box (the thread panel) the inline ones stay and the blocks go in a menu,
+            // so no button is cut in half under Preview.
+            ViewThatFits(in: .horizontal) {
                 HStack(spacing: Spacing.space0_5) {
-                    button("bold", "Bold  ⌘B", .bold)
-                    button("italic", "Italic  ⌘I", .italic)
-                    button("strikethrough", "Strikethrough  ⇧⌘X", .strike)
-                    button("chevron.left.forwardslash.chevron.right", "Code  ⌘E", .inlineCode)
-                    button("link", "Link  ⇧⌘U", .link)
+                    inline
                     Divider().frame(height: Size.sizeIconMd).padding(.horizontal, Spacing.space1)
-                    button("list.bullet", "Bulleted list  ⇧⌘8", .bullets)
-                    button("list.number", "Numbered list  ⇧⌘7", .numbers)
-                    button("text.quote", "Quote  ⇧⌘9", .quote)
-                    button("curlybraces", "Code block", .code)
+                    blocks
+                }
+                HStack(spacing: Spacing.space0_5) {
+                    inline
+                    Menu {
+                        menuItem("Bulleted list  ⇧⌘8", .bullets)
+                        menuItem("Numbered list  ⇧⌘7", .numbers)
+                        menuItem("Quote  ⇧⌘9", .quote)
+                        menuItem("Code block", .code)
+                    } label: {
+                        Image(systemName: "ellipsis")
+                    }
+                    .menuStyle(.button)
+                    .menuIndicator(.hidden)
+                    .purlayActionButton(.ghost, compact: true, shape: .circle)
+                    .help("More formatting")
+                    .accessibilityLabel("More formatting")
+                    .disabled(previewing)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             ComposerToggleButton(
                 systemImage: "eye",
                 isActive: previewing,
@@ -382,6 +414,25 @@ private struct FormatRow: View {
                 previewing.toggle()
             }
         }
+    }
+
+    @ViewBuilder private var inline: some View {
+        button("bold", "Bold  ⌘B", .bold)
+        button("italic", "Italic  ⌘I", .italic)
+        button("strikethrough", "Strikethrough  ⇧⌘X", .strike)
+        button("chevron.left.forwardslash.chevron.right", "Code  ⌘E", .inlineCode)
+        button("link", "Link  ⇧⌘U", .link)
+    }
+
+    @ViewBuilder private var blocks: some View {
+        button("list.bullet", "Bulleted list  ⇧⌘8", .bullets)
+        button("list.number", "Numbered list  ⇧⌘7", .numbers)
+        button("text.quote", "Quote  ⇧⌘9", .quote)
+        button("curlybraces", "Code block", .code)
+    }
+
+    private func menuItem(_ title: LocalizedStringKey, _ kind: MarkdownKind) -> some View {
+        Button(title) { state.insertMarkdown?(kind) }
     }
 
     private func button(_ symbol: String, _ help: LocalizedStringKey, _ kind: MarkdownKind) -> some View {
@@ -511,7 +562,7 @@ struct InlineInformation: View {
         .font(.callout)
         .foregroundStyle(Brand.inkMuted)
         .padding(Spacing.space2)
-        .background(Brand.surface200.opacity(0.75), in: .rect(cornerRadius: Radius.radiusLg))
+        .background(Brand.surface200.opacity(0.75), in: .rect(cornerRadius: Radius.radiusMd))
     }
 }
 #endif

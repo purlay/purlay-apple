@@ -13,7 +13,7 @@ struct SharedWordsTests {
 
     @Test("every sentence is translated: in Turkish it is not the English one")
     func translated() {
-        for sentence in SharedWords.fixed + [SharedWords.unread(2)] {
+        for sentence in SharedWords.fixed + SharedWords.fixedActions + [SharedWords.unread(2)] {
             let english = text(sentence, in: "en")
             let turkish = text(sentence, in: "tr")
             #expect(!english.isEmpty && !turkish.isEmpty)

@@ -99,9 +99,9 @@ struct ScheduleMessageSheet: View {
                     .scrollContentBackground(.hidden)
                     .padding(Spacing.space2)
                     .frame(minHeight: 100, maxHeight: 160)
-                    .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radiusLg))
+                    .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radiusMd))
                     .overlay {
-                        RoundedRectangle(cornerRadius: Radius.radiusLg)
+                        RoundedRectangle(cornerRadius: Radius.radiusMd)
                             .strokeBorder(Brand.borderDefault, lineWidth: Stroke.strokeHairline)
                     }
                     .accessibilityLabel("Message")
@@ -114,9 +114,17 @@ struct ScheduleMessageSheet: View {
                         Label(file.fileName, systemImage: "paperclip").lineLimit(1)
                         if existing != nil {
                             Spacer()
-                            Button("Remove", systemImage: "xmark") { files.removeAll { $0.id == file.id } }
-                                .labelStyle(.iconOnly)
-                                .purlayActionButton(.ghost, compact: true, shape: .circle)
+                            Button {
+                                files.removeAll { $0.id == file.id }
+                            } label: {
+                                Label {
+                                    Text(SharedWords.remove)
+                                } icon: {
+                                    Image(systemName: "xmark")
+                                }
+                            }
+                            .labelStyle(.iconOnly)
+                            .purlayActionButton(.ghost, compact: true, shape: .circle)
                         }
                     }.font(.caption)
                 }
@@ -195,7 +203,11 @@ struct ScheduledSheet: View {
                     } description: {
                         Text("Check your connection and try again.")
                     } actions: {
-                        Button("Try Again") { Task { await model.loadScheduled() } }
+                        Button {
+                            Task { await model.loadScheduled() }
+                        } label: {
+                            Text(EngineWords.tryAgain)
+                        }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
@@ -299,7 +311,13 @@ private struct ScheduledRow: View {
                 }
                 Spacer()
                 Menu {
-                    Button("Send Now", systemImage: "paperplane", action: sendNow)
+                    Button(action: sendNow) {
+                        Label {
+                            Text(SharedWords.sendNow)
+                        } icon: {
+                            Image(systemName: "paperplane")
+                        }
+                    }
                     Button("Edit…", action: edit)
                     Button("Cancel Scheduled Message…", role: .destructive, action: cancel)
                 } label: {
@@ -342,7 +360,7 @@ private struct ScheduledRow: View {
         }
         .padding(.horizontal, Spacing.space2)
         .padding(.vertical, 6)
-        .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusLg))
+        .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusMd))
         .onHover { hovering = $0 }
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
     }

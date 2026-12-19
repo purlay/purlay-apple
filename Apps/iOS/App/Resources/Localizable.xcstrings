@@ -11,6 +11,35 @@
         }
       }
     },
+    "%lld mentions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld mention"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld mentions"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bahsetme"
+          }
+        }
+      }
+    },
     "%lld unsent messages will be deleted.": {
       "localizations": {
         "en": {
@@ -285,12 +314,13 @@
         }
       }
     },
-    "Cancel Scheduled Send": {
+    "Cancel Send": {
+      "extractionState": "manual",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zamanlanmış Gönderimi İptal Et"
+            "value": "Gönderimi İptal Et"
           }
         }
       }
@@ -401,16 +431,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kodu Daralt"
-          }
-        }
-      }
-    },
-    "Collapsed": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Daraltıldı"
           }
         }
       }
@@ -879,16 +899,6 @@
         }
       }
     },
-    "Expanded": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Genişletildi"
-          }
-        }
-      }
-    },
     "Filter": {
       "localizations": {
         "tr": {
@@ -1015,6 +1025,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Destek Alın"
+          }
+        }
+      }
+    },
+    "Get a notification when someone mentions you or sends you a direct message, and reply right from it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biri sizden bahsettiğinde ya da size doğrudan mesaj gönderdiğinde bildirim alın ve bildirimden hemen yanıt verin."
           }
         }
       }
@@ -1234,7 +1255,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buradan İtibaren Okunmadı İşaretle"
+            "value": "Buradan İtibaren Okunmadı Olarak İşaretle"
           }
         }
       }
@@ -1244,7 +1265,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Okundu İşaretle"
+            "value": "Okundu Olarak İşaretle"
           }
         }
       }
@@ -1349,12 +1370,13 @@
         }
       }
     },
-    "Mute non-urgent alerts during your rest hours.": {
+    "Never Miss a Mention": {
+      "extractionState": "manual",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dinlenme saatlerinizde acil olmayan bildirimleri sessize alın."
+            "value": "Bahsetmeleri Kaçırmayın"
           }
         }
       }
@@ -1589,6 +1611,17 @@
         }
       }
     },
+    "Not Now": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şimdi Değil"
+          }
+        }
+      }
+    },
     "Nothing Scheduled": {
       "localizations": {
         "tr": {
@@ -1774,17 +1807,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sessiz Bitiş"
-          }
-        }
-      }
-    },
-    "Quiet Hours": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sessiz Saatler"
+            "value": "Bitiş Saati"
           }
         }
       }
@@ -1794,7 +1817,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sessiz Başlangıç"
+            "value": "Başlangıç Saati"
           }
         }
       }
@@ -1925,6 +1948,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kanal yıldızını kaldır"
+          }
+        }
+      }
+    },
+    "Removed from Saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıtlılardan kaldırıldı"
           }
         }
       }
@@ -2165,16 +2199,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mesajı Gönder"
-          }
-        }
-      }
-    },
-    "Send Right Now": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hemen Gönder"
           }
         }
       }
@@ -2455,6 +2479,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Odak Modunu Kapat"
+          }
+        }
+      }
+    },
+    "Turn On Notifications": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildirimleri Aç"
           }
         }
       }

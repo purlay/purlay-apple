@@ -34,7 +34,7 @@ struct ArchivedProjectCard: View {
                     .strokeBorder(
                         contrast == .increased
                             ? Brand.borderStrong
-                            : (isHovered ? Brand.controlEdgeHover : Brand.workBorder),
+                            : (isHovered ? Brand.buttonEdgeHover : Brand.workBorder),
                         lineWidth: Stroke.strokeHairline
                     )
             }
