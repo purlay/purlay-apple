@@ -2080,6 +2080,9 @@ private actor DemoBackend {
                 if jsonObj?.keys.contains("assigneeId") == true {
                     item.assigneeId = (jsonObj?["assigneeId"] as? String).flatMap(Uuid.init)
                 }
+                if jsonObj?.keys.contains("startsOn") == true {
+                    item.startsOn = jsonObj?["startsOn"] as? String
+                }
                 if jsonObj?.keys.contains("dueOn") == true {
                     item.dueOn = jsonObj?["dueOn"] as? String
                 }
@@ -2173,6 +2176,8 @@ private actor DemoBackend {
         let todayStr = formatter.string(from: now)
         let dueNextWeek = formatter.string(from: now.addingTimeInterval(86400 * 6))
         let dueMonth = formatter.string(from: now.addingTimeInterval(86400 * 21))
+        // Days over this week and the next, so the Timeline has bars, a milestone and an assumed start to show.
+        func dayKey(_ days: Double) -> String { formatter.string(from: now.addingTimeInterval(86400 * days)) }
 
         let prjID = uuid(6001)
         let desID = uuid(6002)
@@ -2206,15 +2211,15 @@ private actor DemoBackend {
             body: "Ship adaptive iPad `.sidebarAdaptable` shell, `.inspector` detail drawer, and keyboard shortcuts.",
             bodyFormat: .markdown, commentCount: 2, completedAt: nil, createdAt: created, createdBy: mePublic.id,
             depth: 0, dueOn: dueNextWeek, estimateMinutes: 180, id: uuid(7101), number: 101, parentId: nil,
-            priority: .urgent, projectId: prjID, rank: "a0", remainingMinutes: 60, startsOn: todayStr,
+            priority: .urgent, projectId: prjID, rank: "a0", remainingMinutes: 60, startsOn: dayKey(-2),
             state: .`open`, statusId: prjStatuses[1].id, title: "iPadOS adaptive workspace & inspector panel",
             typeId: prjTypes[0].id, updatedAt: updated, updatedBy: mePublic.id)
         let item102 = WorkItem(
             assigneeId: mert.id,
             body: "Ensure all chat message actions support edit history, forward, reminders, and full emoji search.",
             bodyFormat: .markdown, commentCount: 1, completedAt: nil, createdAt: created, createdBy: mert.id,
-            depth: 0, dueOn: dueNextWeek, estimateMinutes: 120, id: uuid(7102), number: 102, parentId: nil,
-            priority: .high, projectId: prjID, rank: "a1", remainingMinutes: nil, startsOn: todayStr,
+            depth: 0, dueOn: dayKey(10), estimateMinutes: 120, id: uuid(7102), number: 102, parentId: nil,
+            priority: .high, projectId: prjID, rank: "a1", remainingMinutes: nil, startsOn: dayKey(3),
             state: .`open`, statusId: prjStatuses[2].id, title: "Message edit history, forwarding & reminder triggers",
             typeId: prjTypes[0].id, updatedAt: updated, updatedBy: mert.id)
         let item103 = WorkItem(
@@ -2258,12 +2263,38 @@ private actor DemoBackend {
             state: .`open`, statusId: gtmStatuses[1].id, title: "Finalize launch hero & Turkish localization",
             typeId: gtmTypes[0].id, updatedAt: updated, updatedBy: elif.id)
 
+        func prjItem(
+            _ seq: Int, rank: String, title: String, startsOn: String?, dueOn: String?, estimate: Int?,
+            statusIndex: Int = 0
+        ) -> WorkItem {
+            WorkItem(
+                assigneeId: mePublic.id, body: "", bodyFormat: .markdown, commentCount: 0, completedAt: nil,
+                createdAt: created, createdBy: mePublic.id, depth: 0, dueOn: dueOn, estimateMinutes: estimate,
+                id: uuid(7100 + seq), number: 100 + seq, parentId: nil, priority: .medium, projectId: prjID,
+                rank: rank, remainingMinutes: nil, startsOn: startsOn, state: .`open`,
+                statusId: prjStatuses[statusIndex].id, title: title, typeId: prjTypes[0].id, updatedAt: updated,
+                updatedBy: mePublic.id)
+        }
+        let item104 = prjItem(
+            4, rank: "a3", title: "Release notes & What’s New copy", startsOn: nil, dueOn: dayKey(4), estimate: 960)
+        let item105 = prjItem(
+            5, rank: "a4", title: "App Store submission", startsOn: nil, dueOn: dayKey(9), estimate: nil)
+        let item106 = prjItem(
+            6, rank: "a5", title: "QA regression pass on iPad", startsOn: dayKey(1), dueOn: dayKey(5), estimate: 600,
+            statusIndex: 1)
+        let item107 = prjItem(
+            7, rank: "a6", title: "Beta feedback triage", startsOn: dayKey(6), dueOn: nil, estimate: nil)
+        let item108 = prjItem(
+            8, rank: "a7", title: "Investigate widget refresh budget", startsOn: nil, dueOn: nil, estimate: nil)
+        let item109 = prjItem(
+            9, rank: "a8", title: "Accessibility labels for charts", startsOn: nil, dueOn: nil, estimate: 120)
+
         let people = [mePublic, selin, mert, elif]
         let details: [Uuid: ProjectDetail] = [
             prjID: ProjectDetail(
                 archivedAt: nil, createdAt: created, createdBy: mePublic.id, description: prj.description,
                 dueOn: prj.dueOn, id: prjID,
-                itemCounts: .init(done: 1, finishedAt: nil, open: 2, total: 3), key: "PRJ", leadId: mePublic.id,
+                itemCounts: .init(done: 1, finishedAt: nil, open: 8, total: 9), key: "PRJ", leadId: mePublic.id,
                 name: prj.name, people: people, startsOn: prj.startsOn, statuses: prjStatuses,
                 templateName: prj.templateName, types: prjTypes, updatedAt: updated),
             desID: ProjectDetail(
@@ -2289,7 +2320,10 @@ private actor DemoBackend {
         return ProjectSeed(
             projectsByWorkspace: [acmeLabsID: [prj, des], acmeGrowthID: [gtm]],
             projectDetails: details,
-            workItems: [item101, item102, item103, item12, item13, itemNoProj, itemGtm],
+            workItems: [
+                item101, item102, item103, item104, item105, item106, item107, item108, item109, item12, item13,
+                itemNoProj, itemGtm,
+            ],
             myWorkPlacements: placements)
     }
 
