@@ -29,6 +29,11 @@ struct WorkItemTableLayout: Sendable {
         availableWidth >= 760
     }
 
+    /// Start and Estimate are shown from the width where the table has room for them, as Priority is.
+    var showsOptionalColumns: Bool {
+        availableWidth >= 760
+    }
+
     var showsAssigneeName: Bool {
         availableWidth >= 760
     }
@@ -49,5 +54,26 @@ struct WorkItemTableLayout: Sendable {
         if availableWidth >= 900 { return Size.sizeListDue }
         if availableWidth >= 760 { return Size.sizeListDueNarrow }
         return Size.sizeListDueLaptop
+    }
+
+    func width(of column: WorkItemColumn) -> Double {
+        switch column {
+        case .assignee: assigneeColumnWidth
+        case .start, .due: dueColumnWidth
+        case .priority: priorityColumnWidth
+        case .estimate: Size.sizeListEstimate
+        }
+    }
+
+    /// The optional columns drawn after Status, in the standard order, from the ones a person shows and the width allows.
+    func trailingColumns(visible: Set<WorkItemColumn>) -> [WorkItemColumn] {
+        WorkItemColumn.standardOrder.filter { column in
+            guard visible.contains(column) else { return false }
+            switch column {
+            case .assignee, .due: return true
+            case .priority: return showsPriorityColumn
+            case .start, .estimate: return showsOptionalColumns
+            }
+        }
     }
 }

@@ -101,7 +101,7 @@ struct ProjectDetailView: View {
                     }
 
                     VStack(alignment: .leading, spacing: Spacing.space2_5) {
-                        WorkItemFilterBar(viewModel: viewModel)
+                        WorkItemFilterBar(viewModel: viewModel, showsListOptions: viewModel.viewMode == .list)
 
                         ProjectQuickAddBar(
                             text: $quickAddTitle,
@@ -150,6 +150,10 @@ struct ProjectDetailView: View {
                     } else {
                         listContent(availableWidth: contentWidth)
                     }
+
+                    if model.workItemsTruncated {
+                        ProjectsTruncatedNote()
+                    }
                 }
                 .padding(.horizontal, horizontalPadding)
                 .padding(.vertical, isCompact ? Spacing.space2_5 : Spacing.space4)
@@ -158,11 +162,25 @@ struct ProjectDetailView: View {
             .scrollDismissesKeyboard(.interactively)
             .scrollIndicators(.automatic)
         }
+        .purlayBottomBar {
+            if viewModel.isSelecting && viewModel.viewMode == .list {
+                selectionBar
+            }
+        }
         .onChange(of: model.workItemsStatus) { _, newValue in
             if newValue == .loading {
                 isFailedBannerDismissed = false
             }
         }
+    }
+
+    private var selectionBar: some View {
+        WorkItemSelectionBar(
+            count: viewModel.selectedItemIDs.count,
+            onMarkComplete: markSelectedComplete,
+            onAssignToMe: assignSelectedToMe,
+            onCancel: viewModel.clearSelection
+        )
     }
 
     private var pageHeader: some View {
@@ -235,6 +253,7 @@ struct ProjectDetailView: View {
 
     @ViewBuilder
     private func listContent(availableWidth: CGFloat) -> some View {
+        let sortContext = WorkItemSortContext.make(items: allItems, statuses: sortedStatuses, model: model)
         if sortedStatuses.isEmpty {
             if filteredItems.isEmpty {
                 ProjectsEmptyStateCard(
@@ -245,23 +264,30 @@ struct ProjectDetailView: View {
                     action: { onNewWorkItem(nil) }
                 )
             } else {
+                let rows = viewModel.sortedItems(filteredItems, context: sortContext)
                 WorkItemTableGroup(
                     title: Text(projectName),
                     systemImage: "tray.full",
                     tone: .neutral,
-                    count: filteredItems.count,
+                    count: rows.count,
                     availableWidth: availableWidth,
                     isCollapsible: false,
+                    visibleColumns: viewModel.visibleColumns,
+                    sortChain: viewModel.sortChain,
+                    onSort: sortHandler,
                     onAddItem: { onNewWorkItem(nil) },
                     rows: {
-                        tableRows(for: filteredItems, status: nil, availableWidth: availableWidth)
+                        tableRows(for: rows, status: nil, availableWidth: availableWidth)
                     }
                 )
             }
         } else {
             LazyVStack(alignment: .leading, spacing: Spacing.space4) {
                 ForEach(sortedStatuses, id: \.id) { status in
-                    let groupItems = filteredItems.filter { $0.statusId == status.id }
+                    let groupItems = viewModel.sortedItems(
+                        filteredItems.filter { $0.statusId == status.id },
+                        context: sortContext
+                    )
                     if !groupItems.isEmpty || !viewModel.hasActiveFilters {
                         let groupKey = "project.\(projectID.value).\(status.id.value)"
                         WorkItemTableGroup(
@@ -273,6 +299,9 @@ struct ProjectDetailView: View {
                             isCollapsible: true,
                             isCollapsed: viewModel.isGroupCollapsed(groupKey),
                             onToggleCollapse: { viewModel.toggleGroupCollapsed(groupKey) },
+                            visibleColumns: viewModel.visibleColumns,
+                            sortChain: viewModel.sortChain,
+                            onSort: sortHandler,
                             onAddItem: { onNewWorkItem(status.id) },
                             rows: {
                                 tableRows(for: groupItems, status: status, availableWidth: availableWidth)
@@ -281,7 +310,7 @@ struct ProjectDetailView: View {
                     }
                 }
 
-                let uncategorized = uncategorizedFilteredItems
+                let uncategorized = viewModel.sortedItems(uncategorizedFilteredItems, context: sortContext)
                 if !uncategorized.isEmpty {
                     let groupKey = "project.\(projectID.value).uncategorized"
                     WorkItemTableGroup(
@@ -293,6 +322,9 @@ struct ProjectDetailView: View {
                         isCollapsible: true,
                         isCollapsed: viewModel.isGroupCollapsed(groupKey),
                         onToggleCollapse: { viewModel.toggleGroupCollapsed(groupKey) },
+                        visibleColumns: viewModel.visibleColumns,
+                        sortChain: viewModel.sortChain,
+                        onSort: sortHandler,
                         onAddItem: { onNewWorkItem(nil) },
                         rows: {
                             tableRows(for: uncategorized, status: nil, availableWidth: availableWidth)
@@ -303,18 +335,25 @@ struct ProjectDetailView: View {
         }
     }
 
+    /// Heads sort only where the List is a table (a desk or a tablet); a phone sorts from its Sort menu.
+    private var sortHandler: ((WorkItemSortKey, Bool) -> Void)? {
+        { key, extending in viewModel.tapSortHead(key, extendingSort: extending) }
+    }
+
     @ViewBuilder
     private func tableRows(
         for items: [WorkItem],
         status: ProjectStatus?,
         availableWidth: CGFloat
     ) -> some View {
+        let isPhone = availableWidth > 0 && availableWidth < 600
         ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
             let assignee = ProjectPersonLookup.user(
                 id: item.assigneeId,
                 model: model,
                 projectID: projectID
             )
+            let itemKey = viewModel.formattedKey(for: item, projects: model.projects)
             if index > 0 {
                 Rectangle()
                     .fill(Brand.workDivider)
@@ -322,7 +361,7 @@ struct ProjectDetailView: View {
             }
             ProjectDetailListRow(
                 item: item,
-                itemKey: viewModel.formattedKey(for: item, projects: model.projects),
+                itemKey: itemKey,
                 status: status,
                 allStatuses: sortedStatuses,
                 assignee: assignee,
@@ -331,11 +370,64 @@ struct ProjectDetailView: View {
                 todayKey: model.projectsTodayKey,
                 density: viewModel.cardDensity,
                 availableWidth: availableWidth,
-                isSelected: model.selectedWorkItem?.id == item.id,
-                onToggleComplete: { toggleComplete(item) },
+                visibleColumns: viewModel.visibleColumns,
+                isSelecting: viewModel.isSelecting,
+                isSelected: isChosen(item),
                 onMoveStatus: { target in moveStatus(item, to: target) },
-                onTap: { onInspect(item) }
+                onToggleComplete: { handlePrimaryControl(item) },
+                onTap: { handleRowTap(item) },
+                onChoose: isPhone ? { viewModel.selectItems([item.id]) } : nil
             )
+            .workItemActions(
+                model: model,
+                item: item,
+                itemKey: itemKey,
+                isMenuEnabled: !isPhone,
+                onOpen: { onInspect(item) }
+            )
+        }
+    }
+
+    private func isChosen(_ item: WorkItem) -> Bool {
+        viewModel.isSelecting
+            ? viewModel.selectedItemIDs.contains(item.id)
+            : model.selectedWorkItem?.id == item.id
+    }
+
+    private func handlePrimaryControl(_ item: WorkItem) {
+        if viewModel.isSelecting {
+            viewModel.toggleSelection(for: item.id)
+        } else {
+            toggleComplete(item)
+        }
+    }
+
+    private func handleRowTap(_ item: WorkItem) {
+        if viewModel.isSelecting {
+            viewModel.toggleSelection(for: item.id)
+        } else {
+            onInspect(item)
+        }
+    }
+
+    private func markSelectedComplete() {
+        let items = viewModel.selectedItems(from: filteredItems).filter { $0.state != .done }
+        viewModel.clearSelection()
+        Task {
+            for item in items {
+                await model.updateWorkItem(item, state: .done)
+            }
+        }
+    }
+
+    private func assignSelectedToMe() {
+        guard let me = model.me?.user.id else { return }
+        let items = viewModel.selectedItems(from: filteredItems)
+        viewModel.clearSelection()
+        Task {
+            for item in items {
+                await model.updateWorkItem(item, assigneeID: .some(me))
+            }
         }
     }
 

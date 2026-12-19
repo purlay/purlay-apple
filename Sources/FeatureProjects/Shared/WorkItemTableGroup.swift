@@ -14,9 +14,9 @@ struct WorkItemTableGroup<Rows: View>: View {
     var isCollapsed: Bool = false
     var onToggleCollapse: (() -> Void)?
     var showsStatusColumn: Bool = true
-    var showsPriorityColumn: Bool = true
-    var showsAssigneeColumn: Bool = true
-    var showsDueColumn: Bool = true
+    var visibleColumns: Set<WorkItemColumn> = WorkItemColumn.defaultVisible
+    var sortChain: WorkItemSortChain = WorkItemSortChain()
+    var onSort: ((WorkItemSortKey, Bool) -> Void)?
     var onAddItem: (() -> Void)?
     @ViewBuilder var rows: () -> Rows
 
@@ -69,9 +69,9 @@ struct WorkItemTableGroup<Rows: View>: View {
                             WorkItemTableHeader(
                                 availableWidth: availableWidth,
                                 showsStatusColumn: showsStatusColumn,
-                                showsPriorityColumn: showsPriorityColumn,
-                                showsAssigneeColumn: showsAssigneeColumn,
-                                showsDueColumn: showsDueColumn
+                                visibleColumns: visibleColumns,
+                                sortChain: sortChain,
+                                onSort: onSort
                             )
                         } else {
                             Rectangle()

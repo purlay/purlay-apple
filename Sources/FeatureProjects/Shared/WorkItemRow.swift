@@ -20,12 +20,12 @@ struct WorkItemRow: View {
     var isSelected: Bool = false
     var availableWidth: CGFloat = 900
     var showsStatusColumn: Bool = true
-    var showsPriorityColumn: Bool = true
-    var showsAssigneeColumn: Bool = true
-    var showsDueColumn: Bool = true
+    var visibleColumns: Set<WorkItemColumn> = WorkItemColumn.defaultVisible
     let onToggleComplete: () -> Void
     var onMoveStatus: ((ProjectStatus) -> Void)?
     let onTap: () -> Void
+    /// A held row chooses it (a phone's List, D-415). Nil where a hold means something else.
+    var onChoose: (() -> Void)?
 
     @State private var isHovered = false
     @State private var isToggleHovered = false
@@ -50,25 +50,12 @@ struct WorkItemRow: View {
         tableLayout.isWideTable
     }
 
-    private var showPriorityColumn: Bool {
-        showsPriorityColumn && tableLayout.showsPriorityColumn
+    private var trailingColumns: [WorkItemColumn] {
+        tableLayout.trailingColumns(visible: visibleColumns)
     }
 
     private var rowMinHeight: Double {
-        if !isWideTable {
-            return 52
-        }
-        let base: Double =
-            switch density {
-            case .compact: 40
-            case .comfortable: 46
-            case .spacious: 54
-            }
-        #if os(macOS)
-        return base
-        #else
-        return max(Size.sizeControlTouch, base)
-        #endif
+        WorkItemRowMetrics.minHeight(density: density, isPhoneWidth: !isWideTable)
     }
 
     private var hitTargetSize: Double {
@@ -102,13 +89,14 @@ struct WorkItemRow: View {
             }
         }
         .padding(.horizontal, Spacing.space4)
-        .padding(.vertical, density == .spacious ? Spacing.space2 : Spacing.space1_5)
+        .padding(.vertical, density == .spacious && isWideTable ? Spacing.space2 : Spacing.space1_5)
         .frame(minHeight: rowMinHeight, alignment: .center)
         .background(rowBackground)
         .contentShape(.rect)
         .onHover { hovering in
             isHovered = hovering
         }
+        .holdToChoose(onChoose)
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isHovered)
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isSelected)
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isDone)
@@ -144,14 +132,7 @@ struct WorkItemRow: View {
                                     .lineLimit(1)
 
                                 if let blockedBy {
-                                    PurlayStatusPill(
-                                        Text(ProjectsWords.blockedWork),
-                                        tone: .red,
-                                        showDot: false,
-                                        systemImage: "hand.raised.fill"
-                                    )
-                                    .accessibilityLabel(
-                                        Text("\(Text(ProjectsWords.blockedWork)): \(blockedBy.first.title)"))
+                                    WorkItemBlockedChip(blockedBy: blockedBy)
                                 }
                             }
 
@@ -179,21 +160,14 @@ struct WorkItemRow: View {
                     .frame(width: tableLayout.statusColumnWidth, alignment: .leading)
             }
 
-            if showPriorityColumn || showsAssigneeColumn || showsDueColumn {
+            if !trailingColumns.isEmpty {
                 HStack(spacing: Spacing.space3) {
-                    if showPriorityColumn {
-                        priorityCell
-                            .frame(width: tableLayout.priorityColumnWidth, alignment: .leading)
-                    }
-
-                    if showsAssigneeColumn {
-                        assigneeCell
-                            .frame(width: tableLayout.assigneeColumnWidth, alignment: .leading)
-                    }
-
-                    if showsDueColumn {
-                        dueCell
-                            .frame(width: tableLayout.dueColumnWidth, alignment: .trailing)
+                    ForEach(trailingColumns) { column in
+                        cell(for: column)
+                            .frame(
+                                width: tableLayout.width(of: column),
+                                alignment: column == .due || column == .estimate ? .trailing : .leading
+                            )
                     }
                 }
                 .contentShape(.rect)
@@ -262,13 +236,8 @@ struct WorkItemRow: View {
                                 )
                             }
 
-                            if blockedBy != nil {
-                                PurlayStatusPill(
-                                    Text(ProjectsWords.blockedWork),
-                                    tone: .red,
-                                    showDot: false,
-                                    systemImage: "hand.raised.fill"
-                                )
+                            if let blockedBy {
+                                WorkItemBlockedChip(blockedBy: blockedBy)
                             }
 
                             if let dueOn = item.dueOn, !dueOn.isEmpty {
@@ -365,6 +334,53 @@ struct WorkItemRow: View {
     }
 
     @ViewBuilder
+    private func cell(for column: WorkItemColumn) -> some View {
+        switch column {
+        case .assignee: assigneeCell
+        case .start: startCell
+        case .due: dueCell
+        case .priority: priorityCell
+        case .estimate: estimateCell
+        }
+    }
+
+    @ViewBuilder
+    private var startCell: some View {
+        if let startsOn = item.startsOn, !startsOn.isEmpty {
+            Text(startsOn)
+                .font(.system(size: Typography.control.size))
+                .monospacedDigit()
+                .foregroundStyle(Brand.inkMuted)
+                .lineLimit(1)
+        } else {
+            Text("—")
+                .font(.system(size: Typography.control.size))
+                .foregroundStyle(Brand.inkSubtle)
+        }
+    }
+
+    @ViewBuilder
+    private var estimateCell: some View {
+        if let minutes = item.estimateMinutes, minutes > 0 {
+            Text(Self.estimateLabel(minutes))
+                .font(.system(size: Typography.control.size))
+                .monospacedDigit()
+                .foregroundStyle(Brand.inkMuted)
+                .lineLimit(1)
+        } else {
+            Text("—")
+                .font(.system(size: Typography.control.size))
+                .foregroundStyle(Brand.inkSubtle)
+        }
+    }
+
+    /// An estimate as the panel writes it (6h, 1h 30m), in the system's own abbreviations.
+    static func estimateLabel(_ minutes: Int) -> String {
+        Duration(secondsComponent: Int64(minutes) * 60, attosecondsComponent: 0)
+            .formatted(.units(allowed: [.hours, .minutes], width: .narrow))
+    }
+
+    @ViewBuilder
     private var priorityCell: some View {
         if item.priority == .none {
             Text("—")
@@ -447,5 +463,19 @@ struct WorkItemRow: View {
             return isSelected ? ProjectsWords.clearSelection : ProjectsWords.selectItems
         }
         return isDone ? ProjectsWords.reopenItem : ProjectsWords.markComplete
+    }
+}
+
+extension View {
+    /// Attaches the hold only where a row can be chosen by one, so a row without it keeps its taps and scrolls as before.
+    @ViewBuilder
+    fileprivate func holdToChoose(_ action: (() -> Void)?) -> some View {
+        if let action {
+            onLongPressGesture(minimumDuration: 0.5) {
+                action()
+            }
+        } else {
+            self
+        }
     }
 }
