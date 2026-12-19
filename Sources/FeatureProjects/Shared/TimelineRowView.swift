@@ -20,7 +20,7 @@ struct TimelineRowView: View {
     let onOpen: () -> Void
     let onToggle: () -> Void
     let onCopyID: () -> Void
-    let onCommit: (TimelineDates) -> Void
+    let onCommit: (WorkItemDays) -> Void
     /// Moves the item so it starts today (or is due today, with no start): a drag's alternative (A11Y-10, IPD-04).
     let onMoveToToday: () -> Void
     /// Opens the sheet that sets its start and due days: a drag's alternative for any distance.
@@ -273,7 +273,7 @@ struct TimelineRowView: View {
     }
 
     private func commitMove(by days: Int) {
-        let dates = TimelineDates(startsOn: row.item.startsOn, dueOn: row.item.dueOn)
+        let dates = WorkItemDays(startsOn: row.item.startsOn, dueOn: row.item.dueOn)
         if let next = TimelineMove.moved(dates, by: days) { onCommit(next) }
     }
 

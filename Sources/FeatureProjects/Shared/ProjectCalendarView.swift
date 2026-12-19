@@ -387,7 +387,7 @@ struct ProjectCalendarView: View {
                 context: context,
                 actions: actions,
                 onMoveItem: { item, days in
-                    actions.change(item, CalendarLayout.moved(CalendarDates(item), by: days))
+                    actions.change(item, CalendarLayout.moved(WorkItemDays(item), by: days))
                     dayList?.day = request.day + days
                     chosenDayState = request.day + days
                 },
@@ -451,25 +451,11 @@ struct ProjectCalendarView: View {
 
     // MARK: Undo
 
-    private func announceChange(_ item: WorkItem, before: CalendarDates) {
-        let name = viewModel.formattedKey(for: item, projects: model.projects) ?? item.title
-        let itemID = item.id
-        let next = ProjectsUndoNotice(
-            message: ProjectsWords.timelineDatesChanged(name),
-            undo: { undoChange(itemID, restore: before) })
+    private func announceChange(_ move: WorkItemDayMove) {
+        let name = viewModel.formattedKey(for: move.item, projects: model.projects) ?? move.item.title
+        let next = ProjectsUndoNotice(message: ProjectsWords.timelineDatesChanged(name), undo: move.undo)
         notice = next
         AccessibilityNotification.Announcement(String(localized: next.message)).post()
-    }
-
-    private func undoChange(_ itemID: Uuid, restore: CalendarDates) {
-        notice = nil
-        // The change is the newest thing on the system's stack: undoing it there keeps Redo, and Cmd+Z after it, right.
-        if let undoManager, undoManager.canUndo {
-            undoManager.undo()
-            return
-        }
-        guard let item = model.workItemsByProject[projectID]?.first(where: { $0.id == itemID }) else { return }
-        CalendarDateMover.change(item, to: restore, projectID: projectID, model: model, undoManager: nil)
     }
 
     // MARK: Actions
@@ -477,7 +463,7 @@ struct ProjectCalendarView: View {
     private func makeActions(isContainer: @escaping (WorkItem) -> Bool) -> CalendarActions {
         let model = model
         let projectID = projectID
-        let undoManager = undoManager
+        let mover = WorkItemDayMover(model: model, projectID: projectID, undoManager: undoManager)
         let projects = model.projects
         let defaultStatus = statuses.first?.id
         let viewModel = viewModel
@@ -486,9 +472,9 @@ struct ProjectCalendarView: View {
         return CalendarActions(
             inspect: onInspect,
             change: { item, dates in
-                CalendarDateMover.change(
-                    item, to: dates, projectID: projectID, model: model, undoManager: undoManager,
-                    onChanged: announce)
+                Task { @MainActor in
+                    if let move = await mover.move(item.id, to: dates) { announce(move) }
+                }
             },
             copyID: { item in
                 if let key = viewModel.formattedKey(for: item, projects: projects) {
@@ -499,10 +485,10 @@ struct ProjectCalendarView: View {
                 guard
                     let item = model.workItemsByProject[projectID]?.first(where: { $0.id == payload.itemID })
                 else { return false }
-                let dates = CalendarLayout.dropped(CalendarDates(item), grabDay: payload.grabDay, dropDay: day)
-                CalendarDateMover.change(
-                    item, to: dates, projectID: projectID, model: model, undoManager: undoManager,
-                    onChanged: announce)
+                let dates = CalendarLayout.dropped(WorkItemDays(item), grabDay: payload.grabDay, dropDay: day)
+                Task { @MainActor in
+                    if let move = await mover.move(item.id, to: dates) { announce(move) }
+                }
                 return true
             },
             create: { title, day in

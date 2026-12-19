@@ -10,7 +10,7 @@ import SwiftUI
 struct WorkItemDatesSheet: View {
     let item: WorkItem
     let itemKey: String?
-    let onSave: (TimelineDates) -> Void
+    let onSave: (WorkItemDays) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var hasStart: Bool
@@ -20,7 +20,7 @@ struct WorkItemDatesSheet: View {
 
     private static let dayZone = TimeZone(secondsFromGMT: 0) ?? .gmt
 
-    init(item: WorkItem, itemKey: String?, todayKey: String, onSave: @escaping (TimelineDates) -> Void) {
+    init(item: WorkItem, itemKey: String?, todayKey: String, onSave: @escaping (WorkItemDays) -> Void) {
         self.item = item
         self.itemKey = itemKey
         self.onSave = onSave
@@ -31,8 +31,8 @@ struct WorkItemDatesSheet: View {
         _due = State(initialValue: ProjectDateKey.date(from: item.dueOn) ?? today)
     }
 
-    private var chosen: TimelineDates {
-        TimelineDates(
+    private var chosen: WorkItemDays {
+        WorkItemDays(
             startsOn: hasStart ? ProjectDateKey.string(from: start, timeZone: Self.dayZone) : nil,
             dueOn: hasDue ? ProjectDateKey.string(from: due, timeZone: Self.dayZone) : nil)
     }
@@ -42,7 +42,7 @@ struct WorkItemDatesSheet: View {
     }
 
     private var hasChanged: Bool {
-        chosen != TimelineDates(startsOn: item.startsOn, dueOn: item.dueOn)
+        chosen != WorkItemDays(startsOn: item.startsOn, dueOn: item.dueOn)
     }
 
     var body: some View {

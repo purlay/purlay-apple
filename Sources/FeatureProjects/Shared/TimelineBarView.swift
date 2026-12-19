@@ -22,7 +22,7 @@ struct TimelineBarView: View {
     let speech: TimelineSpeech
     let focus: FocusState<Uuid?>.Binding
     let onOpen: () -> Void
-    let onCommit: (TimelineDates) -> Void
+    let onCommit: (WorkItemDays) -> Void
 
     @GestureState private var moveDays = 0
     @GestureState private var startDays = 0
@@ -34,7 +34,7 @@ struct TimelineBarView: View {
     /// An edge is offered from this width of a bar on, so it never covers the whole bar.
     private static let edgesFrom: CGFloat = 32
 
-    private var dates: TimelineDates { TimelineDates(startsOn: item.startsOn, dueOn: item.dueOn) }
+    private var dates: WorkItemDays { WorkItemDays(startsOn: item.startsOn, dueOn: item.dueOn) }
     private var isDone: Bool { item.state == .done }
     private var isFocused: Bool { focus.wrappedValue == item.id }
     private var isDragging: Bool { moveDays != 0 || startDays != 0 || endDays != 0 }

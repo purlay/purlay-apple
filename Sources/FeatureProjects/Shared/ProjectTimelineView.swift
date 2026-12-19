@@ -38,7 +38,7 @@ struct ProjectTimelineView: View {
     @State private var contentWidth: CGFloat = 0
     @State private var hasPlacedToday = false
     /// The item whose days the dates sheet sets.
-    @State private var datesItem: TimelineDatesTarget?
+    @State private var datesItem: WorkItemDaysTarget?
     @FocusState private var focusedRow: Uuid?
 
     @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = Size.sizeTimelineRow
@@ -258,7 +258,7 @@ struct ProjectTimelineView: View {
                                 onCopyID: { copyID(row.item) },
                                 onCommit: { commit(row.id, to: $0) },
                                 onMoveToToday: { moveToToday(row.id) },
-                                onChangeDates: { datesItem = current(row.id).map(TimelineDatesTarget.init) })
+                                onChangeDates: { datesItem = current(row.id).map(WorkItemDaysTarget.init) })
                         }
                     }
                     .frame(width: outlineWidth + geometry.width, alignment: .leading)
@@ -360,7 +360,7 @@ struct ProjectTimelineView: View {
 
     private func moveToToday(_ id: Uuid) {
         guard let item = current(id), let plan else { return }
-        let dates = TimelineDates(startsOn: item.startsOn, dueOn: item.dueOn)
+        let dates = WorkItemDays(startsOn: item.startsOn, dueOn: item.dueOn)
         guard let next = TimelineMove.placed(dates, on: plan.today) else { return }
         commit(id, to: next)
     }
@@ -432,28 +432,12 @@ struct ProjectTimelineView: View {
         say(ProjectsUndoNotice(message: ProjectsWords.timelineCopied(key), undo: nil))
     }
 
-    private func commit(_ id: Uuid, to dates: TimelineDates) {
-        let writer = TimelineDateWriter(model: model, projectID: projectID, undoManager: undoManager)
+    private func commit(_ id: Uuid, to dates: WorkItemDays) {
+        let mover = WorkItemDayMover(model: model, projectID: projectID, undoManager: undoManager)
         Task { @MainActor in
-            guard let previous = await writer.change(id, to: dates), let item = writer.current(id) else { return }
-            let name = key(for: item) ?? item.title
-            say(
-                ProjectsUndoNotice(
-                    message: ProjectsWords.timelineDatesChanged(name),
-                    undo: { undoMove(id, back: previous) }))
-        }
-    }
-
-    private func undoMove(_ itemID: Uuid, back dates: TimelineDates) {
-        notice = nil
-        // The move is the newest thing on the system's stack: undoing it there keeps Redo, and Cmd+Z after it, right.
-        if let undoManager, undoManager.canUndo {
-            undoManager.undo()
-            return
-        }
-        let writer = TimelineDateWriter(model: model, projectID: projectID, undoManager: undoManager)
-        Task { @MainActor in
-            _ = await writer.change(itemID, to: dates)
+            guard let move = await mover.move(id, to: dates) else { return }
+            let name = key(for: move.item) ?? move.item.title
+            say(ProjectsUndoNotice(message: ProjectsWords.timelineDatesChanged(name), undo: move.undo))
         }
     }
 
@@ -464,7 +448,7 @@ struct ProjectTimelineView: View {
 }
 
 /// The item the dates sheet is open for.
-private struct TimelineDatesTarget: Identifiable {
+private struct WorkItemDaysTarget: Identifiable {
     let item: WorkItem
     var id: Uuid { item.id }
 }

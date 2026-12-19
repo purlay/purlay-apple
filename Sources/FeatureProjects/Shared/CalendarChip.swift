@@ -156,7 +156,7 @@ struct CalendarItemMenu: View {
         }
         Divider()
         Button {
-            actions.change(item, CalendarLayout.placed(CalendarDates(item), on: context.today))
+            actions.change(item, CalendarLayout.placed(WorkItemDays(item), on: context.today))
         } label: {
             Label {
                 Text(ProjectsWords.calendarMoveToToday)
@@ -166,7 +166,7 @@ struct CalendarItemMenu: View {
         }
         if item.startsOn != nil || item.dueOn != nil {
             Button(role: .destructive) {
-                actions.change(item, CalendarDates(startsOn: nil, dueOn: nil))
+                actions.change(item, WorkItemDays(startsOn: nil, dueOn: nil))
             } label: {
                 Label {
                     Text(ProjectsWords.calendarClearDates)
@@ -182,13 +182,13 @@ extension View {
     /// The keyboard's and a screen reader's way to a drag: move an item's days one day either way.
     func calendarMoveActions(item: WorkItem, context: CalendarContext, actions: CalendarActions) -> some View {
         accessibilityAction(named: Text(ProjectsWords.calendarMoveDayEarlier)) {
-            actions.change(item, CalendarLayout.moved(CalendarDates(item), by: -1))
+            actions.change(item, CalendarLayout.moved(WorkItemDays(item), by: -1))
         }
         .accessibilityAction(named: Text(ProjectsWords.calendarMoveDayLater)) {
-            actions.change(item, CalendarLayout.moved(CalendarDates(item), by: 1))
+            actions.change(item, CalendarLayout.moved(WorkItemDays(item), by: 1))
         }
         .accessibilityAction(named: Text(ProjectsWords.calendarMoveToToday)) {
-            actions.change(item, CalendarLayout.placed(CalendarDates(item), on: context.today))
+            actions.change(item, CalendarLayout.placed(WorkItemDays(item), on: context.today))
         }
     }
 }

@@ -293,12 +293,6 @@ struct TimelineGeometry: Equatable, Sendable {
     }
 }
 
-/// An item's two days, as they are written to the server.
-struct TimelineDates: Equatable, Sendable {
-    var startsOn: String?
-    var dueOn: String?
-}
-
 /// A bar's two ends: the start day on the left, the due day on the right.
 enum TimelineEdge: Sendable {
     case start
@@ -322,34 +316,34 @@ enum TimelineMove {
     }
 
     /// Both days moved `count` days; a day the item does not have stays absent (an assumed start is never written).
-    static func moved(_ dates: TimelineDates, by count: Int) -> TimelineDates? {
+    static func moved(_ dates: WorkItemDays, by count: Int) -> WorkItemDays? {
         guard count != 0, dates.startsOn != nil || dates.dueOn != nil else { return nil }
-        return TimelineDates(
+        return WorkItemDays(
             startsOn: shifted(dates.startsOn, by: count),
             dueOn: shifted(dates.dueOn, by: count))
     }
 
     /// One end moved `count` days and the other kept: the start stops on the due day and the due day on the start. An end the
     /// item has no day for is not moved, and a move that comes to nothing is nil.
-    static func resized(_ dates: TimelineDates, edge: TimelineEdge, by count: Int) -> TimelineDates? {
+    static func resized(_ dates: WorkItemDays, edge: TimelineEdge, by count: Int) -> WorkItemDays? {
         switch edge {
         case .start:
             guard let was = TimelineDays.number(dates.startsOn) else { return nil }
             var start = was + count
             if let due = TimelineDays.number(dates.dueOn) { start = min(start, due) }
-            return start == was ? nil : TimelineDates(startsOn: TimelineDays.key(start), dueOn: dates.dueOn)
+            return start == was ? nil : WorkItemDays(startsOn: TimelineDays.key(start), dueOn: dates.dueOn)
         case .end:
             guard let was = TimelineDays.number(dates.dueOn) else { return nil }
             var due = was + count
             if let start = TimelineDays.number(dates.startsOn) { due = max(due, start) }
-            return due == was ? nil : TimelineDates(startsOn: dates.startsOn, dueOn: TimelineDays.key(due))
+            return due == was ? nil : WorkItemDays(startsOn: dates.startsOn, dueOn: TimelineDays.key(due))
         }
     }
 
     /// The keys on a focused bar: Left and Right a day, Shift a week; Option the due day alone, Command the start alone.
     static func afterKey(
-        _ dates: TimelineDates, forward: Bool, shift: Bool, option: Bool, command: Bool
-    ) -> TimelineDates? {
+        _ dates: WorkItemDays, forward: Bool, shift: Bool, option: Bool, command: Bool
+    ) -> WorkItemDays? {
         // Command with Option is the system's; it is left to it.
         if command && option { return nil }
         let count = (forward ? 1 : -1) * (shift ? TimelineDays.daysInWeek : 1)
@@ -360,7 +354,7 @@ enum TimelineMove {
 
     /// Both days moved together so the item is due on `day` (or starts on it, when it has no due day): Move to Today, as
     /// the Calendar's does it. Nil when it is already there or has no day to move.
-    static func placed(_ dates: TimelineDates, on day: Int) -> TimelineDates? {
+    static func placed(_ dates: WorkItemDays, on day: Int) -> WorkItemDays? {
         guard let anchor = TimelineDays.number(dates.dueOn) ?? TimelineDays.number(dates.startsOn) else { return nil }
         return moved(dates, by: day - anchor)
     }

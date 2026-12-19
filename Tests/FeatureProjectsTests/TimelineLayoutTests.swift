@@ -176,50 +176,50 @@ struct TimelineLayoutTests {
 
     @Test("a move shifts the days the item has, and never writes one it does not")
     func moving() {
-        let both = TimelineDates(startsOn: "2026-12-14", dueOn: "2026-12-18")
+        let both = WorkItemDays(startsOn: "2026-12-14", dueOn: "2026-12-18")
         #expect(
-            TimelineMove.moved(both, by: 3) == TimelineDates(startsOn: "2026-12-17", dueOn: "2026-12-21"))
-        let dueOnly = TimelineDates(startsOn: nil, dueOn: "2026-12-18")
-        #expect(TimelineMove.moved(dueOnly, by: -1) == TimelineDates(startsOn: nil, dueOn: "2026-12-17"))
+            TimelineMove.moved(both, by: 3) == WorkItemDays(startsOn: "2026-12-17", dueOn: "2026-12-21"))
+        let dueOnly = WorkItemDays(startsOn: nil, dueOn: "2026-12-18")
+        #expect(TimelineMove.moved(dueOnly, by: -1) == WorkItemDays(startsOn: nil, dueOn: "2026-12-17"))
         #expect(TimelineMove.moved(both, by: 0) == nil)
-        #expect(TimelineMove.moved(TimelineDates(startsOn: nil, dueOn: nil), by: 1) == nil)
+        #expect(TimelineMove.moved(WorkItemDays(startsOn: nil, dueOn: nil), by: 1) == nil)
     }
 
     @Test("a resize moves one end and never makes the bar shorter than a day")
     func resizing() {
-        let both = TimelineDates(startsOn: "2026-12-14", dueOn: "2026-12-18")
+        let both = WorkItemDays(startsOn: "2026-12-14", dueOn: "2026-12-18")
         #expect(
             TimelineMove.resized(both, edge: .start, by: 10)
-                == TimelineDates(startsOn: "2026-12-18", dueOn: "2026-12-18"))
+                == WorkItemDays(startsOn: "2026-12-18", dueOn: "2026-12-18"))
         #expect(
             TimelineMove.resized(both, edge: .end, by: 2)
-                == TimelineDates(startsOn: "2026-12-14", dueOn: "2026-12-20"))
+                == WorkItemDays(startsOn: "2026-12-14", dueOn: "2026-12-20"))
         #expect(
             TimelineMove.resized(both, edge: .end, by: -9)
-                == TimelineDates(startsOn: "2026-12-14", dueOn: "2026-12-14"))
-        let oneDay = TimelineDates(startsOn: "2026-12-14", dueOn: "2026-12-14")
+                == WorkItemDays(startsOn: "2026-12-14", dueOn: "2026-12-14"))
+        let oneDay = WorkItemDays(startsOn: "2026-12-14", dueOn: "2026-12-14")
         #expect(TimelineMove.resized(oneDay, edge: .start, by: 1) == nil)
-        #expect(TimelineMove.resized(TimelineDates(startsOn: nil, dueOn: "2026-12-18"), edge: .start, by: 1) == nil)
+        #expect(TimelineMove.resized(WorkItemDays(startsOn: nil, dueOn: "2026-12-18"), edge: .start, by: 1) == nil)
     }
 
     @Test("Left and Right move a day, Shift a week, Option only the due day, Command only the start")
     func keyboardMoves() {
-        let both = TimelineDates(startsOn: "2026-12-14", dueOn: "2026-12-18")
+        let both = WorkItemDays(startsOn: "2026-12-14", dueOn: "2026-12-18")
         #expect(
             TimelineMove.afterKey(both, forward: true, shift: false, option: false, command: false)
-                == TimelineDates(startsOn: "2026-12-15", dueOn: "2026-12-19"))
+                == WorkItemDays(startsOn: "2026-12-15", dueOn: "2026-12-19"))
         #expect(
             TimelineMove.afterKey(both, forward: false, shift: true, option: false, command: false)
-                == TimelineDates(startsOn: "2026-12-07", dueOn: "2026-12-11"))
+                == WorkItemDays(startsOn: "2026-12-07", dueOn: "2026-12-11"))
         #expect(
             TimelineMove.afterKey(both, forward: true, shift: false, option: true, command: false)
-                == TimelineDates(startsOn: "2026-12-14", dueOn: "2026-12-19"))
+                == WorkItemDays(startsOn: "2026-12-14", dueOn: "2026-12-19"))
         #expect(
             TimelineMove.afterKey(both, forward: false, shift: false, option: false, command: true)
-                == TimelineDates(startsOn: "2026-12-13", dueOn: "2026-12-18"))
+                == WorkItemDays(startsOn: "2026-12-13", dueOn: "2026-12-18"))
         #expect(
             TimelineMove.afterKey(both, forward: true, shift: true, option: false, command: true)
-                == TimelineDates(startsOn: "2026-12-18", dueOn: "2026-12-18"))
+                == WorkItemDays(startsOn: "2026-12-18", dueOn: "2026-12-18"))
         #expect(TimelineMove.afterKey(both, forward: true, shift: false, option: true, command: true) == nil)
     }
 
@@ -270,13 +270,13 @@ struct TimelineLayoutTests {
     @Test("Move to Today makes the item due today, as the Calendar's does, and keeps its length")
     func moveToTodayKeepsLength() throws {
         let today = try #require(TimelineDays.number("2026-12-19"))
-        let both = TimelineDates(startsOn: "2026-12-01", dueOn: "2026-12-05")
-        #expect(TimelineMove.placed(both, on: today) == TimelineDates(startsOn: "2026-12-15", dueOn: "2026-12-19"))
-        let startAlone = TimelineDates(startsOn: "2027-01-04", dueOn: nil)
-        #expect(TimelineMove.placed(startAlone, on: today) == TimelineDates(startsOn: "2026-12-19", dueOn: nil))
-        let already = TimelineDates(startsOn: "2026-12-18", dueOn: "2026-12-19")
+        let both = WorkItemDays(startsOn: "2026-12-01", dueOn: "2026-12-05")
+        #expect(TimelineMove.placed(both, on: today) == WorkItemDays(startsOn: "2026-12-15", dueOn: "2026-12-19"))
+        let startAlone = WorkItemDays(startsOn: "2027-01-04", dueOn: nil)
+        #expect(TimelineMove.placed(startAlone, on: today) == WorkItemDays(startsOn: "2026-12-19", dueOn: nil))
+        let already = WorkItemDays(startsOn: "2026-12-18", dueOn: "2026-12-19")
         #expect(TimelineMove.placed(already, on: today) == nil)
-        #expect(TimelineMove.placed(TimelineDates(startsOn: nil, dueOn: nil), on: today) == nil)
+        #expect(TimelineMove.placed(WorkItemDays(startsOn: nil, dueOn: nil), on: today) == nil)
     }
 
     @Test("a zoom keeps the focused bar, else today when in sight, else the middle of what was in sight")

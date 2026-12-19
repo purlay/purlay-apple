@@ -213,38 +213,38 @@ struct CalendarLayoutTests {
 
     @Test("a drag moves start and due by the days from the grab day to the drop day, keeping the length")
     func dragDelta() {
-        let span = CalendarDates(startsOn: "2026-12-14", dueOn: "2026-12-17")
+        let span = WorkItemDays(startsOn: "2026-12-14", dueOn: "2026-12-17")
         let moved = CalendarLayout.dropped(span, grabDay: day("2026-12-16"), dropDay: day("2026-12-21"))
-        #expect(moved == CalendarDates(startsOn: "2026-12-19", dueOn: "2026-12-22"))
+        #expect(moved == WorkItemDays(startsOn: "2026-12-19", dueOn: "2026-12-22"))
         let back = CalendarLayout.dropped(span, grabDay: day("2026-12-14"), dropDay: day("2026-11-30"))
-        #expect(back == CalendarDates(startsOn: "2026-11-30", dueOn: "2026-12-03"))
+        #expect(back == WorkItemDays(startsOn: "2026-11-30", dueOn: "2026-12-03"))
     }
 
     @Test("a due-only item moves its due, a start-only its start, and one from No dates becomes due on the day")
     func dragOneDay() {
-        let dueOnly = CalendarDates(startsOn: nil, dueOn: "2026-12-31")
+        let dueOnly = WorkItemDays(startsOn: nil, dueOn: "2026-12-31")
         #expect(
             CalendarLayout.dropped(dueOnly, grabDay: day("2026-12-31"), dropDay: day("2027-01-02"))
-                == CalendarDates(startsOn: nil, dueOn: "2027-01-02"))
-        let startOnly = CalendarDates(startsOn: "2026-12-01", dueOn: nil)
+                == WorkItemDays(startsOn: nil, dueOn: "2027-01-02"))
+        let startOnly = WorkItemDays(startsOn: "2026-12-01", dueOn: nil)
         #expect(
             CalendarLayout.dropped(startOnly, grabDay: day("2026-12-01"), dropDay: day("2026-11-28"))
-                == CalendarDates(startsOn: "2026-11-28", dueOn: nil))
-        let none = CalendarDates(startsOn: nil, dueOn: nil)
+                == WorkItemDays(startsOn: "2026-11-28", dueOn: nil))
+        let none = WorkItemDays(startsOn: nil, dueOn: nil)
         #expect(
             CalendarLayout.dropped(none, grabDay: nil, dropDay: day("2026-12-24"))
-                == CalendarDates(startsOn: nil, dueOn: "2026-12-24"))
+                == WorkItemDays(startsOn: nil, dueOn: "2026-12-24"))
     }
 
     @Test("put on a day, a span keeps its distance from start to due")
     func placedOnDay() {
-        let span = CalendarDates(startsOn: "2026-12-14", dueOn: "2026-12-17")
+        let span = WorkItemDays(startsOn: "2026-12-14", dueOn: "2026-12-17")
         #expect(
             CalendarLayout.placed(span, on: day("2026-12-19"))
-                == CalendarDates(startsOn: "2026-12-16", dueOn: "2026-12-19"))
+                == WorkItemDays(startsOn: "2026-12-16", dueOn: "2026-12-19"))
         #expect(
-            CalendarLayout.placed(CalendarDates(startsOn: nil, dueOn: nil), on: day("2026-12-19"))
-                == CalendarDates(startsOn: nil, dueOn: "2026-12-19"))
+            CalendarLayout.placed(WorkItemDays(startsOn: nil, dueOn: nil), on: day("2026-12-19"))
+                == WorkItemDays(startsOn: nil, dueOn: "2026-12-19"))
     }
 
     @Test("a drop's point finds the week's column under it, kept inside the week")

@@ -113,62 +113,12 @@ struct CalendarContext {
 struct CalendarActions {
     let inspect: (WorkItem) -> Void
     /// Give an item new days (a drag, a key, a menu), said with Undo once the server took it.
-    let change: (WorkItem, CalendarDates) -> Void
+    let change: (WorkItem, WorkItemDays) -> Void
     let copyID: (WorkItem) -> Void
     /// A drop of a dragged chip or tray item on a day; false for what is not one.
     let drop: (CalendarDragPayload, Int) -> Bool
     /// Add an item due on a day; true once it is made.
     let create: (String, Int) async -> Bool
-}
-
-/// Changes an item's days through the engine and registers Undo once the server took it. Undo gives back both days unless
-/// the item was changed again since (D-406).
-@MainActor
-enum CalendarDateMover {
-    /// `onChanged` hears of a change the server took, with the days it had before, so the screen can offer Undo.
-    static func change(
-        _ item: WorkItem, to dates: CalendarDates, projectID: Uuid, model: AppModel, undoManager: UndoManager?,
-        onChanged: (@MainActor (WorkItem, CalendarDates) -> Void)? = nil
-    ) {
-        let before = CalendarDates(item)
-        guard dates != before else { return }
-        Task {
-            guard let changed = await send(item, from: before, to: dates, model: model) else { return }
-            registerUndo(
-                itemID: item.id, projectID: projectID, expected: dates, restore: before, model: model,
-                undoManager: undoManager)
-            onChanged?(changed, before)
-        }
-    }
-
-    private static func send(
-        _ item: WorkItem, from before: CalendarDates, to dates: CalendarDates, model: AppModel
-    ) async -> WorkItem? {
-        await model.updateWorkItem(
-            item,
-            startsOn: dates.startsOn == before.startsOn ? nil : .some(dates.startsOn),
-            dueOn: dates.dueOn == before.dueOn ? nil : .some(dates.dueOn))
-    }
-
-    private static func registerUndo(
-        itemID: Uuid, projectID: Uuid, expected: CalendarDates, restore: CalendarDates, model: AppModel,
-        undoManager: UndoManager?
-    ) {
-        guard let undoManager else { return }
-        undoManager.registerUndo(withTarget: model) { [weak undoManager] model in
-            MainActor.assumeIsolated {
-                guard let current = model.workItemsByProject[projectID]?.first(where: { $0.id == itemID }),
-                    CalendarDates(current) == expected
-                else { return }
-                // Registered while undoing, so it lands on the redo stack.
-                registerUndo(
-                    itemID: itemID, projectID: projectID, expected: restore, restore: expected, model: model,
-                    undoManager: undoManager)
-                Task { _ = await send(current, from: expected, to: restore, model: model) }
-            }
-        }
-        undoManager.setActionName(String(localized: ProjectsWords.calendarChangeDates))
-    }
 }
 
 enum CalendarPasteboard {

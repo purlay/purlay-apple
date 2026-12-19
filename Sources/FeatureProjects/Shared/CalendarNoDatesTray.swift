@@ -93,7 +93,7 @@ struct CalendarNoDatesTray: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { actions.inspect(item) }
         .accessibilityAction(named: Text(ProjectsWords.calendarMoveToToday)) {
-            actions.change(item, CalendarLayout.placed(CalendarDates(item), on: context.today))
+            actions.change(item, CalendarLayout.placed(WorkItemDays(item), on: context.today))
         }
 
         if context.canEdit {

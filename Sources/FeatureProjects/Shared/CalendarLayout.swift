@@ -170,21 +170,6 @@ struct CalendarAgendaRow: Hashable, Sendable, Identifiable {
     var id: String { "\(day):\(entry.id.value)" }
 }
 
-/// The days an item has, as the server holds them.
-struct CalendarDates: Hashable, Sendable {
-    var startsOn: String?
-    var dueOn: String?
-
-    init(startsOn: String?, dueOn: String?) {
-        self.startsOn = startsOn
-        self.dueOn = dueOn
-    }
-
-    init(_ item: WorkItem) {
-        self.init(startsOn: item.startsOn, dueOn: item.dueOn)
-    }
-}
-
 /// A key that moves the chosen day.
 enum CalendarDayKey: Sendable {
     case previousDay, nextDay, previousWeek, nextWeek, weekStart, weekEnd, previousPage, nextPage
@@ -370,27 +355,27 @@ enum CalendarLayout {
     }
 
     /// The days an item has after it moves `count` days: each it has is shifted, so its length is kept.
-    static func moved(_ dates: CalendarDates, by count: Int) -> CalendarDates {
-        CalendarDates(
+    static func moved(_ dates: WorkItemDays, by count: Int) -> WorkItemDays {
+        WorkItemDays(
             startsOn: CivilDay.number(dates.startsOn).map { CivilDay.key($0 + count) },
             dueOn: CivilDay.number(dates.dueOn).map { CivilDay.key($0 + count) })
     }
 
     /// The days an item has once dropped on `dropDay`, grabbed on `grabDay`: moved by the days between them; one with no days
     /// (from No dates, `grabDay` is `nil`) is due on the drop day.
-    static func dropped(_ dates: CalendarDates, grabDay: Int?, dropDay: Int) -> CalendarDates {
+    static func dropped(_ dates: WorkItemDays, grabDay: Int?, dropDay: Int) -> WorkItemDays {
         let hasDays = CivilDay.number(dates.startsOn) != nil || CivilDay.number(dates.dueOn) != nil
         guard hasDays, let grabDay else {
-            return CalendarDates(startsOn: dates.startsOn, dueOn: CivilDay.key(dropDay))
+            return WorkItemDays(startsOn: dates.startsOn, dueOn: CivilDay.key(dropDay))
         }
         return moved(dates, by: dropDay - grabDay)
     }
 
     /// The days an item has once put on one day: a due day keeps its distance to its start; a start alone moves to it.
-    static func placed(_ dates: CalendarDates, on day: Int) -> CalendarDates {
+    static func placed(_ dates: WorkItemDays, on day: Int) -> WorkItemDays {
         if let due = CivilDay.number(dates.dueOn) { return moved(dates, by: day - due) }
         if let start = CivilDay.number(dates.startsOn) { return moved(dates, by: day - start) }
-        return CalendarDates(startsOn: nil, dueOn: CivilDay.key(day))
+        return WorkItemDays(startsOn: nil, dueOn: CivilDay.key(day))
     }
 
     /// Where a key moves the chosen day; a page is a month in the month view and a week in the week view.
