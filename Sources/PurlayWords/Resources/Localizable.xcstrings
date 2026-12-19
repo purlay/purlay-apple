@@ -1535,17 +1535,6 @@
         }
       }
     },
-    "Due %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Son tarih %@"
-          }
-        }
-      }
-    },
     "Due Date": {
       "extractionState": "manual",
       "localizations": {
@@ -1564,6 +1553,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bugün"
+          }
+        }
+      }
+    },
+    "Due on %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son tarih %@"
           }
         }
       }

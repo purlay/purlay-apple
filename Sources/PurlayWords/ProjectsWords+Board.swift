@@ -52,13 +52,11 @@ extension ProjectsWords {
     }
 
     public static func dueOn(_ day: String) -> LocalizedStringResource {
-        LocalizedStringResource("Due \(day)", bundle: .module)
+        LocalizedStringResource("Due on \(day)", bundle: .module)
     }
 
     // A card's menu and choice
     public static let moreActions = LocalizedStringResource("More Actions", bundle: .module)
-    public static let openItem = LocalizedStringResource("Open Item", bundle: .module)
-    public static let assignToMe = LocalizedStringResource("Assign to Me", bundle: .module)
     public static let markDone = LocalizedStringResource("Mark Done", bundle: .module)
     public static let moveToStatus = LocalizedStringResource("Move to Status", bundle: .module)
     public static let copyID = LocalizedStringResource("Copy ID", bundle: .module)

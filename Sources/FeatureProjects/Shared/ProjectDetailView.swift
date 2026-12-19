@@ -434,7 +434,7 @@ struct ProjectDetailView: View {
     private func boardContent(availableWidth: CGFloat) -> some View {
         let uncategorized = uncategorizedFilteredItems
         return ScrollView(.horizontal) {
-            LazyHStack(alignment: .top, spacing: Spacing.space3) {
+            HStack(alignment: .top, spacing: Spacing.space3) {
                 ForEach(sortedStatuses, id: \.id) { status in
                     let columnItems = filteredItems.filter { $0.statusId == status.id }
                     ProjectBoardColumnView(
@@ -466,6 +466,7 @@ struct ProjectDetailView: View {
                     )
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
             .frame(minWidth: availableWidth, alignment: .leading)
             .background {
                 Color.clear
