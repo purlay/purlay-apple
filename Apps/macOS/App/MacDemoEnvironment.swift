@@ -1615,7 +1615,7 @@ private actor MacDemoBackend {
                 archivedAt: nil, createdAt: t(20_000), createdBy: me.id,
                 description: "Core macOS & engine architecture, sync reliability, and workspace timezone support.",
                 dueOn: nextWeekKey, id: prjID,
-                itemCounts: ProjectItemCounts(done: 1, finishedAt: nil, open: 4, total: 5),
+                itemCounts: ProjectItemCounts(done: 1, finishedAt: nil, open: 8, total: 9),
                 key: "PRJ", leadId: me.id, name: "Core Platform", people: people, startsOn: overdueKey,
                 statuses: prjStatuses, templateName: "Software Delivery", types: prjTypes, updatedAt: t(5)),
             ProjectDetail(
@@ -1652,17 +1652,23 @@ private actor MacDemoBackend {
                 types: studioTypes, updatedAt: t(20))
         ]
 
+        // Days over this week and the next, so the Timeline has bars, a milestone and an assumed start to show.
+        func dayKey(_ days: Double) -> String {
+            ProjectDateKey.todayString(timeZoneIdentifier: "Europe/Istanbul", now: now.addingTimeInterval(86400 * days))
+        }
         func makeItem(
             _ seq: Int, number: Int?, projectID: Uuid?, statuses: [ProjectStatus], statusIndex: Int,
             types: [ProjectType], typeIndex: Int, title: String, body: String, assignee: Uuid?,
-            priority: WorkItemPriority, dueOn: String?, state: WorkItemState = .`open`
+            priority: WorkItemPriority, dueOn: String?, state: WorkItemState = .`open`,
+            startsOn: String? = nil, estimateMinutes: Int? = 90
         ) -> WorkItem {
             WorkItem(
                 assigneeId: assignee, body: body, bodyFormat: .markdown, commentCount: 0,
                 completedAt: state == .done ? t(60) : nil, createdAt: t(Double(seq)), createdBy: me.id,
-                depth: 0, dueOn: dueOn, estimateMinutes: 90, id: uuid(seq), number: number, parentId: nil,
+                depth: 0, dueOn: dueOn, estimateMinutes: estimateMinutes, id: uuid(seq), number: number,
+                parentId: nil,
                 priority: priority, projectId: projectID, rank: "a\(seq)", remainingMinutes: nil,
-                startsOn: nil, state: state,
+                startsOn: startsOn, state: state,
                 statusId: statuses.indices.contains(statusIndex) ? statuses[statusIndex].id : nil,
                 title: title, typeId: types.indices.contains(typeIndex) ? types[typeIndex].id : nil,
                 updatedAt: t(Double(seq) / 2), updatedBy: me.id)
@@ -1672,7 +1678,7 @@ private actor MacDemoBackend {
             701, number: 101, projectID: prjID, statuses: prjStatuses, statusIndex: 1, types: prjTypes, typeIndex: 0,
             title: "Wire FeatureProjects inspector drawer in MainView",
             body: "Inject `WorkItemDetailView` via `@ViewBuilder` slot and open on `PRJ-101` chip click.",
-            assignee: me.id, priority: .urgent, dueOn: todayKey)
+            assignee: me.id, priority: .urgent, dueOn: todayKey, startsOn: overdueKey)
         let prj102 = makeItem(
             702, number: 102, projectID: prjID, statuses: prjStatuses, statusIndex: 2, types: prjTypes, typeIndex: 0,
             title: "Verify WebSocket replay cursor recovery after sleep",
@@ -1682,17 +1688,37 @@ private actor MacDemoBackend {
             703, number: 103, projectID: prjID, statuses: prjStatuses, statusIndex: 0, types: prjTypes, typeIndex: 1,
             title: "Fix sidebar badge alignment at compact scale",
             body: "Use `PurlayBadge` with tabular digits across Chat & Projects rows.",
-            assignee: me.id, priority: .medium, dueOn: nextWeekKey)
+            assignee: me.id, priority: .medium, dueOn: nextWeekKey, estimateMinutes: 960)
         let prj104 = makeItem(
             704, number: 104, projectID: prjID, statuses: prjStatuses, statusIndex: 1, types: prjTypes, typeIndex: 0,
             title: "Add Workspace Time Zone picker in Settings",
             body: "Call `model.setWorkspaceTimeZone(...)` and reload ProjectDashboard immediately.",
-            assignee: me.id, priority: .high, dueOn: overdueKey)
+            assignee: me.id, priority: .high, dueOn: overdueKey, estimateMinutes: nil)
         let prj105 = makeItem(
             705, number: 105, projectID: prjID, statuses: prjStatuses, statusIndex: 3, types: prjTypes, typeIndex: 2,
             title: "Replace legacy IssuesViews with FeatureProjects",
             body: "Completed full removal of `IssuesViews.swift`.",
-            assignee: mert.id, priority: .medium, dueOn: overdueKey, state: .done)
+            assignee: mert.id, priority: .medium, dueOn: overdueKey, state: .done, startsOn: dayKey(-6))
+        let prj106 = makeItem(
+            717, number: 106, projectID: prjID, statuses: prjStatuses, statusIndex: 1, types: prjTypes, typeIndex: 0,
+            title: "Profile realtime replay on a cold start",
+            body: "Measure the first frame after a long sleep.",
+            assignee: ada.id, priority: .medium, dueOn: dayKey(11), startsOn: dayKey(4), estimateMinutes: 1200)
+        let prj107 = makeItem(
+            718, number: 107, projectID: prjID, statuses: prjStatuses, statusIndex: 0, types: prjTypes, typeIndex: 0,
+            title: "Draft the 2.1 release checklist",
+            body: "Start once the beta is out; the end is not set yet.",
+            assignee: me.id, priority: .low, dueOn: nil, startsOn: dayKey(2))
+        let prj108 = makeItem(
+            719, number: 108, projectID: prjID, statuses: prjStatuses, statusIndex: 0, types: prjTypes, typeIndex: 1,
+            title: "Decide on crash reporter retention",
+            body: "No dates yet: waiting on the privacy review.",
+            assignee: nil, priority: .low, dueOn: nil, estimateMinutes: nil)
+        let prj109 = makeItem(
+            720, number: 109, projectID: prjID, statuses: prjStatuses, statusIndex: 0, types: prjTypes, typeIndex: 0,
+            title: "Collect icon variants for the dock menu",
+            body: "No dates yet.",
+            assignee: deniz.id, priority: .none, dueOn: nil)
 
         let ios105 = makeItem(
             706, number: 105, projectID: iosID, statuses: iosStatuses, statusIndex: 1, types: iosTypes, typeIndex: 2,
@@ -1756,7 +1782,7 @@ private actor MacDemoBackend {
             assignee: deniz.id, priority: .medium, dueOn: nextWeekKey)
 
         let coreItems = [
-            prj101, prj102, prj103, prj104, prj105,
+            prj101, prj102, prj103, prj104, prj105, prj106, prj107, prj108, prj109,
             ios105, ios106, ios107, ios108,
             des12, des13, des14,
             triage1, triage2,
