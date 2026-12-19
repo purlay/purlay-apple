@@ -185,7 +185,8 @@ extension AppModel {
         doneLatelyGeneration += 1
         let generation = doneLatelyGeneration
         doneLatelyStatus = .loading
-        let from = ProjectDateKey.startOfDay(daysBefore: 6, today: projectsTodayKey, timeZoneIdentifier: workspaceTimeZone)
+        let from = ProjectDateKey.startOfDay(
+            daysBefore: 6, today: projectsTodayKey, timeZoneIdentifier: workspaceTimeZone)
         do {
             let page = try await api.listMyWork(
                 workspaceId: workspace.id.value,
