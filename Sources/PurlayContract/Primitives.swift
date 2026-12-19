@@ -72,7 +72,8 @@ public struct Timestamp: Sendable, Hashable, Comparable, Codable, CustomStringCo
     public init?(_ string: String) {
         if let parsed = try? Date(string, strategy: Self.withFraction) {
             date = parsed
-            spelled = string
+            // The parser also takes a spelling without the fraction, which is written back with it.
+            spelled = string.contains(".") ? string : nil
         } else if let parsed = try? Date(string, strategy: Self.withoutFraction) {
             date = parsed
             spelled = nil
