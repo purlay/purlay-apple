@@ -62,7 +62,8 @@ struct WorkspaceCommands: Commands {
     @FocusedValue(\.workspaceCommands) private var actions
 
     var body: some Commands {
-        CommandGroup(replacing: .newItem) {
+        // After the system's items, not instead of them: the app has more than one window, and New Window stays.
+        CommandGroup(after: .newItem) {
             let command = actions?.newCommand
             Button {
                 if let command { actions?.makeNew(command) }

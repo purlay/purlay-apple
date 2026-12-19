@@ -10,6 +10,19 @@ struct MessagePreviewTests {
         #expect(MessagePreview.flattened(content) == "Release checklist · Bump the version · Tag the build · Ship it")
     }
 
+    @Test("lines of prose run on with a space, as they did")
+    func proseRunsOn() {
+        #expect(
+            MessagePreview.flattened("Hi team\nquick question about the build")
+                == "Hi team quick question about the build")
+    }
+
+    @Test("an item that ends its sentence inside code or emphasis runs on with a space")
+    func closedSentence() {
+        let content = "- Run `SELECT 1;`\n- **Done.**\n- Ship"
+        #expect(MessagePreview.flattened(content) == "Run `SELECT 1;` **Done.** Ship")
+    }
+
     @Test("a line that ends its sentence runs on with a space, as prose does")
     func sentencesRunOn() {
         #expect(
@@ -19,7 +32,7 @@ struct MessagePreviewTests {
 
     @Test("a quote and a plain sentence keep their words")
     func quoteAndPlain() {
-        #expect(MessagePreview.flattened("> Üretim planı hazır\nTeşekkürler") == "Üretim planı hazır · Teşekkürler")
+        #expect(MessagePreview.flattened("> Üretim planı hazır\nTeşekkürler") == "Üretim planı hazır Teşekkürler")
         #expect(MessagePreview.flattened("A plain message") == "A plain message")
     }
 

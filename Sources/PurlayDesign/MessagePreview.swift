@@ -14,43 +14,71 @@ public enum MessagePreview {
         return Text(verbatim: plain)
     }
 
-    /// The message's lines on one run, each without the mark it begins with; empty lines are dropped. A line that ends its
-    /// sentence runs on with a space; one that does not (a list's item, a heading) is set apart with a dot, so the items of a
-    /// list do not read as one sentence.
+    /// The message's lines on one run, each without the mark it begins with; empty lines are dropped. Lines run on with a
+    /// space, as prose does, except next to a list's item or a heading that does not end its sentence: there a dot sets them
+    /// apart, so the items of a list do not read as one sentence.
     public static func flattened(_ content: String) -> String {
         let lines =
             content
             .split(whereSeparator: \.isNewline)
             .map { line($0.trimmingCharacters(in: .whitespaces)) }
-            .filter { !$0.isEmpty }
+            .filter { !$0.text.isEmpty }
         var joined = ""
+        var previous: Line?
         for line in lines {
-            if let last = joined.last {
-                joined += sentenceEnds.contains(last) ? " " : itemSeparator
+            if let previous {
+                let apart = (previous.isItem || line.isItem) && !endsSentence(previous.text)
+                joined += apart ? itemSeparator : " "
             }
-            joined += line
+            joined += line.text
+            previous = line
         }
         return joined
     }
 
-    private static let itemSeparator = " · "
-    private static let sentenceEnds: Set<Character> = [".", "!", "?", ":", ";", ",", "…", "·"]
+    /// A line's words, and whether it was a list's item or a heading.
+    private struct Line {
+        let text: String
+        let isItem: Bool
+    }
 
-    private static func line(_ line: String) -> String {
+    private static let itemSeparator = " · "
+    private static let sentenceEnds: Set<Character> = [".", "!", "?", ":", ";", ",", "…"]
+    /// What can close a line after its last word: emphasis, code, a bracket or a quotation mark.
+    private static let closers: Set<Character> = ["*", "_", "`", "~", ")", "]", "\"", "'", "”", "’", "»"]
+
+    private static func endsSentence(_ text: String) -> Bool {
+        guard let last = text.last(where: { !closers.contains($0) }) else { return false }
+        return sentenceEnds.contains(last)
+    }
+
+    private static func line(_ line: String) -> Line {
         var rest = Substring(line)
+        var isItem = false
         // A heading's hashes or a quote's brackets, then the space after them.
         if let first = rest.first, first == "#" || first == ">" {
             let marks = rest.prefix { $0 == first }
             let after = rest.dropFirst(marks.count)
-            if after.isEmpty || after.first == " " { rest = after.drop { $0 == " " } }
+            if after.isEmpty || after.first == " " {
+                rest = after.drop { $0 == " " }
+                isItem = first == "#"
+            }
         }
         // A list's dash, star or plus, and a checkbox after it.
         if let first = rest.first, "-*+".contains(first), rest.dropFirst().first == " " {
             rest = rest.dropFirst(2)
+            isItem = true
             for box in ["[ ] ", "[x] ", "[X] "] where rest.hasPrefix(box) {
                 rest = rest.dropFirst(box.count)
             }
         }
-        return String(rest)
+        // A numbered item keeps its number, which says something, and is an item all the same.
+        let digits = rest.prefix { $0.isASCII && $0.isNumber }
+        if !digits.isEmpty, let mark = rest.dropFirst(digits.count).first, mark == "." || mark == ")",
+            rest.dropFirst(digits.count + 1).first == " "
+        {
+            isItem = true
+        }
+        return Line(text: String(rest), isItem: isItem)
     }
 }
