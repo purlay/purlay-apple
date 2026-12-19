@@ -113,7 +113,7 @@ private struct WorkItemActionsModifier<Extra: View>: ViewModifier {
             Task { await model.updateWorkItem(item, state: nextState) }
         } label: {
             Label {
-                Text(item.state == .done ? ProjectsWords.reopenItem : ProjectsWords.markComplete)
+                Text(item.state == .done ? ProjectsWords.reopenItem : ProjectsWords.markDone)
             } icon: {
                 Image(systemName: item.state == .done ? "arrow.uturn.backward.circle" : "checkmark.circle")
             }

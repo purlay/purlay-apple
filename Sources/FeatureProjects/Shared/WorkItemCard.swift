@@ -196,7 +196,7 @@ struct WorkItemCard<MenuItems: View>: View {
                 .multilineTextAlignment(.leading)
 
             if density == .spacious && !trimmedDescription.isEmpty {
-                Text(trimmedDescription)
+                MessagePreview.text(trimmedDescription)
                     .purlayFont(Typography.control, weight: .regular)
                     .foregroundStyle(Brand.inkMuted)
                     .lineLimit(1)

@@ -138,6 +138,21 @@ struct ProjectBoardRulesTests {
         #expect(decision == .move([moving.id]))
     }
 
+    @Test("a status menu greys out a status whose hard limit turns the item away, and only that one")
+    func menuRefusesWhatTheDropRefuses() {
+        let moving = item(in: todoID)
+        let projectItems = [moving, item(in: doingID), item(in: doingID)]
+        #expect(
+            ProjectBoardRules.refuses(
+                [moving.id], into: status(doingID, limit: 2, mode: .hard), projectItems: projectItems, types: types))
+        #expect(
+            !ProjectBoardRules.refuses(
+                [moving.id], into: status(doingID, limit: 2, mode: .soft), projectItems: projectItems, types: types))
+        #expect(
+            !ProjectBoardRules.refuses(
+                [moving.id], into: status(todoID, limit: 1, mode: .hard), projectItems: projectItems, types: types))
+    }
+
     @Test("carried cards that do not all fit a hard column are refused together")
     func dropTooManyOnHardColumn() {
         let first = item(in: todoID)

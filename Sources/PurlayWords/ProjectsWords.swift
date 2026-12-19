@@ -53,7 +53,6 @@ public enum ProjectsWords {
     public static let myWorkEmptyDescription = LocalizedStringResource(
         "Work items assigned to you across projects appear here for personal planning.", bundle: .module)
     public static let moveToBucket = LocalizedStringResource("Plan For…", bundle: .module)
-    public static let markComplete = LocalizedStringResource("Mark Done", bundle: .module)
     public static let reopenItem = LocalizedStringResource("Reopen Item", bundle: .module)
     public static let selectItems = LocalizedStringResource("Select", bundle: .module)
     public static let clearSelection = LocalizedStringResource("Clear Selection", bundle: .module)
@@ -87,8 +86,6 @@ public enum ProjectsWords {
     public static let estimateLabel = LocalizedStringResource("Estimate", bundle: .module)
     public static let noDueDate = LocalizedStringResource("No Date", bundle: .module)
     public static let deleteItem = LocalizedStringResource("Delete Work Item", bundle: .module)
-    public static let deleteItemConfirm = LocalizedStringResource(
-        "This permanently removes the work item and cannot be undone.", bundle: .module)
     public static let workItemUpdated = LocalizedStringResource("Updated", bundle: .module)
     public static let loadProjectsFailed = LocalizedStringResource("Couldn’t load projects.", bundle: .module)
     public static let loadingProjects = LocalizedStringResource("Loading projects…", bundle: .module)
@@ -128,13 +125,13 @@ public enum ProjectsWords {
         densityComfortable, densitySpacious, onTrack, atRisk, offTrack, activeProjectsCountLabel,
         overdueLabel, dueToday, openWork, completedWork, blockedWork, noProjectsYet,
         noProjectsDescription, bucketToPlan, bucketToday, bucketNextWeek, bucketLater, myWorkEmpty,
-        myWorkEmptyDescription, moveToBucket, markComplete, reopenItem, selectItems, clearSelection,
+        myWorkEmptyDescription, moveToBucket, markDone, reopenItem, selectItems, clearSelection,
         noProjectEmpty, noProjectEmptyDescription, filterMineOnly, filterOverdueOnly, hideCompleted,
         filterByPriority, searchWorkItemsPrompt, noMatchingItems, noMatchingItemsHint, resetFilters,
         quickAddPlaceholder, itemTitlePlaceholder,
         itemDescription, itemDescriptionPlaceholder, statusLabel, priorityLabel, assigneeLabel,
         unassigned, dueDateLabel, startDateLabel, estimateLabel, noDueDate, deleteItem,
-        deleteItemConfirm, workItemUpdated, loadProjectsFailed, loadingProjects,
+        workItemUpdated, loadProjectsFailed, loadingProjects,
         priorityNone, priorityLow, priorityMedium, priorityHigh, priorityUrgent,
     ]
 }

@@ -137,8 +137,7 @@ struct BoardWipLine: View {
         return HStack(spacing: Spacing.space0_5) {
             if places > Self.segmentsMax {
                 GeometryReader { proxy in
-                    Capsule()
-                        .fill(Brand.progressTrack)
+                    emptyPlace
                         .overlay(alignment: .leading) {
                             Capsule()
                                 .fill(meter.level == .over ? past : filled)
@@ -148,13 +147,22 @@ struct BoardWipLine: View {
                 }
             } else {
                 ForEach(0..<places, id: \.self) { place in
-                    Capsule()
-                        .fill(place >= meter.count ? Brand.progressTrack : (place >= meter.limit ? past : filled))
+                    if place >= meter.count {
+                        emptyPlace
+                    } else {
+                        Capsule().fill(place >= meter.limit ? past : filled)
+                    }
                 }
             }
         }
         .frame(height: Spacing.space1)
         .frame(maxWidth: .infinity)
+    }
+
+    /// A place the cards have not filled is a hollow capsule in the text ink: its edge is the contrast the well needs,
+    /// and the hollow says "empty" without colour (A11Y-14). The progress track is a bar's ground, too faint on a well.
+    private var emptyPlace: some View {
+        Capsule().strokeBorder(Brand.inkTertiary, lineWidth: Stroke.strokeHairline)
     }
 
     private func words(_ meter: WipMeter) -> some View {

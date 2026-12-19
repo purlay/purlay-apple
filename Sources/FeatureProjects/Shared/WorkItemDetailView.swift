@@ -173,7 +173,7 @@ public struct WorkItemDetailView: View {
 
                         Button(action: toggleCompletion) {
                             Label {
-                                Text(selectedState == .done ? ProjectsWords.reopenItem : ProjectsWords.markComplete)
+                                Text(selectedState == .done ? ProjectsWords.reopenItem : ProjectsWords.markDone)
                             } icon: {
                                 Image(
                                     systemName: selectedState == .done

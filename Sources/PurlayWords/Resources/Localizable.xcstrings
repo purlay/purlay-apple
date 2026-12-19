@@ -2287,6 +2287,17 @@
         }
       }
     },
+    "Moved to %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taşındı: %@"
+          }
+        }
+      }
+    },
     "Muted": {
       "localizations": {
         "tr": {
@@ -3732,17 +3743,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu işlem %lld işi kalıcı olarak siler ve geri alınamaz."
-          }
-        }
-      }
-    },
-    "This permanently removes the work item and cannot be undone.": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu işlem işi kalıcı olarak siler ve geri alınamaz."
           }
         }
       }
