@@ -2063,6 +2063,7 @@ private actor DemoBackend {
                 let statusID =
                     (jsonObj?["statusId"] as? String).flatMap(Uuid.init)
                     ?? pid.flatMap { projectDetails[$0]?.statuses.first?.id }
+                if let pid, let statusID, let refusal = wipRefusal(projectID: pid, into: statusID) { return refusal }
                 let typeID =
                     (jsonObj?["typeId"] as? String).flatMap(Uuid.init)
                     ?? pid.flatMap { projectDetails[$0]?.types.first?.id }
@@ -2159,7 +2160,13 @@ private actor DemoBackend {
     /// A move into a column held at a refusing limit is refused, as the server does (`WIP_LIMIT_REACHED`, D-396). Its cards
     /// are the status's items whose type holds no others.
     private func wipRefusal(moving item: WorkItem, into statusID: Uuid) -> HTTPResponse? {
-        guard item.statusId != statusID, let pid = item.projectId, let detail = projectDetails[pid],
+        guard item.statusId != statusID, let pid = item.projectId else { return nil }
+        return wipRefusal(projectID: pid, into: statusID)
+    }
+
+    /// A hard limit's refusal of one more card in `statusID`, moved there or made there, as the server gives it.
+    private func wipRefusal(projectID pid: Uuid, into statusID: Uuid) -> HTTPResponse? {
+        guard let detail = projectDetails[pid],
             let status = detail.statuses.first(where: { $0.id == statusID }),
             let limit = status.wipLimit, status.wipMode == .hard
         else { return nil }

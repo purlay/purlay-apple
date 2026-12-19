@@ -127,7 +127,7 @@ struct CalendarDragPreview: View {
     }
 }
 
-/// An item's menu on the Calendar: open it, copy its key, move it to today, clear its days.
+/// An item's menu on the Calendar: open it, copy its key, move it a day either way or to today, clear its days.
 struct CalendarItemMenu: View {
     let item: WorkItem
     let context: CalendarContext
@@ -155,6 +155,27 @@ struct CalendarItemMenu: View {
             }
         }
         Divider()
+        if item.startsOn != nil || item.dueOn != nil {
+            // The phone's agenda cannot be dragged: a day either way is here as well as for VoiceOver.
+            Button {
+                actions.change(item, CalendarLayout.moved(WorkItemDays(item), by: -1))
+            } label: {
+                Label {
+                    Text(ProjectsWords.calendarMoveDayEarlier)
+                } icon: {
+                    Image(systemName: "chevron.backward")
+                }
+            }
+            Button {
+                actions.change(item, CalendarLayout.moved(WorkItemDays(item), by: 1))
+            } label: {
+                Label {
+                    Text(ProjectsWords.calendarMoveDayLater)
+                } icon: {
+                    Image(systemName: "chevron.forward")
+                }
+            }
+        }
         Button {
             actions.change(item, CalendarLayout.placed(WorkItemDays(item), on: context.today))
         } label: {

@@ -566,6 +566,11 @@ private actor MacDemoBackend {
                 return jsonResponse(200, filterWorkItems(workspaceID: workspaceID, query: query))
             }
             if method == "POST", let body, let req = try? decoder.decode(CreateWorkItemRequest.self, from: body) {
+                if let pid = req.projectId, let statusID = req.statusId,
+                    let refusal = wipRefusal(workspaceID: workspaceID, projectID: pid, into: statusID)
+                {
+                    return refusal
+                }
                 let item = createWorkItem(workspaceID: workspaceID, req: req)
                 return jsonResponse(201, item)
             }
@@ -1099,9 +1104,15 @@ private actor MacDemoBackend {
     /// are the status's items whose type holds no others.
     private func wipRefusal(workspaceID: Uuid, moving itemID: Uuid, into statusID: Uuid) -> HTTPResponse? {
         let items = workItemsByWorkspace[workspaceID] ?? []
-        guard let item = items.first(where: { $0.id == itemID }), item.statusId != statusID,
-            let pid = item.projectId,
-            let project = projectsByWorkspace[workspaceID]?.first(where: { $0.id == pid }),
+        guard let item = items.first(where: { $0.id == itemID }), item.statusId != statusID, let pid = item.projectId
+        else { return nil }
+        return wipRefusal(workspaceID: workspaceID, projectID: pid, into: statusID)
+    }
+
+    /// A hard limit's refusal of one more card in `statusID`, moved there or made there, as the server gives it.
+    private func wipRefusal(workspaceID: Uuid, projectID pid: Uuid, into statusID: Uuid) -> HTTPResponse? {
+        let items = workItemsByWorkspace[workspaceID] ?? []
+        guard let project = projectsByWorkspace[workspaceID]?.first(where: { $0.id == pid }),
             let status = project.statuses.first(where: { $0.id == statusID }),
             let limit = status.wipLimit, status.wipMode == .hard
         else { return nil }

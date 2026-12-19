@@ -30,6 +30,7 @@ struct WorkItemCard<MenuItems: View>: View {
     @State private var isToggleHovered = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var isDone: Bool { item.state == .done }
 
@@ -237,8 +238,15 @@ struct WorkItemCard<MenuItems: View>: View {
         )
     }
 
+    /// At the accessibility text sizes the foot's facts stack, so a card never grows past its column.
+    private var footLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space1))
+            : AnyLayout(HStackLayout(spacing: Spacing.space2))
+    }
+
     private var foot: some View {
-        HStack(spacing: Spacing.space2) {
+        footLayout {
             if let assignee {
                 ProjectAvatarChip(
                     user: assignee,

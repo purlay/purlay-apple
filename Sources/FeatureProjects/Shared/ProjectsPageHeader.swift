@@ -10,6 +10,14 @@ struct ProjectsPageHeader<Trailing: View, Meta: View>: View {
     @ViewBuilder var trailing: () -> Trailing
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// At the accessibility text sizes the page's actions go under its title, so neither is broken a letter at a time.
+    private var layout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space2))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.space3))
+    }
 
     private var titleStyle: TypeStyle {
         #if os(macOS)
@@ -32,7 +40,7 @@ struct ProjectsPageHeader<Trailing: View, Meta: View>: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: Spacing.space3) {
+        layout {
             VStack(alignment: .leading, spacing: Spacing.space1_5) {
                 HStack(alignment: .center, spacing: Spacing.space2) {
                     Text(title)
@@ -47,7 +55,9 @@ struct ProjectsPageHeader<Trailing: View, Meta: View>: View {
                 meta()
             }
 
-            Spacer(minLength: Spacing.space2)
+            if !dynamicTypeSize.isAccessibilitySize {
+                Spacer(minLength: Spacing.space2)
+            }
 
             trailing()
         }
