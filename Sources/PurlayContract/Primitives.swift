@@ -58,7 +58,7 @@ public struct Uuid: Sendable, Hashable, Comparable, Codable, CustomStringConvert
 /// back as `.001Z` and a server that compares the instant it sent (`expectedUpdatedAt`) would refuse it.
 public struct Timestamp: Sendable, Hashable, Comparable, Codable, CustomStringConvertible {
     public let date: Date
-    /// The server's own spelling, when it came from one.
+    /// The server's own spelling, when it came from one with its milliseconds.
     private let spelled: String?
 
     public init(_ date: Date) {
@@ -72,12 +72,13 @@ public struct Timestamp: Sendable, Hashable, Comparable, Codable, CustomStringCo
     public init?(_ string: String) {
         if let parsed = try? Date(string, strategy: Self.withFraction) {
             date = parsed
+            spelled = string
         } else if let parsed = try? Date(string, strategy: Self.withoutFraction) {
             date = parsed
+            spelled = nil
         } else {
             return nil
         }
-        spelled = string
     }
 
     public var description: String { spelled ?? Self.spell(date) }
