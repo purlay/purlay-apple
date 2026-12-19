@@ -1221,7 +1221,9 @@ final class FakeServer: HTTPTransport {
                 if body?.keys.contains("estimateMinutes") == true {
                     item.estimateMinutes = body?["estimateMinutes"] as? Int
                 }
-                item.updatedAt = Timestamp(Date(timeIntervalSince1970: (Date().timeIntervalSince1970 * 1000).rounded(.down) / 1000))
+                // To the millisecond, as the server keeps it.
+                let milliseconds = (Date().timeIntervalSince1970 * 1000).rounded(.down)
+                item.updatedAt = Timestamp(Date(timeIntervalSince1970: milliseconds / 1000))
                 state.withLock { $0.workItems[at] = item }
                 let changed = ChangedWorkItem(
                     assigneeId: item.assigneeId, body: item.body, bodyFormat: item.bodyFormat,
