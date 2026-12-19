@@ -3282,6 +3282,17 @@
         }
       }
     },
+    "Someone else changed this item. Its latest version is shown; try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu işi başka biri değiştirdi. En son hâli gösteriliyor; yeniden deneyin."
+          }
+        }
+      }
+    },
     "Someone else changed this question or decision first. It now shows their change; review it and try again.": {
       "localizations": {
         "tr": {

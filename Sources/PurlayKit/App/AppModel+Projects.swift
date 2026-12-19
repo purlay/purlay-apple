@@ -429,23 +429,32 @@ extension AppModel {
         set(\.projectId, to: projectID)
         applyWorkItemUpdate(optimistic)
 
-        // A guarded change made over this app's own earlier change of the item (a key held, a day moved twice) is
-        // guarded by what that change left, once it lands: the copy the caller read still holds the instant before it.
+        // Guarded changes of one item leave in order, each after the one before has landed (a key held, a day moved
+        // twice). One that asks for an instant this app's own chain wrote or started from is guarded by what the last
+        // change left instead: the copy the caller read still holds an instant before it. Somebody else's change in
+        // between still makes the server refuse.
         var guardedBy = expectedUpdatedAt
         var landed: AsyncStream<Timestamp?>.Continuation?
         if let asked = expectedUpdatedAt {
-            if let earlier = ownGuardedWrites[item.id], earlier.from == asked, let left = await earlier.left.value {
-                guardedBy = left
-            }
-            guard context == contextGeneration else { return nil }
+            let before = ownGuardedWrites[item.id]
             let (stream, continuation) = AsyncStream<Timestamp?>.makeStream()
             landed = continuation
-            ownGuardedWrites[item.id] = OwnGuardedWrite(
-                from: asked,
-                left: Task {
-                    for await value in stream { return value }
-                    return nil
-                })
+            var chain = before ?? OwnGuardedWrites()
+            chain.known.insert(asked)
+            chain.last = Task {
+                for await value in stream { return value }
+                return nil
+            }
+            ownGuardedWrites[item.id] = chain
+            if let previous = before?.last, let left = await previous.value,
+                before?.known.contains(asked) == true
+            {
+                guardedBy = left
+            }
+            guard context == contextGeneration else {
+                continuation.finish()
+                return nil
+            }
         }
         defer { landed?.finish() }
 
@@ -467,12 +476,25 @@ extension AppModel {
                     status: statusID,
                     title: title))
             let saved = WorkItem(changed: changed)
+            if landed != nil { ownGuardedWrites[item.id]?.known.insert(saved.updatedAt) }
             landed?.yield(saved.updatedAt)
             applyWorkItemUpdate(saved)
             return saved
         } catch {
             landed?.yield(nil)
             guard context == contextGeneration else { return nil }
+            if (error as? APIError)?.code == .workItemChanged {
+                // Somebody else's change came first: the cached copy is stale, so it and this app's chain of guarded
+                // changes give way to the item as the server has it now.
+                ownGuardedWrites[item.id] = nil
+                say(.workItemChangedElsewhere)
+                if let latest = try? await api.getWorkItem(workspaceId: workspace.id.value, itemId: item.id.value),
+                    context == contextGeneration
+                {
+                    applyWorkItemUpdate(latest)
+                }
+                return nil
+            }
             var current = findCachedWorkItem(id: item.id) ?? optimistic
             for revert in reverts { revert(&current) }
             applyWorkItemUpdate(current)

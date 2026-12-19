@@ -100,6 +100,15 @@ struct ProjectSectionPickerBar: View {
                 }
             }
             .scrollIndicators(.hidden)
+            // The row scrolls sideways on a phone: its trailing edge fades rather than cutting a chip off, so more reads
+            // as more.
+            .mask {
+                HStack(spacing: 0) {
+                    Rectangle()
+                    LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: Spacing.space6)
+                }
+            }
 
             Button {
                 onCreateWorkItem()

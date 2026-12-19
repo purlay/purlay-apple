@@ -91,6 +91,9 @@ extension EngineWords {
         case .wipLimitReached(let status, let limit):
             LocalizedStringResource(
                 "“\(status)” is at its limit of \(limit). Finish or move an item there first.", bundle: .module)
+        case .workItemChangedElsewhere:
+            LocalizedStringResource(
+                "Someone else changed this item. Its latest version is shown; try again.", bundle: .module)
         case .blockedByOpenItem:
             LocalizedStringResource(
                 "This item waits on open work. Finish what blocks it first.", bundle: .module)

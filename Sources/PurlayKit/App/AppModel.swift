@@ -59,6 +59,8 @@ public struct Notice: Equatable, Identifiable, Sendable {
         case wipLimitReached(status: String, limit: Int)
         /// An item cannot be finished while what blocks it is open (`BLOCKED_BY_OPEN_ITEM`).
         case blockedByOpenItem
+        /// A guarded change was refused because somebody else changed the item first; its latest is shown.
+        case workItemChangedElsewhere
         case joinFailed
         case leaveFailed
         case lastMember
@@ -337,9 +339,8 @@ public final class AppModel {
     var projectsGeneration = 0
     var myWorkGeneration = 0
     var doneLatelyGeneration = 0
-    /// This app's guarded changes of each item: the instant each was guarded by, and what it left once it landed (`nil`
-    /// for one refused). A later guarded change that asks for the same instant is guarded by what the earlier one left.
-    var ownGuardedWrites: [Uuid: OwnGuardedWrite] = [:]
+    /// This app's guarded changes of each item, chained: the instants they asked for and left, and the last one sent.
+    var ownGuardedWrites: [Uuid: OwnGuardedWrites] = [:]
     var workItemsGeneration = 0
     public internal(set) var unresolvedChannelID: Uuid?
     public internal(set) var unresolvedItems: [Message] = []
@@ -1875,8 +1876,9 @@ struct SharedServer {
     var releaseSends: (_ signOut: UUID) -> Void = { _ in }
 }
 
-/// One guarded change of an item this app sent: what it was guarded by, and what it left.
-struct OwnGuardedWrite {
-    let from: Timestamp
-    let left: Task<Timestamp?, Never>
+/// The guarded changes of one item this app sent: every instant they were guarded by or left, and the last of them,
+/// which tells what it left once it lands (`nil` for one refused).
+struct OwnGuardedWrites {
+    var known: Set<Timestamp> = []
+    var last: Task<Timestamp?, Never>?
 }

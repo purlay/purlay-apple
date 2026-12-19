@@ -61,4 +61,81 @@ struct DayMoveWireTests {
             await h.model.updateWorkItem(second, dueOn: .some("2026-12-22"), expectedUpdatedAt: second.updatedAt)
                 != nil)
     }
+
+    @Test("three moves made while the first is in flight (an arrow key held) are all taken, in order")
+    func threeMovesInFlightTaken() async throws {
+        let it = item(updatedAt: "2026-12-18T09:30:41.003Z")
+        let h = ModelHarness()
+        h.server.edit { $0.workItems = [it] }
+        await h.signedIn()
+        await h.model.openProjects(section: .myWork)
+        let gate = Gate()
+        h.server.edit { $0.workItemPatchGate = gate }
+        let read = try #require(h.model.findCachedWorkItem(id: it.id))
+        var moves: [Task<WorkItem?, Never>] = []
+        for (offset, day) in ["2026-12-21", "2026-12-22", "2026-12-23"].enumerated() {
+            let copy = try #require(h.model.findCachedWorkItem(id: it.id))
+            moves.append(
+                Task { await h.model.updateWorkItem(copy, dueOn: .some(day), expectedUpdatedAt: read.updatedAt) })
+            try await Task.sleep(for: .milliseconds(20 + offset))
+        }
+        await gate.open()
+        h.server.edit { $0.workItemPatchGate = nil }
+        for move in moves { #expect(await move.value != nil) }
+        #expect(h.model.findCachedWorkItem(id: it.id)?.dueOn == "2026-12-23")
+    }
+
+    @Test("a move asking for what the first move left, made while a second is in flight, is taken")
+    func moveAfterFirstLandedTaken() async throws {
+        let it = item(updatedAt: "2026-12-18T09:30:41.004Z")
+        let h = ModelHarness()
+        h.server.edit { $0.workItems = [it] }
+        await h.signedIn()
+        await h.model.openProjects(section: .myWork)
+        let read = try #require(h.model.findCachedWorkItem(id: it.id))
+        let first = try #require(
+            await h.model.updateWorkItem(read, dueOn: .some("2026-12-21"), expectedUpdatedAt: read.updatedAt))
+        let gate = Gate()
+        h.server.edit { $0.workItemPatchGate = gate }
+        let second = Task {
+            await h.model.updateWorkItem(first, dueOn: .some("2026-12-22"), expectedUpdatedAt: first.updatedAt)
+        }
+        try await Task.sleep(for: .milliseconds(20))
+        let third = Task {
+            await h.model.updateWorkItem(first, dueOn: .some("2026-12-23"), expectedUpdatedAt: first.updatedAt)
+        }
+        try await Task.sleep(for: .milliseconds(20))
+        await gate.open()
+        h.server.edit { $0.workItemPatchGate = nil }
+        #expect(await second.value != nil)
+        #expect(await third.value != nil)
+    }
+
+    @Test(
+        "a move refused because somebody else changed the item says so, reads the item again, and the next move is taken"
+    )
+    func somebodyElseFirst() async throws {
+        let it = item(updatedAt: "2026-12-18T09:30:41.005Z")
+        let h = ModelHarness()
+        h.server.edit { $0.workItems = [it] }
+        await h.signedIn()
+        await h.model.openProjects(section: .myWork)
+        let read = try #require(h.model.findCachedWorkItem(id: it.id))
+        let theirs = Timestamp("2026-12-18T10:00:00.007Z")
+        h.server.edit { state in
+            if let at = state.workItems.firstIndex(where: { $0.id == it.id }) {
+                state.workItems[at].title = "Renamed elsewhere"
+                state.workItems[at].updatedAt = theirs ?? state.workItems[at].updatedAt
+            }
+        }
+        #expect(
+            await h.model.updateWorkItem(read, dueOn: .some("2026-12-21"), expectedUpdatedAt: read.updatedAt) == nil)
+        #expect(h.model.notices.map(\.kind).contains(.workItemChangedElsewhere))
+        let latest = try #require(h.model.findCachedWorkItem(id: it.id))
+        #expect(latest.title == "Renamed elsewhere")
+        #expect(latest.dueOn == "2026-12-20")
+        #expect(
+            await h.model.updateWorkItem(latest, dueOn: .some("2026-12-21"), expectedUpdatedAt: latest.updatedAt) != nil
+        )
+    }
 }
