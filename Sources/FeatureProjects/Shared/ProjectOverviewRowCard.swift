@@ -25,7 +25,7 @@ struct ProjectOverviewRowCard: View {
 
     private var borderColor: Color {
         if contrast == .increased { return Brand.borderStrong }
-        return isHovered ? Brand.controlEdgeHover : Brand.workBorder
+        return isHovered ? Brand.buttonEdgeHover : Brand.workBorder
     }
 
     private var progressFraction: Double {

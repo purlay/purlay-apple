@@ -68,7 +68,7 @@ struct WorkItemCard: View {
     private var cardBorderColor: Color {
         if isSelected { return Brand.accent }
         if contrast == .increased { return Brand.borderStrong }
-        return isHovered ? Brand.controlEdgeHover : Brand.workBorder
+        return isHovered ? Brand.buttonEdgeHover : Brand.workBorder
     }
 
     private var dueForeground: Color {

@@ -72,7 +72,7 @@ struct DraftsView: View {
                     .font(.body.weight(.semibold))
                     .foregroundStyle(Brand.accentText)
                     .frame(width: 32, height: 32)
-                    .background(Brand.accentSubtle, in: .rect(cornerRadius: Radius.radiusLg))
+                    .background(Brand.accentSubtle, in: .rect(cornerRadius: Radius.radiusMd))
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: channel.type == .directMessage ? channel.title : "#\(channel.title)")

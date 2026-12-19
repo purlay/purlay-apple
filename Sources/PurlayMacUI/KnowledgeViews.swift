@@ -71,9 +71,9 @@ struct KnowledgeHeader: View {
                 if let work = root.thread?.githubWork, !work.isEmpty { GitHubWorkChips(links: work) }
             }
             .padding(Spacing.space3)
-            .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radiusLg))
+            .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radiusMd))
             .overlay {
-                RoundedRectangle(cornerRadius: Radius.radiusLg)
+                RoundedRectangle(cornerRadius: Radius.radiusMd)
                     .strokeBorder(Brand.borderSubtle, lineWidth: Stroke.strokeHairline)
             }
             .padding(.horizontal, Spacing.space4)

@@ -44,6 +44,20 @@ struct GeneratorTests {
             """#.utf8)
     }
 
+    @Test("a field a later server made required reads an older server's answer that omits it as that server meant")
+    func requiredSince() throws {
+        let text = try models(
+            #""ProjectStatus":{"type":"object","required":["id","wipLimit","wipMode"],"properties":{"id":{"type":"string"},"#
+                + #""wipLimit":{"anyOf":[{"type":"integer"},{"type":"null"}]},"#
+                + #""wipMode":{"anyOf":[{"const":"soft","type":"string"},{"const":"hard","type":"string"}]}}}"#)
+        #expect(
+            text.contains(
+                "self.wipLimit = container.contains(.wipLimit) ? try container.decode(Int?.self, forKey: .wipLimit) : nil"))
+        #expect(text.contains("container.contains(.wipMode) ?"))
+        #expect(text.contains(": .soft"))
+        #expect(text.contains("self.id = try container.decode(String.self, forKey: .id)"))
+    }
+
     @Test("generates the bundle's owners and derives typed frame cases from wire tags")
     func moduleOwnership() throws {
         let contract = ownershipContract(frameOwners: #"{"MORE":"notes","FIND":"notes"}"#)

@@ -71,10 +71,16 @@ public enum Brand {
     public static let workSelected = Color(Colors.tableSelected)
     public static let workBorder = Color(Colors.tableBorder)
     public static let workDivider = Color(Colors.tableDivider)
-    public static let workNavSurface = Color(Colors.workNavSurface)
-    public static let workNavSelected = Color(Colors.workNavSelected)
-    public static let workNavHover = Color(Colors.workNavHover)
-    public static let workNavBorder = Color(Colors.workNavBorder)
+    /// The neutral count badge of a Projects place (My work, No project) and a sidebar page (D-400, D-438).
+    public static let workNavCount = Color(Colors.workNavCount)
+    /// A Board column's well: a grey a tone off the white page in light, a step below it in the dark themes (D-418, D-421).
+    public static let boardWell = Color(Colors.boardWell)
+    public static let timelineToday = Color(Colors.timelineToday)
+    public static let timelineTodayInk = Color(Colors.timelineTodayInk)
+    public static let timelineWeekend = Color(Colors.timelineWeekend)
+    public static let timelineHatch = Color(Colors.timelineHatch)
+    public static let timelineSummary = Color(Colors.timelineSummary)
+    public static let timelineConflict = Color(Colors.timelineConflict)
     public static let progressTrack = Color(Colors.progressTrack)
 
     // MARK: Borders
@@ -82,8 +88,13 @@ public enum Brand {
     public static let borderDefault = Color(Colors.borderDefault)
     public static let borderStrong = Color(Colors.borderStrong)
     public static let edgeContainer = Color(Colors.edgeContainer)
-    public static let controlEdge = Color(Colors.controlEdge)
-    public static let controlEdgeHover = Color(Colors.controlEdgeHover)
+    /// A secondary button's resting edge: soft, never a dark frame (D-400).
+    public static let buttonEdge = Color(Colors.buttonEdge)
+    public static let buttonEdgeHover = Color(Colors.buttonEdgeHover)
+    /// A text field's, a search's and a field-like picker's edge, in every product (D-400).
+    public static let fieldEdge = Color(Colors.fieldEdge)
+    public static let fieldEdgeHover = Color(Colors.fieldEdgeHover)
+    public static let fieldEdgeBottom = Color(Colors.fieldEdgeBottom)
     public static let composerRest = Color(Colors.composerRest)
     public static let composerFocus = Color(Colors.composerFocus)
 

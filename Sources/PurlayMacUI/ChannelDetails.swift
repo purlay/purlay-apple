@@ -159,10 +159,10 @@ struct ChannelDetails: View {
                         Task { await model.setStarred(!channel.starred, channel) }
                     }
                 }
-                .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radius2xl))
-                .clipShape(.rect(cornerRadius: Radius.radius2xl))
+                .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radiusOverlay))
+                .clipShape(.rect(cornerRadius: Radius.radiusOverlay))
                 .overlay {
-                    RoundedRectangle(cornerRadius: Radius.radius2xl)
+                    RoundedRectangle(cornerRadius: Radius.radiusOverlay)
                         .strokeBorder(Brand.workBorder, lineWidth: Stroke.strokeHairline)
                 }
                 BookmarkDetails(model: model, channel: channel)
@@ -192,7 +192,7 @@ struct ChannelDetails: View {
                         .overlay {
                             RoundedRectangle(cornerRadius: Radius.radiusControl)
                                 .strokeBorder(
-                                    isOpen || notificationHover ? Brand.controlEdgeHover : Brand.borderSubtle,
+                                    isOpen || notificationHover ? Brand.buttonEdgeHover : Brand.borderSubtle,
                                     lineWidth: Stroke.strokeHairline
                                 )
                         }
@@ -275,9 +275,9 @@ struct ChannelDetails: View {
                     }
                 }
                 .padding(Spacing.space3)
-                .background(Brand.surface050, in: .rect(cornerRadius: Radius.radiusLg))
+                .background(Brand.surface050, in: .rect(cornerRadius: Radius.radiusMd))
                 .overlay {
-                    RoundedRectangle(cornerRadius: Radius.radiusLg)
+                    RoundedRectangle(cornerRadius: Radius.radiusMd)
                         .strokeBorder(Brand.borderSubtle, lineWidth: Stroke.strokeHairline)
                 }
                 .padding(Spacing.space3)
@@ -490,7 +490,7 @@ private struct ChannelMemberRow: View {
             }
             .padding(.horizontal, Spacing.space2)
             .padding(.vertical, Spacing.space1)
-            .background(hovering && !isSelf ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusLg))
+            .background(hovering && !isSelf ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusMd))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

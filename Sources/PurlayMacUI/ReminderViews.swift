@@ -184,7 +184,7 @@ private struct ReminderRow: View {
         }
         .padding(.horizontal, Spacing.space2)
         .padding(.vertical, 6)
-        .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusLg))
+        .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusMd))
         .onHover { hovering = $0 }
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
     }

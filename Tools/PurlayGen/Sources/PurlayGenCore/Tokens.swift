@@ -51,10 +51,17 @@ public enum TokenGenerator {
         var raw: [String: [String: String]] = [:]
         var order: [(String, String)] = []
         for token in list {
-            guard let name = token["name"] as? String, let value = token["value"] as? [String: String] else {
+            guard let name = token["name"] as? String else {
                 throw GenerationError("a colour token has no name or no value by theme")
             }
-            raw[name] = value
+            if let value = token["value"] as? [String: String] {
+                raw[name] = value
+            } else if let reference = token["value"] as? String, reference.hasPrefix("{"), reference.hasSuffix("}") {
+                // A whole-token alias (`"value": "{table-page}"`): the other token's value in every theme.
+                raw[name] = Dictionary(uniqueKeysWithValues: themes.map { ($0, reference) })
+            } else {
+                throw GenerationError("a colour token has no name or no value by theme")
+            }
             order.append((name, token["usage"] as? String ?? ""))
         }
         return try order.map { name, usage in

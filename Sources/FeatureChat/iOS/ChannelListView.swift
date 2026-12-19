@@ -257,9 +257,9 @@ struct ChannelListView: View {
         .padding(.leading, Spacing.space3)
         .padding(.trailing, Spacing.space1)
         .padding(.vertical, Spacing.space0_5)
-        .background(Brand.warningSubtle, in: RoundedRectangle(cornerRadius: Radius.radiusLg, style: .continuous))
+        .background(Brand.warningSubtle, in: RoundedRectangle(cornerRadius: Radius.radiusMd, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: Radius.radiusLg, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.radiusMd, style: .continuous)
                 .strokeBorder(Brand.hairline(contrast), lineWidth: Stroke.strokeHairline)
         }
     }
@@ -417,7 +417,7 @@ struct ChannelListView: View {
                 size: 32,
                 presence: channel.peer.flatMap { model.chat.presence[$0.id] })
         } else {
-            RoundedRectangle(cornerRadius: Radius.radiusLg, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.radiusMd, style: .continuous)
                 .fill(channelTileFill(channel))
                 .frame(width: 32, height: 32)
                 .overlay {

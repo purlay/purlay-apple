@@ -703,7 +703,7 @@ struct MessageHistoryRow: View {
             .padding(.horizontal, Spacing.space3)
             .padding(.vertical, 6)
             .frame(minHeight: 34)
-            .background(Brand.accentSubtle, in: RoundedRectangle(cornerRadius: Radius.radiusLg, style: .continuous))
+            .background(Brand.accentSubtle, in: RoundedRectangle(cornerRadius: Radius.radiusMd, style: .continuous))
             .frame(minHeight: Size.sizeTouch, alignment: .leading)
             .contentShape(Rectangle())
         }

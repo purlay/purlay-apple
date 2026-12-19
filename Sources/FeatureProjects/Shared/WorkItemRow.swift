@@ -325,7 +325,7 @@ struct WorkItemRow: View {
                 .overlay {
                     Capsule()
                         .strokeBorder(
-                            isOpen || isStatusHovered ? Brand.controlEdgeHover : .clear,
+                            isOpen || isStatusHovered ? Brand.buttonEdgeHover : .clear,
                             lineWidth: Stroke.strokeHairline
                         )
                 }

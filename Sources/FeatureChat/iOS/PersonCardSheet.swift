@@ -82,7 +82,7 @@ struct PersonCardSheet: View {
                         }
                         .padding(Spacing.space3)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .purlayCard(cornerRadius: Radius.radiusLg)
+                        .purlayCard(cornerRadius: Radius.radiusMd)
                     }
 
                     if let zone = card?.timeZone {

@@ -74,9 +74,9 @@ struct OnboardingCard<Content: View>: View {
         }
         .padding(Spacing.space8)
         .frame(width: Size.sizeDialog - Spacing.space16)
-        .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radius2xl * 2))
+        .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radiusOverlay * 2))
         .overlay {
-            RoundedRectangle(cornerRadius: Radius.radius2xl * 2)
+            RoundedRectangle(cornerRadius: Radius.radiusOverlay * 2)
                 .strokeBorder(Brand.borderDefault, lineWidth: Stroke.strokeHairline)
                 .allowsHitTesting(false)
         }

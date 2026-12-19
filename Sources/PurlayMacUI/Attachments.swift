@@ -193,9 +193,9 @@ private struct UploadChip: View {
         }
         .padding(.horizontal, Spacing.space2)
         .padding(.vertical, Spacing.space1)
-        .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radiusLg))
+        .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radiusMd))
         .overlay {
-            RoundedRectangle(cornerRadius: Radius.radiusLg)
+            RoundedRectangle(cornerRadius: Radius.radiusMd)
                 .strokeBorder(Brand.borderSubtle, lineWidth: Stroke.strokeHairline)
         }
         .frame(maxWidth: Size.sizeAttachment)
@@ -419,9 +419,9 @@ private struct FileChip: View {
         .padding(.horizontal, Spacing.space3)
         .padding(.vertical, Spacing.space2)
         .frame(maxWidth: Size.sizeAttachment, alignment: .leading)
-        .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radiusLg))
+        .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radiusMd))
         .overlay {
-            RoundedRectangle(cornerRadius: Radius.radiusLg)
+            RoundedRectangle(cornerRadius: Radius.radiusMd)
                 .strokeBorder(Brand.borderSubtle, lineWidth: Stroke.strokeHairline)
         }
     }

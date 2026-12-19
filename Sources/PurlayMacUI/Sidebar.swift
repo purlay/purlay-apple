@@ -199,10 +199,10 @@ struct SidebarView: View {
         }
         .background(
             searchHovering ? Brand.navHover : Brand.surfaceRaised2.opacity(0.92),
-            in: .rect(cornerRadius: Radius.radiusLg)
+            in: .rect(cornerRadius: Radius.radiusMd)
         )
         .overlay {
-            RoundedRectangle(cornerRadius: Radius.radiusLg)
+            RoundedRectangle(cornerRadius: Radius.radiusMd)
                 .strokeBorder(
                     searchHovering ? Brand.borderDefault : Brand.navBorder,
                     lineWidth: Stroke.strokeHairline
@@ -235,12 +235,12 @@ struct SidebarView: View {
         .padding(.leading, Spacing.space2_5)
         .padding(.trailing, Spacing.space1)
         .padding(.vertical, Spacing.space1)
-        .background(Brand.surfaceRaised2.opacity(0.92), in: .rect(cornerRadius: Radius.radiusLg))
+        .background(Brand.surfaceRaised2.opacity(0.92), in: .rect(cornerRadius: Radius.radiusMd))
         .overlay {
-            RoundedRectangle(cornerRadius: Radius.radiusLg)
+            RoundedRectangle(cornerRadius: Radius.radiusMd)
                 .strokeBorder(Brand.navBorder, lineWidth: Stroke.strokeHairline)
         }
-        .contentShape(.rect(cornerRadius: Radius.radiusLg))
+        .contentShape(.rect(cornerRadius: Radius.radiusMd))
         .onTapGesture { filterFocused = true }
     }
 
@@ -498,7 +498,7 @@ private struct BrowseChannelsRow: View {
             .contentShape(.rect)
             .background(
                 hovering ? Brand.navHover : .clear,
-                in: .rect(cornerRadius: Radius.radiusLg)
+                in: .rect(cornerRadius: Radius.radiusMd)
             )
         }
         .buttonStyle(.plain)
@@ -546,15 +546,15 @@ private struct DestinationRow: View {
             .background {
                 if selected {
                     if let activeNamespace {
-                        RoundedRectangle(cornerRadius: Radius.radiusLg)
+                        RoundedRectangle(cornerRadius: Radius.radiusMd)
                             .fill(Brand.navSelected)
                             .matchedGeometryEffect(id: "sidebar.chat.active", in: activeNamespace)
                     } else {
-                        RoundedRectangle(cornerRadius: Radius.radiusLg)
+                        RoundedRectangle(cornerRadius: Radius.radiusMd)
                             .fill(Brand.navSelected)
                     }
                 } else if hovering {
-                    RoundedRectangle(cornerRadius: Radius.radiusLg)
+                    RoundedRectangle(cornerRadius: Radius.radiusMd)
                         .fill(Brand.navHover)
                 }
             }
@@ -740,15 +740,15 @@ struct SidebarChannelRow: View {
         .background {
             if selected {
                 if let activeNamespace {
-                    RoundedRectangle(cornerRadius: Radius.radiusLg)
+                    RoundedRectangle(cornerRadius: Radius.radiusMd)
                         .fill(Brand.navSelected)
                         .matchedGeometryEffect(id: "sidebar.chat.active", in: activeNamespace)
                 } else {
-                    RoundedRectangle(cornerRadius: Radius.radiusLg)
+                    RoundedRectangle(cornerRadius: Radius.radiusMd)
                         .fill(Brand.navSelected)
                 }
             } else if hovering {
-                RoundedRectangle(cornerRadius: Radius.radiusLg)
+                RoundedRectangle(cornerRadius: Radius.radiusMd)
                     .fill(Brand.navHover)
             }
         }

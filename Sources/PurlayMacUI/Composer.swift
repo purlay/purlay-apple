@@ -165,7 +165,7 @@ struct ComposerView: View {
         // Floating glass composer dock with tonal elevation and focus ring.
         .modifier(
             ControlSurface(
-                radius: Radius.radius2xl,
+                radius: Radius.radiusOverlay,
                 borderColor: dropping ? Brand.accent : (state.isFocused ? Brand.composerFocus : Brand.composerRest),
                 borderWidth: dropping ? Stroke.strokeFocus : Stroke.strokeHairline
             )
@@ -511,7 +511,7 @@ struct InlineInformation: View {
         .font(.callout)
         .foregroundStyle(Brand.inkMuted)
         .padding(Spacing.space2)
-        .background(Brand.surface200.opacity(0.75), in: .rect(cornerRadius: Radius.radiusLg))
+        .background(Brand.surface200.opacity(0.75), in: .rect(cornerRadius: Radius.radiusMd))
     }
 }
 #endif

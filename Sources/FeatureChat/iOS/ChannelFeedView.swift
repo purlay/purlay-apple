@@ -387,7 +387,7 @@ struct ChannelFeedView: View {
                 .frame(width: 36, height: 36)
                 .background(
                     channel.incident != nil ? Brand.dangerSubtle : Brand.accentSubtle,
-                    in: RoundedRectangle(cornerRadius: Radius.radiusLg))
+                    in: RoundedRectangle(cornerRadius: Radius.radiusMd))
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: channel.title)
@@ -449,8 +449,8 @@ struct ChannelFeedView: View {
             .padding(.horizontal, Spacing.space3)
             .padding(.vertical, Spacing.space2)
             .frame(minHeight: Size.sizeTouch)
-            .background(Brand.dangerFill, in: RoundedRectangle(cornerRadius: Radius.radiusLg, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: Radius.radiusLg, style: .continuous))
+            .background(Brand.dangerFill, in: RoundedRectangle(cornerRadius: Radius.radiusMd, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Radius.radiusMd, style: .continuous))
         }
         .buttonStyle(.plain)
         .purlayPointerHover()

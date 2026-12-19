@@ -177,10 +177,10 @@ private struct CodeBlock: View {
                 }
             }
         }
-        .background(Brand.codeBg, in: .rect(cornerRadius: Radius.radiusLg))
-        .clipShape(.rect(cornerRadius: Radius.radiusLg))
+        .background(Brand.codeBg, in: .rect(cornerRadius: Radius.radiusMd))
+        .clipShape(.rect(cornerRadius: Radius.radiusMd))
         .overlay {
-            RoundedRectangle(cornerRadius: Radius.radiusLg)
+            RoundedRectangle(cornerRadius: Radius.radiusMd)
                 .strokeBorder(Brand.borderSubtle, lineWidth: Stroke.strokeHairline)
         }
         .onHover { hovering = $0 }
@@ -272,10 +272,10 @@ private struct TableBlock: View {
     var body: some View {
         ScrollView(.horizontal) { grid }
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            .background(Brand.surface050, in: .rect(cornerRadius: Radius.radiusLg))
-            .clipShape(.rect(cornerRadius: Radius.radiusLg))
+            .background(Brand.surface050, in: .rect(cornerRadius: Radius.radiusMd))
+            .clipShape(.rect(cornerRadius: Radius.radiusMd))
             .overlay {
-                RoundedRectangle(cornerRadius: Radius.radiusLg)
+                RoundedRectangle(cornerRadius: Radius.radiusMd)
                     .strokeBorder(Brand.borderSubtle, lineWidth: Stroke.strokeHairline)
             }
     }
@@ -431,10 +431,10 @@ private struct CSVBlockView: View {
                     }
                 }
             }
-            .background(Brand.surface000, in: .rect(cornerRadius: Radius.radiusLg))
-            .clipShape(.rect(cornerRadius: Radius.radiusLg))
+            .background(Brand.surface000, in: .rect(cornerRadius: Radius.radiusMd))
+            .clipShape(.rect(cornerRadius: Radius.radiusMd))
             .overlay {
-                RoundedRectangle(cornerRadius: Radius.radiusLg)
+                RoundedRectangle(cornerRadius: Radius.radiusMd)
                     .strokeBorder(Brand.borderSubtle, lineWidth: Stroke.strokeHairline)
             }
             .onHover { hovering = $0 }

@@ -383,7 +383,7 @@ struct SearchSheet: View {
                 .overlay {
                     RoundedRectangle(cornerRadius: Radius.radiusControl)
                         .strokeBorder(
-                            savedMenuHovering ? Brand.controlEdgeHover : Brand.controlEdge,
+                            savedMenuHovering ? Brand.buttonEdgeHover : Brand.buttonEdge,
                             lineWidth: Stroke.strokeHairline
                         )
                 }

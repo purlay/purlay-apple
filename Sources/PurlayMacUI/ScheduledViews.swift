@@ -99,9 +99,9 @@ struct ScheduleMessageSheet: View {
                     .scrollContentBackground(.hidden)
                     .padding(Spacing.space2)
                     .frame(minHeight: 100, maxHeight: 160)
-                    .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radiusLg))
+                    .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radiusMd))
                     .overlay {
-                        RoundedRectangle(cornerRadius: Radius.radiusLg)
+                        RoundedRectangle(cornerRadius: Radius.radiusMd)
                             .strokeBorder(Brand.borderDefault, lineWidth: Stroke.strokeHairline)
                     }
                     .accessibilityLabel("Message")
@@ -342,7 +342,7 @@ private struct ScheduledRow: View {
         }
         .padding(.horizontal, Spacing.space2)
         .padding(.vertical, 6)
-        .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusLg))
+        .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusMd))
         .onHover { hovering = $0 }
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
     }

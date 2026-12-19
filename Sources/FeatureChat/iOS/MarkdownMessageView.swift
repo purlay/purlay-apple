@@ -96,9 +96,9 @@ private struct MarkdownBlockView: View {
                 }
                 .padding(Spacing.space3)
             }
-            .background(Brand.surface050, in: RoundedRectangle(cornerRadius: Radius.radiusLg))
+            .background(Brand.surface050, in: RoundedRectangle(cornerRadius: Radius.radiusMd))
             .overlay {
-                RoundedRectangle(cornerRadius: Radius.radiusLg)
+                RoundedRectangle(cornerRadius: Radius.radiusMd)
                     .strokeBorder(Brand.hairline(contrast), lineWidth: Stroke.strokeHairline)
             }
         case .rule:

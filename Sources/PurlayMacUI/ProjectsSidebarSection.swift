@@ -173,11 +173,11 @@ private struct ProjectDestinationRow: View {
             .contentShape(.rect)
             .background {
                 if selected {
-                    RoundedRectangle(cornerRadius: Radius.radiusLg)
+                    RoundedRectangle(cornerRadius: Radius.radiusMd)
                         .fill(Brand.navSelected)
                         .matchedGeometryEffect(id: "sidebar.project.active", in: activeNamespace)
                 } else if hovering {
-                    RoundedRectangle(cornerRadius: Radius.radiusLg)
+                    RoundedRectangle(cornerRadius: Radius.radiusMd)
                         .fill(Brand.navHover)
                 }
             }
@@ -238,11 +238,11 @@ private struct ProjectNavRow: View {
             .contentShape(.rect)
             .background {
                 if selected {
-                    RoundedRectangle(cornerRadius: Radius.radiusLg)
+                    RoundedRectangle(cornerRadius: Radius.radiusMd)
                         .fill(Brand.navSelected)
                         .matchedGeometryEffect(id: "sidebar.project.active", in: activeNamespace)
                 } else if hovering {
-                    RoundedRectangle(cornerRadius: Radius.radiusLg)
+                    RoundedRectangle(cornerRadius: Radius.radiusMd)
                         .fill(Brand.navHover)
                 }
             }
@@ -279,7 +279,7 @@ private struct NewProjectRow: View {
             .contentShape(.rect)
             .background(
                 hovering && enabled ? Brand.navHover : .clear,
-                in: .rect(cornerRadius: Radius.radiusLg)
+                in: .rect(cornerRadius: Radius.radiusMd)
             )
         }
         .buttonStyle(.plain)

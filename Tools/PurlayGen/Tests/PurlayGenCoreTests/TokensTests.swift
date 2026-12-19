@@ -50,6 +50,21 @@ struct TokensTests {
         #expect(c.values["dark"] == .init(hex: 2, alpha: 1))
     }
 
+    @Test("a token whose whole value is a reference takes the other token's value in every theme")
+    func wholeTokenReference() throws {
+        let read = try read(
+            colours(
+                [
+                    entry("page", light: "#ffffff", dark: "#000002", midnight: "#000003"),
+                    #"{"name":"weekend","value":"{page}"}"#,
+                ].joined(separator: ",")))
+        let weekend = try #require(read.first { $0.name == "weekend" })
+        #expect(weekend.values["light"] == .init(hex: 0xffffff, alpha: 1))
+        #expect(weekend.values["dark"] == .init(hex: 2, alpha: 1))
+        #expect(weekend.values["midnight"] == .init(hex: 3, alpha: 1))
+        #expect(throws: GenerationError.self) { try self.read(colours(##"{"name":"x","value":"#ffffff"}"##)) }
+    }
+
     @Test("a reference that comes back to itself, or names nothing, is an error and not a loop")
     func badReferences() {
         #expect(throws: GenerationError.self) {

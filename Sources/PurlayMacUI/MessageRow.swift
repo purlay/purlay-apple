@@ -212,11 +212,11 @@ struct MessageRow: View {
     /// A soft, inset rounded mark rather than a full-width band: light grey under the pointer, the accent's tint for a search
     /// hit, nothing at rest, so the canvas shows through.
     private var background: some View {
-        RoundedRectangle(cornerRadius: Radius.radiusLg)
+        RoundedRectangle(cornerRadius: Radius.radiusMd)
             .fill(highlighted ? Brand.accentSubtle : Brand.surface050)
             .overlay {
                 if hovering && !editing && !highlighted {
-                    RoundedRectangle(cornerRadius: Radius.radiusLg)
+                    RoundedRectangle(cornerRadius: Radius.radiusMd)
                         .strokeBorder(Brand.borderSubtle, lineWidth: Stroke.strokeHairline)
                 }
             }
@@ -353,9 +353,9 @@ private struct EditBox: View {
                 onPeopleMissing: { Task { await model.refreshPeople() } }, onCancel: done, takesFocus: true
             )
             .padding(Spacing.space2)
-            .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radiusLg))
+            .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radiusMd))
             .overlay {
-                RoundedRectangle(cornerRadius: Radius.radiusLg)
+                RoundedRectangle(cornerRadius: Radius.radiusMd)
                     .strokeBorder(Brand.composerFocus, lineWidth: Stroke.strokeHairline)
             }
             HStack(spacing: Spacing.space2) {

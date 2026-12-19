@@ -91,7 +91,7 @@ private struct PinRow: View {
         }
         .padding(.horizontal, Spacing.space2)
         .padding(.vertical, Spacing.space2)
-        .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusLg))
+        .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusMd))
         .onHover { hovering = $0 }
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
     }
@@ -253,7 +253,7 @@ private struct SavedRow: View {
         }
         .padding(.horizontal, Spacing.space2)
         .padding(.vertical, Spacing.space2)
-        .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusLg))
+        .background(hovering ? Brand.navHover : .clear, in: .rect(cornerRadius: Radius.radiusMd))
         .onHover { hovering = $0 }
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
     }
