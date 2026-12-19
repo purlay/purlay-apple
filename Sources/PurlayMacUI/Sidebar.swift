@@ -7,6 +7,16 @@ import PurlayWords
 import SwiftUI
 
 extension AppModel {
+    /// The Inbox place: the inbox as last filtered, except on Mentions, which is a place of its own (D-438) and leaves for All.
+    /// The sidebar, Go ▸ Inbox (⇧⌘I) and the toolbar all open it so.
+    func openInboxPlace() async {
+        if inboxCategory == .mentions {
+            await openInbox(on: .all)
+        } else {
+            await openInbox()
+        }
+    }
+
     /// Leaves Projects for chat: the channel last open, else the sidebar's first, else the inbox. The Chat door and Go ▸ Chat.
     func returnToChat() async {
         if let channel = selectedChannel ?? sidebar.flatMap(\.channels).first?.id {
@@ -282,13 +292,7 @@ struct SidebarView: View {
                     shortcut: "⇧⌘I",
                     activeNamespace: activeRowNamespace
                 ) {
-                    Task {
-                        if model.inboxCategory == .mentions {
-                            await model.openInbox(on: .all)
-                        } else {
-                            await model.openInbox()
-                        }
-                    }
+                    Task { await model.openInboxPlace() }
                 }
                 DestinationRow(
                     title: SharedWords.search,

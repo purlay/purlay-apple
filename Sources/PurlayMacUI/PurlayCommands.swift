@@ -245,7 +245,7 @@ public struct PurlayCommands: Commands {
 
     @ViewBuilder private var goItems: some View {
         Button {
-            Task { await model.openInbox() }
+            Task { await model.openInboxPlace() }
         } label: {
             Text(SharedWords.inbox)
         }

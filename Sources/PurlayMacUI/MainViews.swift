@@ -21,7 +21,8 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
     @State private var forward = true
     @State private var columns = NavigationSplitViewVisibility.automatic
     @State private var widths = WindowLayout.Widths()
-    @State private var sidebarFoldedForRoom = false
+    /// Kept with the window, so a sidebar the window folded comes back after a relaunch, as the split view restores the fold.
+    @SceneStorage("sidebar.foldedForRoom") private var sidebarFoldedForRoom = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.requestCreateProject) private var requestCreateProject
     @Environment(\.requestCreateWorkItem) private var requestCreateWorkItem
@@ -82,7 +83,7 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
                     if widths.window != width { widths.window = width }
                 }
             }
-            .onChange(of: WindowLayout.Fold(widths: widths, inspector: inspectorPresented)) { _, fold in
+            .onChange(of: WindowLayout.Fold(widths: widths, inspector: inspectorPresented), initial: true) { _, fold in
                 foldSidebarIfNeeded(fold)
             }
     }
@@ -263,7 +264,7 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
         guard let new, new != shown else { return }
         forward = position(new) >= position(shown)
         switch new {
-        case .inbox: Task { await model.openInbox() }
+        case .inbox: Task { await model.openInboxPlace() }
         case .unresolved: Task { await model.openUnresolved() }
         case .channel(let id): Task { await model.showChannel(id) }
         }
@@ -565,6 +566,7 @@ private struct ChannelToolbar: ToolbarContent {
                 }
             }
             .help("Deep Work  ⇧⌘D")
+            .accessibilityValue(model.deepWorkEnds == nil ? Text("") : Text("\(model.deepWorkMinutesLeft) min left"))
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItemGroup(placement: .primaryAction) {
@@ -597,7 +599,7 @@ private struct ChannelToolbar: ToolbarContent {
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItemGroup(placement: .primaryAction) {
             Button {
-                Task { await model.openInbox() }
+                Task { await model.openInboxPlace() }
             } label: {
                 Label {
                     Text(SharedWords.inbox)
