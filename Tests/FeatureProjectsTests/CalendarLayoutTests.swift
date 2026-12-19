@@ -177,21 +177,78 @@ struct CalendarLayoutTests {
         #expect(layout.visible.count == 3)
     }
 
-    @Test("a span in the last lane over a day that needs +n more is not drawn, and each day it covers counts it")
-    func overflowHidesSpanInLastLane() throws {
+    @Test("a span in the last lane over a day that needs +n more gives up that day and is drawn over the others")
+    func overflowCutsSpanInLastLane() throws {
         let weekStart = day("2026-12-14")
         // Monday and Tuesday each hold one due chip; a span Monday–Wednesday then sits in lane 1, the last.
         let monday = try #require(entry(item(number: 1, dueOn: "2026-12-14")))
         let tuesday = try #require(entry(item(number: 2, dueOn: "2026-12-15")))
         let span = try #require(entry(item(number: 9, startsOn: "2026-12-14", dueOn: "2026-12-16")))
-        // Two more on Wednesday overflow it, so the span over Wednesday's "+n more" goes, and Monday and Tuesday count it.
+        // Two more on Wednesday overflow it, so the span leaves Wednesday to its "+n more" and stays on Monday and Tuesday.
         let extra = try (3...4).map { try #require(entry(item(number: $0, dueOn: "2026-12-16"))) }
         let layout = CalendarLayout.layoutWeek(
             weekStart: weekStart, entries: [monday, tuesday, span] + extra, maxLanes: 2)
-        #expect(layout.segments.first { $0.entry.id == span.id }?.hidden == true)
-        #expect(layout.more[0] == 1 && layout.more[1] == 1)
-        #expect(layout.more[2] == 2)
-        #expect(layout.visible.allSatisfy { $0.lane == 0 })
+        let drawn = try #require(layout.visible.first { $0.entry.id == span.id })
+        #expect(drawn.from == 0 && drawn.to == 1 && drawn.lane == 1 && drawn.continuesAfter)
+        #expect(layout.more == [0, 0, 2, 0, 0, 0, 0])
+        #expect(layout.visible.allSatisfy { $0.lane == 0 || $0.to < 2 })
+    }
+
+    @Test("a span across a full day is still drawn on the days with room, never leaving a day empty under +n more")
+    func spanAcrossFullDayKeepsItsOtherDays() throws {
+        // The demo's week of 2026-12-20 (REG-04): eight items due Monday, a span from the week before and one starting on
+        // Sunday both cross Monday. They were hidden from the whole week, so Sunday read "+2 more" over nothing.
+        let weekStart = day("2026-12-20")
+        let before = try #require(entry(item(number: 101, startsOn: "2026-12-17", dueOn: "2026-12-26")))
+        let sunday = try #require(entry(item(number: 106, startsOn: "2026-12-20", dueOn: "2026-12-24")))
+        let busy = try (120...127).map { try #require(entry(item(number: $0, dueOn: "2026-12-21"))) }
+        let layout = CalendarLayout.layoutWeek(weekStart: weekStart, entries: [before, sunday] + busy, maxLanes: 4)
+
+        #expect(layout.more[0] == 0)
+        let onSunday = layout.visible.filter { $0.from == 0 }.map(\.entry.id)
+        #expect(Set(onSunday) == [before.id, sunday.id])
+        #expect(layout.more[1] == 7)
+        #expect(layout.visible.filter { $0.from <= 1 && $0.to >= 1 }.count == 3)
+        // Tuesday on has room again, and both spans are drawn there.
+        #expect(layout.visible.contains { $0.entry.id == before.id && $0.from == 2 && $0.continuesBefore })
+        #expect(layout.visible.contains { $0.entry.id == sunday.id && $0.from == 2 })
+        #expect(layout.more[2...].allSatisfy { $0 == 0 })
+    }
+
+    @Test(
+        "whatever a week holds, each day shows or counts every item once, fills its lanes before +n more, and draws none over it"
+    )
+    func laneInvariants() {
+        var seed: UInt64 = 0x5EED
+        func next(_ bound: Int) -> Int {
+            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Int((seed >> 33) % UInt64(bound))
+        }
+        let weekStart = day("2026-12-14")
+        for _ in 0..<400 {
+            let maxLanes = 2 + next(3)
+            let entries: [CalendarEntry] = (0..<(1 + next(14))).compactMap { index in
+                let first = weekStart - 3 + next(13)
+                let last = first + (next(3) == 0 ? next(10) : 0)
+                return entry(
+                    item(
+                        number: index, startsOn: first == last ? nil : CivilDay.key(first),
+                        dueOn: CivilDay.key(last)))
+            }
+            let layout = CalendarLayout.layoutWeek(weekStart: weekStart, entries: entries, maxLanes: maxLanes)
+            for column in 0..<CivilDay.week {
+                let over = layout.segments.filter { $0.from <= column && $0.to >= column }
+                #expect(over.count == layout.counts[column])
+                let drawn = over.filter { !$0.hidden }
+                #expect(Set(drawn.map(\.lane)).count == drawn.count)
+                #expect(layout.more[column] == over.count - drawn.count)
+                if layout.more[column] > 0 {
+                    #expect(drawn.allSatisfy { $0.lane < maxLanes - 1 })
+                    #expect(drawn.count == maxLanes - 1)
+                }
+            }
+            #expect(Set(layout.segments.map(\.id)).count == layout.segments.count)
+        }
     }
 
     @Test("the week view has no cap: every item gets a lane")

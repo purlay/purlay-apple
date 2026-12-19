@@ -29,7 +29,6 @@ public struct CreateWorkItemSheet: View {
     @State private var hasDueDate = false
     @State private var dueDate: Date
     @State private var isSubmitting = false
-    @State private var isConfirmingDiscard = false
 
     /// The date check's place in the form, scrolled to when the days stop making sense (IPD-15).
     private static let dateProblemID = "create.dates.problem"
@@ -244,30 +243,9 @@ public struct CreateWorkItemSheet: View {
             .navigationTitle(ProjectsWords.newWorkItem)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    PurlayCloseButton(Text(SharedWords.cancel)) {
-                        if hasTypedInput {
-                            isConfirmingDiscard = true
-                        } else {
-                            dismiss()
-                        }
-                    }
-                    .confirmationDialog(
-                        Text(ProjectsWords.discardItemTitle),
-                        isPresented: $isConfirmingDiscard,
-                        titleVisibility: .visible
-                    ) {
-                        Button(role: .destructive) {
-                            dismiss()
-                        } label: {
-                            Text(ProjectsWords.discardItem)
-                        }
-                        Button(role: .cancel) {
-                        } label: {
-                            Text(ProjectsWords.keepEditing)
-                        }
-                    } message: {
-                        Text(ProjectsWords.discardItemMessage)
-                    }
+                    DiscardChangesCloseButton(
+                        hasChanges: hasTypedInput, title: ProjectsWords.discardItemTitle,
+                        message: ProjectsWords.discardItemMessage, onDiscard: { dismiss() })
                 }
 
                 ToolbarItem(placement: .confirmationAction) {

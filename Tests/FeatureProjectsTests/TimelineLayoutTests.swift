@@ -286,4 +286,51 @@ struct TimelineLayoutTests {
         #expect(TimelineZoomAnchor.day(focused: nil, today: 50, visible: 0...20) == 10)
         #expect(TimelineZoomAnchor.day(focused: nil, today: 50, visible: 100...131) == 115)
     }
+
+    // MARK: Keys
+
+    @Test("the keys walk the outline as the List's tree: rows up and down, ends, pages, into and out of a branch")
+    func walkingTheOutline() {
+        let stage = item("Stage")
+        let first = item("First", parent: stage.id, dueOn: "2026-12-20")
+        let second = item("Second", parent: stage.id)
+        let loose = item("Loose", startsOn: "2026-12-21", dueOn: "2026-12-22")
+        let plan = TimelinePlan.make(
+            items: [stage, first, second, loose], todayKey: "2026-12-19", zoom: .week, weekStart: 0, collapsed: [])
+        let rows = plan.rows
+        func walk(_ key: TimelineWalkKey, _ from: WorkItem?) -> TimelineWalk {
+            TimelineWalk.after(key, from: from?.id, rows: rows, page: 2)
+        }
+
+        #expect(walk(.down, nil) == .focus(stage.id))
+        #expect(walk(.up, nil) == .focus(loose.id))
+        #expect(walk(.down, stage) == .focus(first.id))
+        #expect(walk(.up, stage) == .none)
+        #expect(walk(.end, first) == .focus(loose.id))
+        #expect(walk(.home, loose) == .focus(stage.id))
+        #expect(walk(.pageDown, stage) == .focus(second.id))
+        #expect(walk(.pageUp, loose) == .focus(first.id))
+        // Into and out of a branch: Right steps into an open one, Left closes it, and a child's Left goes to its parent.
+        #expect(walk(.right, stage) == .focus(first.id))
+        #expect(walk(.left, stage) == .toggle(stage.id))
+        #expect(walk(.left, second) == .focus(stage.id))
+        #expect(walk(.left, loose) == .none)
+        #expect(walk(.right, second) == .none)
+
+        let folded = TimelinePlan.make(
+            items: [stage, first, second, loose], todayKey: "2026-12-19", zoom: .week, weekStart: 0,
+            collapsed: [stage.id])
+        #expect(TimelineWalk.after(.right, from: stage.id, rows: folded.rows, page: 2) == .toggle(stage.id))
+        #expect(TimelineWalk.after(.down, from: stage.id, rows: folded.rows, page: 2) == .focus(loose.id))
+    }
+
+    @Test("a pinch steps the zoom one closer for a spread, one farther for a pinch, and keeps it for a small one")
+    func pinchSteps() {
+        #expect(TimelineZoom.week.afterPinch(1.6) == .day)
+        #expect(TimelineZoom.week.afterPinch(0.6) == .month)
+        #expect(TimelineZoom.week.afterPinch(1.1) == .week)
+        #expect(TimelineZoom.week.afterPinch(0.9) == .week)
+        #expect(TimelineZoom.quarter.afterPinch(0.5) == .quarter)
+        #expect(TimelineZoom.day.afterPinch(2) == .day)
+    }
 }

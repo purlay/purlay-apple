@@ -6,7 +6,7 @@ import PurlayWords
 import SwiftUI
 
 /// One item in one week: a span across its days in its status's tint, or a quiet chip on its day with the status's dot. A
-/// late one has a red edge on its right; a span cut at the week's edge has square corners on the side it goes on past.
+/// late one has an alert mark and a red edge on its right; a span cut at the week's edge has square corners on the side it goes on past.
 struct CalendarChip: View {
     let segment: CalendarSegment
     /// The day of the segment's first column, so a drag knows which day it was grabbed on.
@@ -42,6 +42,13 @@ struct CalendarChip: View {
                 Circle()
                     .fill(tone.dot)
                     .frame(width: Spacing.space1_5, height: Spacing.space1_5)
+            }
+            // Late is said by a mark as well as the red edge, never by colour alone (A11Y-11).
+            if late {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.caption2)
+                    .foregroundStyle(Brand.dangerText)
+                    .accessibilityHidden(true)
             }
             if showsKey, let key = context.keyFor(item) {
                 Text(verbatim: key)
@@ -154,6 +161,13 @@ struct CalendarItemMenu: View {
                 }
             }
         }
+        if context.mayChange {
+            moves
+        }
+    }
+
+    @ViewBuilder
+    private var moves: some View {
         Divider()
         if item.startsOn != nil || item.dueOn != nil {
             // The phone's agenda cannot be dragged: a day either way is here as well as for VoiceOver.
@@ -201,7 +215,18 @@ struct CalendarItemMenu: View {
 
 extension View {
     /// The keyboard's and a screen reader's way to a drag: move an item's days one day either way.
+    @ViewBuilder
     func calendarMoveActions(item: WorkItem, context: CalendarContext, actions: CalendarActions) -> some View {
+        if context.mayChange {
+            movableByAccessibility(item: item, context: context, actions: actions)
+        } else {
+            self
+        }
+    }
+
+    private func movableByAccessibility(
+        item: WorkItem, context: CalendarContext, actions: CalendarActions
+    ) -> some View {
         accessibilityAction(named: Text(ProjectsWords.calendarMoveDayEarlier)) {
             actions.change(item, CalendarLayout.moved(WorkItemDays(item), by: -1))
         }

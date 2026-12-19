@@ -17,8 +17,9 @@ struct CalendarAgendaView: View {
 
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    /// The chosen day's circle grows with the text, up to the column's width (A11Y-04).
-    @ScaledMetric(relativeTo: .subheadline) private var dayCircle: Double = Size.sizeSmall
+
+    /// The largest text the month's grid is drawn at.
+    private static let largestGridType = DynamicTypeSize.xxxLarge
 
     private var marks: [Int: (count: Int, late: Bool)] {
         guard let first = weekStarts.first, let last = weekStarts.last else { return [:] }
@@ -45,11 +46,17 @@ struct CalendarAgendaView: View {
                 ForEach(weekStarts, id: \.self) { weekStart in
                     HStack(spacing: 0) {
                         ForEach(CalendarLayout.days(ofWeek: weekStart), id: \.self) { day in
-                            dayButton(day, mark: marks[day])
+                            CalendarAgendaDayButton(
+                                day: day, mark: marks[day], monthIndex: monthIndex, chosenDay: $chosenDay,
+                                context: context)
                         }
                     }
                 }
             }
+            // Seven columns share a phone's width: past this size two-digit days and weekday names run into each other
+            // and the chosen day's circle is cut (REG-05, A11Y-04). The agenda under it keeps growing with the text, and
+            // each day still says its full date to VoiceOver.
+            .dynamicTypeSize(...Self.largestGridType)
 
             LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                 ForEach(CalendarLayout.agenda(entries, from: chosenDay)) { agendaDay in
@@ -70,61 +77,6 @@ struct CalendarAgendaView: View {
                 }
             }
         }
-    }
-
-    private func dayButton(_ day: Int, mark: (count: Int, late: Bool)?) -> some View {
-        let isChosen = day == chosenDay
-        let isToday = day == context.today
-        let isQuiet = CivilDay.monthIndex(day) != monthIndex
-        let count = mark?.count ?? 0
-        let date = context.format.long(day)
-        return Button {
-            chosenDay = day
-        } label: {
-            VStack(spacing: Spacing.space0_5) {
-                Text(verbatim: context.format.dayOfMonth(day))
-                    .font(.subheadline.weight(isToday || isChosen ? .semibold : .regular))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .foregroundStyle(numberInk(isToday: isToday, isChosen: isChosen, isQuiet: isQuiet))
-                    .padding(Spacing.space0_5)
-                    .frame(maxWidth: dayCircle)
-                    .frame(height: dayCircle)
-                    .background {
-                        // A circle inscribed in the number's square: never wider than the column.
-                        if isChosen {
-                            Circle().fill(Brand.accent)
-                        } else if isToday {
-                            Circle().fill(Brand.timelineToday)
-                        }
-                    }
-                HStack(spacing: Spacing.space0_5) {
-                    ForEach(0..<min(count, 3), id: \.self) { _ in
-                        Circle()
-                            .fill(mark?.late == true ? Brand.danger : Brand.inkSubtle)
-                            .frame(width: Spacing.space1, height: Spacing.space1)
-                    }
-                }
-                .frame(height: Spacing.space1)
-            }
-            .frame(maxWidth: .infinity, minHeight: Size.sizeControlTouch)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(
-            Text(
-                isToday
-                    ? ProjectsWords.calendarTodayLabel(date, count: count)
-                    : ProjectsWords.calendarDayLabel(date, count: count))
-        )
-        .accessibilityAddTraits(isChosen ? .isSelected : [])
-    }
-
-    private func numberInk(isToday: Bool, isChosen: Bool, isQuiet: Bool) -> Color {
-        if isChosen { return Brand.onAccent }
-        if isToday { return Brand.timelineTodayInk }
-        return isQuiet ? Brand.subtleInk(contrast) : Brand.ink
     }
 
     private func headerTitle(_ day: Int) -> Text {
@@ -217,4 +169,90 @@ struct CalendarAgendaView: View {
         }
         return nil
     }
+}
+
+/// One day of the phone's month: its number (the chosen day's in a filled circle, today's in the blue one) and a mark for
+/// what falls due on it.
+private struct CalendarAgendaDayButton: View {
+    let day: Int
+    let mark: (count: Int, late: Bool)?
+    let monthIndex: Int
+    @Binding var chosenDay: Int
+    let context: CalendarContext
+
+    @Environment(\.colorSchemeContrast) private var contrast
+    /// The chosen day's circle grows with the text, up to the column's width (A11Y-04). Read here, under the grid's cap on
+    /// the text size, so it grows no further than the number does.
+    @ScaledMetric(relativeTo: .subheadline) private var dayCircle: Double = Size.sizeSmall
+
+    var body: some View {
+        let isChosen = day == chosenDay
+        let isToday = day == context.today
+        let isQuiet = CivilDay.monthIndex(day) != monthIndex
+        let count = mark?.count ?? 0
+        let date = context.format.long(day)
+        return Button {
+            chosenDay = day
+        } label: {
+            VStack(spacing: Spacing.space0_5) {
+                Text(verbatim: context.format.dayOfMonth(day))
+                    .font(.subheadline.weight(isToday || isChosen ? .semibold : .regular))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .foregroundStyle(numberInk(isToday: isToday, isChosen: isChosen, isQuiet: isQuiet))
+                    .padding(Spacing.space0_5)
+                    .frame(maxWidth: dayCircle)
+                    .frame(height: dayCircle)
+                    .background {
+                        // A circle inscribed in the number's square: never wider than the column.
+                        if isChosen {
+                            Circle().fill(Brand.accent)
+                        } else if isToday {
+                            Circle().fill(Brand.timelineToday)
+                        }
+                    }
+                dueDots(count: count, late: mark?.late == true)
+            }
+            .frame(maxWidth: .infinity, minHeight: Size.sizeControlTouch)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(
+            Text(
+                isToday
+                    ? ProjectsWords.calendarTodayLabel(date, count: count)
+                    : ProjectsWords.calendarDayLabel(date, count: count))
+        )
+        .accessibilityValue(mark?.late == true ? Text(ProjectsWords.calendarDayHasLate) : Text(verbatim: ""))
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
+    }
+
+    /// A dot for each item due, up to three; a day with a late one leads with a red alert mark, so lateness is told by
+    /// shape as well as colour (A11Y-11).
+    private func dueDots(count: Int, late: Bool) -> some View {
+        HStack(spacing: Spacing.space0_5) {
+            if late {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundStyle(Brand.dangerText)
+                    .frame(width: Spacing.space2, height: Spacing.space2)
+            }
+            ForEach(0..<min(count, late ? 2 : 3), id: \.self) { _ in
+                Circle()
+                    .fill(Brand.inkSubtle)
+                    .frame(width: Spacing.space1, height: Spacing.space1)
+            }
+        }
+        .frame(height: Spacing.space2)
+        .accessibilityHidden(true)
+    }
+
+    private func numberInk(isToday: Bool, isChosen: Bool, isQuiet: Bool) -> Color {
+        if isChosen { return Brand.onAccent }
+        if isToday { return Brand.timelineTodayInk }
+        return isQuiet ? Brand.subtleInk(contrast) : Brand.ink
+    }
+
 }

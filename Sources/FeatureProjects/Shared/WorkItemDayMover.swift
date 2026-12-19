@@ -54,10 +54,11 @@ final class WorkItemDayMover {
         guard let item = current(id) else { return nil }
         let before = WorkItemDays(item)
         guard days != before, let saved = await send(item, from: before, to: days) else { return nil }
-        registerUndo(id, expected: days, restore: before)
-        return WorkItemDayMove(
-            item: saved, before: before,
-            undo: { [self] in revert(id, expected: days, restore: before, registersRedo: false) })
+        let entry = WorkItemDayUndo(
+            undoManager: undoManager, actionName: String(localized: ProjectsWords.timelineChangeDates),
+            revert: { [self] from, to in revert(id, expected: from, restore: to) })
+        entry.register(done: days, before: before)
+        return WorkItemDayMove(item: saved, before: before, undo: { entry.undoFromBanner(done: days, before: before) })
     }
 
     private func send(_ item: WorkItem, from before: WorkItemDays, to days: WorkItemDays) async -> WorkItem? {
@@ -69,22 +70,49 @@ final class WorkItemDayMover {
             expectedUpdatedAt: item.updatedAt)
     }
 
-    /// Gives back `restore` when the item still has the days this move gave it.
-    private func revert(_ id: Uuid, expected: WorkItemDays, restore: WorkItemDays, registersRedo: Bool) {
-        guard let item = current(id), WorkItemDays(item) == expected else { return }
-        // Registered while undoing, so it lands on the redo stack as the system expects.
-        if registersRedo { registerUndo(id, expected: restore, restore: expected) }
+    /// Gives back `restore` when the item still has the days `expected`; false, and nothing sent, when it was changed since.
+    private func revert(_ id: Uuid, expected: WorkItemDays, restore: WorkItemDays) -> Bool {
+        guard let item = current(id), WorkItemDays(item) == expected else { return false }
         Task { _ = await send(item, from: expected, to: restore) }
+        return true
+    }
+}
+
+/// One move's way back, offered twice: on the system's Undo stack (⌘Z, and Redo after it) and by the page's banner. Whichever
+/// is used first is the only one: the banner's Undo takes the move's entry off the system's stack, so ⌘Z never finds a dead
+/// entry later. The entry is the stack's target, one per move, so removing it leaves every other action where it was.
+@MainActor
+final class WorkItemDayUndo {
+    /// Puts back the days `from` → `to`; false when the item no longer has `from` and nothing was done.
+    typealias Revert = @MainActor (_ from: WorkItemDays, _ to: WorkItemDays) -> Bool
+
+    private weak var undoManager: UndoManager?
+    private let actionName: String
+    private let revert: Revert
+
+    init(undoManager: UndoManager?, actionName: String, revert: @escaping Revert) {
+        self.undoManager = undoManager
+        self.actionName = actionName
+        self.revert = revert
     }
 
-    private func registerUndo(_ id: Uuid, expected: WorkItemDays, restore: WorkItemDays) {
+    /// Offers the step from `done` back to `before` to the system's Undo.
+    func register(done: WorkItemDays, before: WorkItemDays) {
         guard let undoManager else { return }
-        // The model is the target: it outlives the screen, and the undo manager may not keep its target alive.
-        undoManager.registerUndo(withTarget: model) { [self] _ in
+        // The handler holds the entry: the undo manager does not keep its target alive, and ⌘Z must work after the banner
+        // is gone.
+        undoManager.registerUndo(withTarget: self) { [self] _ in
             MainActor.assumeIsolated {
-                revert(id, expected: expected, restore: restore, registersRedo: true)
+                // Registered while undoing, so it lands on the redo stack as the system expects.
+                if revert(done, before) { register(done: before, before: done) }
             }
         }
-        undoManager.setActionName(String(localized: ProjectsWords.timelineChangeDates))
+        undoManager.setActionName(actionName)
+    }
+
+    /// The banner's Undo: the same step, and this move's entries taken off the system's stack once it is done.
+    func undoFromBanner(done: WorkItemDays, before: WorkItemDays) {
+        guard revert(done, before) else { return }
+        undoManager?.removeAllActions(withTarget: self)
     }
 }

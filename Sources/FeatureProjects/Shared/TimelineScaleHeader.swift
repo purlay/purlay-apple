@@ -29,6 +29,9 @@ struct TimelineScaleHeader: View {
         Canvas { context, size in
             draw(in: &context, size: size, offsetX: offsetX, todayFlag: todayFlag)
         }
+        // The scale's words stop growing at the first accessibility size: past it a day's label and today's flag no
+        // longer fit the day line, and VoiceOver reads each row's days in full instead (REG-05).
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .background(Brand.workHead)
         .overlay(alignment: .bottom) {
             Rectangle().fill(Brand.workDivider).frame(height: Stroke.strokeHairline)
@@ -63,7 +66,10 @@ struct TimelineScaleHeader: View {
             }
         }
 
-        // The bottom line: a mark at each start, and the label when it fits its stretch.
+        // Today's flag on the day line, kept whole inside the scale: the day labels it would cover give way to it (REG-05).
+        let flagBox = todayFlagBox(in: &context, size: size, offsetX: offsetX, from: from, to: to, todayFlag: todayFlag)
+
+        // The bottom line: a mark at each start, and the label when it fits its stretch and is clear of today's flag.
         for tick in ticks.bottom {
             let start = geometry.x(tick.day) - offsetX
             let span = CGFloat(tick.days) * geometry.dayWidth
@@ -75,27 +81,36 @@ struct TimelineScaleHeader: View {
                 Text(verbatim: bottomLabel(tick, span: span))
                     .font(.caption2)
                     .foregroundStyle(isWeekend ? Brand.inkSubtle : Brand.inkMuted))
-            let width = label.measure(in: size).width
-            guard width + inset <= span else { continue }
-            if zoom == .day {
-                context.draw(label, at: CGPoint(x: start + span / 2, y: middle * 1.5), anchor: .center)
-            } else {
-                context.draw(label, at: CGPoint(x: start + inset, y: middle * 1.5), anchor: .leading)
-            }
+            let measured = label.measure(in: size)
+            guard measured.width + inset <= span else { continue }
+            let x = zoom == .day ? start + (span - measured.width) / 2 : start + inset
+            let frame = CGRect(
+                x: x, y: middle * 1.5 - measured.height / 2, width: measured.width, height: measured.height)
+            if let flagBox, frame.insetBy(dx: -inset / 2, dy: 0).intersects(flagBox.box) { continue }
+            context.draw(label, at: CGPoint(x: frame.minX, y: frame.midY), anchor: .leading)
         }
 
-        // Today's flag on the day line, over the day's label.
-        guard (from...to).contains(today) else { return }
+        if let flagBox {
+            context.fill(
+                Path(roundedRect: flagBox.box, cornerRadius: flagBox.box.height / 2), with: .color(Brand.timelineToday))
+            context.draw(flagBox.text, at: CGPoint(x: flagBox.box.midX, y: flagBox.box.midY), anchor: .center)
+        }
+    }
+
+    /// Where today's flag stands: over today's line, moved in from an edge so it is never cut, its height kept inside the
+    /// day line. Nil when today is not in sight.
+    private func todayFlagBox(
+        in context: inout GraphicsContext, size: CGSize, offsetX: CGFloat, from: Int, to: Int, todayFlag: Text
+    ) -> (box: CGRect, text: GraphicsContext.ResolvedText)? {
+        guard (from...to).contains(today) else { return nil }
+        let middle = size.height / 2
         let center = geometry.x(today) + geometry.dayWidth / 2 - offsetX
         let flag = context.resolve(todayFlag.font(.caption2.weight(.semibold)).foregroundStyle(Brand.timelineTodayInk))
-        let flagSize = flag.measure(in: size)
-        let box = CGRect(
-            x: center - flagSize.width / 2 - Spacing.space1_5,
-            y: middle * 1.5 - flagSize.height / 2 - Spacing.space0_5,
-            width: flagSize.width + Spacing.space1_5 * 2,
-            height: flagSize.height + Spacing.space0_5 * 2)
-        context.fill(Path(roundedRect: box, cornerRadius: box.height / 2), with: .color(Brand.timelineToday))
-        context.draw(flag, at: CGPoint(x: box.midX, y: box.midY), anchor: .center)
+        let measured = flag.measure(in: CGSize(width: size.width, height: middle))
+        let width = min(size.width, measured.width + Spacing.space1_5 * 2)
+        let height = min(middle, measured.height + Spacing.space0_5 * 2)
+        let x = min(max(0, center - width / 2), max(0, size.width - width))
+        return (CGRect(x: x, y: middle * 1.5 - height / 2, width: width, height: height), flag)
     }
 
     private func bottomLabel(_ tick: TimelineTick, span: CGFloat) -> String {

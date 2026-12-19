@@ -83,9 +83,9 @@ struct WorkItemDatesSheet: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    PurlayCloseButton(Text(SharedWords.cancel)) {
-                        dismiss()
-                    }
+                    DiscardChangesCloseButton(
+                        hasChanges: hasChanged, title: ProjectsWords.datesDiscardTitle,
+                        message: ProjectsWords.datesDiscardMessage, onDiscard: { dismiss() })
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
@@ -98,6 +98,8 @@ struct WorkItemDatesSheet: View {
                 }
             }
         }
+        // A swipe down or a tap outside must not drop chosen dates without the same question (IPD-15's pattern).
+        .interactiveDismissDisabled(hasChanged)
         #if os(iOS)
         .presentationDetents([.medium, .large])
         #else
