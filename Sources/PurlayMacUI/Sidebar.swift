@@ -6,6 +6,17 @@ import PurlayTokens
 import PurlayWords
 import SwiftUI
 
+extension AppModel {
+    /// Leaves Projects for chat: the channel last open, else the sidebar's first, else the inbox. The Chat door and Go ▸ Chat.
+    func returnToChat() async {
+        if let channel = selectedChannel ?? sidebar.flatMap(\.channels).first?.id {
+            await showChannel(channel)
+        } else {
+            await openInbox()
+        }
+    }
+}
+
 /// What the sidebar has chosen in Chat mode: Inbox, Open Topics, or a channel/DM.
 enum SidebarSelection: Hashable {
     case inbox
@@ -41,13 +52,7 @@ struct SidebarView: View {
     }
 
     private func returnToChat() {
-        Task {
-            if let ch = model.selectedChannel ?? model.sidebar.flatMap(\.channels).first?.id {
-                await model.showChannel(ch)
-            } else {
-                await model.openInbox()
-            }
-        }
+        Task { await model.returnToChat() }
     }
 
     var body: some View {
@@ -262,10 +267,47 @@ struct SidebarView: View {
         .padding(.bottom, Spacing.space1)
     }
 
+    /// Chat's places as the web draws them (D-438): Inbox, Search, Mentions and Saved, then the Mac's other pages. A place counts
+    /// only what waits for a moment (the inbox, reminders), never what is kept (saved messages, drafts).
     @ViewBuilder
     private var chatDestinations: some View {
+        let otherPageOpen = model.savedOpen || model.draftsOpen
         Section {
             VStack(spacing: Spacing.space0_5) {
+                DestinationRow(
+                    title: SharedWords.inbox,
+                    systemImage: model.attentionCount > 0 ? "tray.full.fill" : "tray",
+                    selected: model.inboxOpen && model.inboxCategory != .mentions && !otherPageOpen,
+                    count: model.attentionCount,
+                    shortcut: "⇧⌘I",
+                    activeNamespace: activeRowNamespace
+                ) {
+                    Task {
+                        if model.inboxCategory == .mentions {
+                            await model.openInbox(on: .all)
+                        } else {
+                            await model.openInbox()
+                        }
+                    }
+                }
+                DestinationRow(
+                    title: SharedWords.search,
+                    systemImage: "magnifyingglass",
+                    shortcut: "⇧⌘F",
+                    activeNamespace: activeRowNamespace
+                ) { model.openSearch() }
+                DestinationRow(
+                    title: SharedWords.mentions,
+                    systemImage: "at",
+                    selected: model.inboxOpen && model.inboxCategory == .mentions && !otherPageOpen,
+                    activeNamespace: activeRowNamespace
+                ) { Task { await model.openInbox(on: .mentions) } }
+                DestinationRow(
+                    title: "Saved Messages",
+                    systemImage: "bookmark",
+                    selected: model.savedOpen,
+                    activeNamespace: activeRowNamespace
+                ) { model.savedOpen = true }
                 DestinationRow(
                     title: "Open Topics",
                     systemImage: "bubble.left.and.text.bubble.right",
@@ -274,30 +316,14 @@ struct SidebarView: View {
                     activeNamespace: activeRowNamespace
                 ) { selection = .unresolved }
                 DestinationRow(
-                    title: SharedWords.inbox,
-                    systemImage: model.attentionCount > 0 ? "tray.full.fill" : "tray",
-                    selected: model.inboxOpen && !model.savedOpen && !model.draftsOpen,
-                    count: model.attentionCount,
-                    shortcut: "⇧⌘I",
-                    activeNamespace: activeRowNamespace
-                ) { selection = .inbox }
-                DestinationRow(
                     title: "Drafts",
                     systemImage: "square.and.pencil",
                     selected: model.draftsOpen,
-                    count: model.draftCount,
                     shortcut: "⌥⇧⌘D",
                     activeNamespace: activeRowNamespace
                 ) {
                     model.draftsOpen = true
                 }
-                DestinationRow(
-                    title: "Saved Messages",
-                    systemImage: "bookmark",
-                    selected: model.savedOpen,
-                    count: model.savedIDs.count,
-                    activeNamespace: activeRowNamespace
-                ) { model.savedOpen = true }
                 if model.supportsReminders {
                     DestinationRow(
                         title: "Reminders",
@@ -564,7 +590,7 @@ private struct DestinationRow: View {
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: selected)
         .help(Text("\(Text(title))\(shortcut.map { "  \($0)" } ?? "")"))
-        .accessibilityElement(children: .ignore)
+        // The button stays the element, so VoiceOver says it is one and can press it; the label and the count are set on it.
         .accessibilityLabel(title)
         .accessibilityValue(count > 0 ? Text("\(count) waiting") : Text(""))
         .accessibilityAddTraits(selected ? [.isSelected] : [])

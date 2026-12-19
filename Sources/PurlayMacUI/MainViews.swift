@@ -20,6 +20,8 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
     @State private var inspectorPresented = false
     @State private var forward = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.requestCreateProject) private var requestCreateProject
+    @Environment(\.requestCreateWorkItem) private var requestCreateWorkItem
 
     init(
         model: AppModel,
@@ -38,7 +40,14 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
     var body: some View {
         splitView
             .toolbar {
-                if model.chatAvailable {
+                // What New makes is the open module's: a Projects screen does not offer chat's conversations (D-438).
+                if showingProjects {
+                    if requestCreateWorkItem != nil || requestCreateProject != nil {
+                        ToolbarItem(placement: .navigation) {
+                            projectsNewMenu
+                        }
+                    }
+                } else if model.chatAvailable {
                     ToolbarItem(placement: .navigation) {
                         newMenu
                     }
@@ -65,7 +74,7 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
         NavigationSplitView {
             SidebarView(model: model, selection: $selection, sheet: $sheet, leaving: $leaving)
                 .navigationSplitViewColumnWidth(
-                    min: Size.sizeMembers + Spacing.space12, ideal: Size.sizeSidebar + Spacing.space4,
+                    min: WindowLayout.sidebarMinimum, ideal: Size.sizeSidebar + Spacing.space4,
                     max: Size.sizeField)
         } detail: {
             detail
@@ -74,7 +83,7 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
                 .animation(Motion.smooth.animation(reduceMotion: reduceMotion), value: model.projectsOpen)
                 .inspector(isPresented: $inspectorPresented) {
                     inspectorContent
-                        .inspectorColumnWidth(min: 340, ideal: 380, max: 420)
+                        .inspectorColumnWidth(min: WindowLayout.inspectorMinimum, ideal: 380, max: 420)
                 }
                 .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: inspectorPresented)
         }
@@ -108,6 +117,54 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
             }
         }
         .help("New conversation or channel")
+    }
+
+    /// The project on screen, if one is: a new work item starts in it.
+    private var shownProjectID: Uuid? {
+        if case .project(let id) = model.projectSection { return id }
+        return nil
+    }
+
+    private var projectsNewMenu: some View {
+        PurlayDropdownMenu(arrowEdge: .bottom, minWidth: 210) { isOpen in
+            Label("New", systemImage: "square.and.pencil")
+                .padding(.horizontal, Spacing.space1_5)
+                .padding(.vertical, Spacing.space1)
+                .background(isOpen ? Brand.navSelected : .clear, in: .capsule)
+        } content: { dismiss in
+            if let requestCreateWorkItem {
+                PurlayDropdownItem(systemImage: "plus.square") {
+                    requestCreateWorkItem(shownProjectID)
+                    dismiss()
+                } label: {
+                    Text(ProjectsWords.newWorkItem)
+                }
+            }
+            if let requestCreateProject {
+                PurlayDropdownItem(systemImage: "folder.badge.plus") {
+                    requestCreateProject()
+                    dismiss()
+                } label: {
+                    Text(ProjectsWords.newProject)
+                }
+            }
+        }
+        .help("New work item or project")
+    }
+
+    /// The window's title on a Projects screen: the page or the project shown, never the app's name.
+    private var projectsTitle: Text {
+        switch model.projectSection {
+        case .overview: Text(ProjectsWords.overview)
+        case .myWork: Text(ProjectsWords.myWork)
+        case .noProject: Text(ProjectsWords.noProject)
+        case .project(let id):
+            if let name = model.projects.first(where: { $0.id == id })?.name {
+                Text(name)
+            } else {
+                Text(ProjectsWords.projects)
+            }
+        }
     }
 
     @ViewBuilder private var inspectorContent: some View {
@@ -191,6 +248,8 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
                 TwoFactorRequiredView(model: model)
             } else if showingProjects {
                 projectsContent()
+                    .navigationTitle(projectsTitle)
+                    .navigationSubtitle(Text(ProjectsWords.projects))
             } else if model.inboxOpen {
                 InboxPage(model: model)
             } else if model.unresolvedOpen {
@@ -204,30 +263,15 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
             } else if model.draftsOpen {
                 DraftsSheet(model: model).environment(\.isPage, true).navigationTitle("Drafts")
             } else if let id = model.selectedChannel, let channel = model.chat.channels[id] {
-                ChannelView(
-                    model: model,
-                    channel: channel,
-                    openMembers: {
-                        model.selectedWorkItem = nil
-                        model.closeThread()
-                        detailsTab = .members
-                        detailsOpen = true
-                    },
-                    openDetails: {
-                        model.selectedWorkItem = nil
-                        model.closeThread()
-                        detailsTab = .about
-                        detailsOpen.toggle()
+                ChannelView(model: model, channel: channel)
+                    .id(id)
+                    .navigationTitle(Words.channelLabel(channel))
+                    .navigationSubtitle(channel.topic ?? "")
+                    .toolbar {
+                        ChannelToolbar(
+                            model: model, channel: channel, detailsOpen: $detailsOpen,
+                            detailsTab: $detailsTab, leaving: $leaving)
                     }
-                )
-                .id(id)
-                .navigationTitle(Words.channelLabel(channel))
-                .navigationSubtitle(channel.topic ?? "")
-                .toolbar {
-                    ChannelToolbar(
-                        model: model, channel: channel, detailsOpen: $detailsOpen,
-                        detailsTab: $detailsTab, leaving: $leaving)
-                }
             } else {
                 ContentUnavailableView {
                     Label {
@@ -274,8 +318,19 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
                     degraded: model.degraded.count, deepWork: model.deepWorkEnds))
         }
         .background(Brand.surface100)
-        .frame(minWidth: 360)
+        .frame(minWidth: WindowLayout.detailMinimum)
     }
+}
+
+/// The window's columns at their narrowest. The window is never narrower than all three together, so the sidebar, the
+/// conversation and an open inspector are each whole at the smallest size, rather than one clipping the next.
+enum WindowLayout {
+    static let sidebarMinimum: Double = Size.sizeMembers + Spacing.space12
+    static let detailMinimum: Double = Size.sizeField
+    static let inspectorMinimum: Double = 340
+    static let minimumWidth: Double = sidebarMinimum + detailMinimum + inspectorMinimum
+    /// Tall enough for the toolbar, a bar of links, a few messages and the message box.
+    static let minimumHeight: Double = 600
 }
 
 extension MainView where ProjectsContent == EmptyView, WorkItemInspectorContent == EmptyView {
@@ -358,10 +413,12 @@ private struct ChannelToolbar: ToolbarContent {
         ToolbarSpacer(.flexible, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
             PurlayDropdownMenu(arrowEdge: .bottom, minWidth: 230) { isOpen in
-                Label(
-                    model.deepWorkEnds == nil ? "Focus" : "Focusing",
-                    systemImage: model.deepWorkEnds == nil ? "moon" : "moon.fill"
-                )
+                // One name for one thing: the menu bar and the bar under the toolbar call it Deep Work too; the filled moon is on.
+                Label {
+                    Text(SharedWords.deepWork)
+                } icon: {
+                    Image(systemName: model.deepWorkEnds == nil ? "moon" : "moon.fill")
+                }
                 .padding(.horizontal, Spacing.space1_5)
                 .padding(.vertical, Spacing.space1)
                 .background(isOpen ? Brand.navSelected : .clear, in: .capsule)
@@ -638,14 +695,13 @@ private struct BarState: Equatable {
 struct ChannelView: View {
     let model: AppModel
     let channel: Channel
-    var openMembers: () -> Void = {}
-    var openDetails: () -> Void = {}
     @State private var marked: Uuid?
     @State private var atBottom = true
     /// The last message read when the channel was opened: the "New" rule stays there while the channel is open (UX §6.4).
     @State private var newAfter: Uuid?
     /// A search is taking the reader to what it found: a new message does not pull them down meanwhile.
     @State private var revealing = false
+    @State private var height: CGFloat = 0
     @FocusState private var feedFocused: Bool
 
     var body: some View {
@@ -775,15 +831,7 @@ struct ChannelView: View {
             }
             .animation(reduceMotion ? nil : Motion.easingStandard.animation(Motion.durationOverlay), value: atBottom)
             .safeAreaBar(edge: .top, spacing: 0) {
-                VStack(spacing: 0) {
-                    ChannelHeaderBanner(
-                        model: model,
-                        channel: channel,
-                        openMembers: openMembers,
-                        openDetails: openDetails
-                    )
-                    ChannelBar(model: model, channel: channel)
-                }
+                ChannelBar(model: model, channel: channel)
             }
             .safeAreaBar(edge: .bottom) {
                 // An announcement channel's feed is its owners' and admins'; a thread stays everybody's (D-243).
@@ -797,6 +845,13 @@ struct ChannelView: View {
         .onAppear {
             newAfter = channel.isUnread ? channel.state?.lastReadMessageId : nil
         }
+        // The box grows with what is written up to a share of the height, so a short window still shows the conversation.
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.height
+        } action: { newHeight in
+            height = newHeight
+        }
+        .environment(\.composerRowLimit, ComposerRows.limit(forHeight: height))
         // Handoff: the conversation in front can be picked up in a browser on another device, at the same place.
         .userActivity(NSUserActivityTypeBrowsingWeb, element: model.webURL(.channel(channel.id))) { url, activity in
             activity.webpageURL = url

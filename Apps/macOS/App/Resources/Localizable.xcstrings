@@ -2286,21 +2286,23 @@
       }
     },
     "Compact": {
+      "extractionState": "manual",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sıkı"
+            "value": "Kompakt"
           }
         }
       }
     },
     "Compact Messages": {
+      "extractionState": "manual",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sıkı Mesajlar"
+            "value": "Kompakt Mesajlar"
           }
         }
       }
@@ -3416,32 +3418,12 @@
         }
       }
     },
-    "Focus": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Odak"
-          }
-        }
-      }
-    },
     "Focus Message Box": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Mesaj Kutusuna Odaklan"
-          }
-        }
-      }
-    },
-    "Focusing": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Odaklanılıyor"
           }
         }
       }
@@ -3943,6 +3925,17 @@
         }
       }
     },
+    "Jump to a channel, a person, a project or a work item, or search": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir kanala, kişiye, projeye ya da işe git veya ara"
+          }
+        }
+      }
+    },
     "Jump to a channel, person or search": {
       "localizations": {
         "tr": {
@@ -4430,11 +4423,12 @@
       }
     },
     "Mark Unread": {
+      "extractionState": "manual",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Okunmadı İşaretle"
+            "value": "Okunmadı Olarak İşaretle"
           }
         }
       }
@@ -4675,6 +4669,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu kanal için daha fazlası"
+          }
+        }
+      }
+    },
+    "More formatting": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diğer biçimlendirmeler"
           }
         }
       }
@@ -4925,6 +4930,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yeni satır"
+          }
+        }
+      }
+    },
+    "New work item or project": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni iş ya da proje"
           }
         }
       }
@@ -6065,16 +6081,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gelen webhook tarafından gönderildi"
-          }
-        }
-      }
-    },
-    "Preferences": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tercihler"
           }
         }
       }
@@ -7515,6 +7521,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yanıtı konuda göster"
+          }
+        }
+      }
+    },
+    "Show this channel's open topics": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kanalın açık konularını göster"
           }
         }
       }

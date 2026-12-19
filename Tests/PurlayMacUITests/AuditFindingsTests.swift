@@ -1,4 +1,5 @@
 import Foundation
+import PurlayTokens
 import Testing
 
 @testable import PurlayMacUI
@@ -16,5 +17,21 @@ struct AuditFindingsTests {
 
         let past = Array(DeepWorkBarSchedule(end: start).entries(from: end, mode: .normal))
         #expect(past == [end])
+    }
+
+    @Test("the message box grows to a quarter of the height it has, two lines at the least and twelve at the most")
+    func composerRows() {
+        let line = Typography.body.lineHeightPoints
+        #expect(ComposerRows.limit(forHeight: 0) == ComposerRows.most)
+        #expect(ComposerRows.limit(forHeight: line * 4 * 6 + 1) == 6)
+        #expect(ComposerRows.limit(forHeight: line * 2) == ComposerRows.least)
+        #expect(ComposerRows.limit(forHeight: line * 4 * 40) == ComposerRows.most)
+    }
+
+    @Test("the window is never narrower than its sidebar, conversation and inspector at their narrowest")
+    func windowMinimum() {
+        #expect(
+            WindowLayout.minimumWidth
+                >= WindowLayout.sidebarMinimum + WindowLayout.detailMinimum + WindowLayout.inspectorMinimum)
     }
 }

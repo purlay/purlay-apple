@@ -13,6 +13,10 @@ public struct DesktopSwitcher: View {
 
     public init(sessions: DesktopSessions) { self.sessions = sessions }
 
+    private var hasChoice: Bool {
+        sessions.sessions.count > 1 || (sessions.active.me?.memberships.count ?? 0) > 1
+    }
+
     public var body: some View {
         Menu {
             Section(SharedWords.workspaces) {
@@ -32,6 +36,8 @@ public struct DesktopSwitcher: View {
             Label("Switch Workspace", systemImage: "square.stack.3d.up")
         }
         .help("Switch Workspace")
+        // Signed out, or in one workspace with no other connected, there is nowhere to switch to.
+        .disabled(!hasChoice)
     }
 }
 #endif

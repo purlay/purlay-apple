@@ -117,13 +117,23 @@ public struct PurlayCommands: Commands {
                 .disabled(!ready)
                 Divider()
                 DeepWorkItems(model: model)
+                    .disabled(!ready)
             }
         }
         if model.chatAvailable || model.projectsAvailable || (model.me?.memberships.count ?? 0) > 1 {
             CommandMenu("Go") {
                 if model.chatAvailable { goItems }
                 if model.projectsAvailable {
-                    if model.chatAvailable { Divider() }
+                    if model.chatAvailable {
+                        Divider()
+                        // The way back from a Projects screen, as the sidebar's Chat door is.
+                        Button {
+                            Task { await model.returnToChat() }
+                        } label: {
+                            Text(SharedWords.chat)
+                        }
+                        .disabled(!chatReady || !model.projectsOpen)
+                    }
                     Button {
                         Task { await model.openProjects() }
                     } label: {

@@ -197,6 +197,20 @@ struct InboxModelTests {
         #expect(query(lists(h).last!, "types") == nil)
     }
 
+    @Test("the Mentions place opens the inbox on its mentions, and the Inbox place takes it back to All (D-438)")
+    func mentionsPlace() async throws {
+        let h = await opened([note(2, type: "direct_message"), note(1, type: "mention")])
+        await h.model.openInbox(on: .mentions)
+        #expect(h.model.inboxOpen)
+        #expect(h.model.inboxCategory == .mentions)
+        #expect(h.model.inboxRows.map(\.message.id) == [idAt(1)])
+        #expect(query(try #require(lists(h).last), "types") == "mention")
+        await h.model.openInbox(on: .all)
+        #expect(h.model.inboxCategory == .all)
+        #expect(h.model.inboxRows.map(\.message.id) == [idAt(2), idAt(1)])
+        #expect(query(try #require(lists(h).last), "types") == nil)
+    }
+
     @Test("matching history beyond the unfiltered first page appears immediately and paginates within its category")
     func categoryPaging() async {
         let h = await opened(

@@ -14,6 +14,7 @@ struct ThreadPanel: View {
     @State private var atBottom = true
     /// A search is taking the reader to what it found: a new reply does not pull them down meanwhile.
     @State private var revealing = false
+    @State private var height: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -138,6 +139,12 @@ struct ThreadPanel: View {
                 }
             }
             .background(Brand.surface100)
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.height
+            } action: { newHeight in
+                height = newHeight
+            }
+            .environment(\.composerRowLimit, ComposerRows.limit(forHeight: height))
             .onExitCommand { model.closeThread() }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text(SharedWords.thread))
