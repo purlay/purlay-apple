@@ -329,25 +329,10 @@ struct AccountSheet: View {
         }
     }
 
+    /// The workspace this sheet is in, said once: the section is named for it, so no row says "Workspace" again.
     private func workspaceSection(_ workspace: Workspace) -> some View {
         Section {
-            // With more than one workspace the row below names this one and switches it; one row says it, not two.
-            if sessions.choices.count <= 1 {
-                LabeledContent {
-                    Text(verbatim: workspace.name)
-                } label: {
-                    Text(SharedWords.workspace)
-                }
-            }
-
-            if let role = model.workspaceRole {
-                LabeledContent {
-                    Text(roleLabel(role))
-                } label: {
-                    Text(Words.workspaceRole)
-                }
-            }
-
+            // With more than one workspace the row that names this one also switches it; with one it only names it.
             if sessions.choices.count > 1 {
                 Menu {
                     ForEach(sessions.choices, id: \.id) { candidate in
@@ -367,20 +352,24 @@ struct AccountSheet: View {
                         }
                     }
                 } label: {
-                    HStack {
+                    HStack(spacing: Spacing.space2) {
                         Label {
-                            Text(SharedWords.workspace)
+                            workspaceIdentity(workspace)
                         } icon: {
                             Image(systemName: "arrow.2.squarepath")
                         }
-                        Spacer()
-                        Text(verbatim: workspace.name)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.footnote.weight(.semibold))
                             .foregroundStyle(Brand.subtleInk(contrast))
-                            .lineLimit(1)
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(Words.switchWorkspace(workspace.name)))
+                    .accessibilityValue(model.workspaceRole.map { Text(roleSentence($0)) } ?? Text(verbatim: ""))
                 }
+            } else {
+                workspaceIdentity(workspace)
+                    .accessibilityElement(children: .combine)
             }
 
             if model.workspaceRole == .owner || model.workspaceRole == .admin,
@@ -404,7 +393,7 @@ struct AccountSheet: View {
             }
             .accessibilityValue(Text(verbatim: TimeZoneName.full(model.workspaceTimeZone)))
         } header: {
-            Text(Words.workspaceAndAdmin)
+            Text(SharedWords.workspace)
         }
     }
 
@@ -625,11 +614,25 @@ struct AccountSheet: View {
         }
     }
 
-    private func roleLabel(_ role: UserRole) -> LocalizedStringResource {
+    /// The workspace's name and, under it, what the person is in it.
+    private func workspaceIdentity(_ workspace: Workspace) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.space0_5) {
+            Text(verbatim: workspace.name)
+                .foregroundStyle(Brand.ink)
+            if let role = model.workspaceRole {
+                Text(roleSentence(role))
+                    .font(.subheadline)
+                    .foregroundStyle(Brand.subtleInk(contrast))
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: Size.sizeTouch, alignment: .leading)
+    }
+
+    private func roleSentence(_ role: UserRole) -> LocalizedStringResource {
         switch role {
-        case .owner: Words.workspaceOwner
-        case .admin: Words.workspaceAdmin
-        case .member, .unknown: Words.workspaceMember
+        case .owner: Words.youAreOwner
+        case .admin: Words.youAreAdmin
+        case .member, .unknown: Words.youAreMember
         }
     }
 
@@ -680,7 +683,7 @@ private struct ProfileEditorSheet: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    PurlayCloseButton(Text(SharedWords.cancel)) { dismiss() }
+                    PurlayCloseButton(Text(SharedWords.close)) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
@@ -914,7 +917,7 @@ private struct EraseAccountSheet: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    PurlayCloseButton(Text(SharedWords.cancel)) { dismiss() }
+                    PurlayCloseButton(Text(SharedWords.close)) { dismiss() }
                 }
             }
         }
@@ -1002,7 +1005,7 @@ private struct TimeZonePickerSheet: View {
             .searchable(text: $query, prompt: Text(Words.searchTimeZones))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    PurlayCloseButton(Text(SharedWords.cancel)) { dismiss() }
+                    PurlayCloseButton(Text(SharedWords.close)) { dismiss() }
                         .disabled(saving)
                 }
             }

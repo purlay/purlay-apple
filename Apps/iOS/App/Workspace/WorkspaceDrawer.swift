@@ -345,7 +345,7 @@ struct WorkspaceDrawer: View {
                 .padding(.leading, Spacing.space1)
 
             VStack(spacing: 0) {
-                drawerRowButton(title: Text(Words.topics), symbol: "text.bubble") {
+                drawerRowButton(title: Text(Words.openQuestions), symbol: "text.bubble") {
                     onDismiss()
                     onOpenUtility(.topics)
                 }

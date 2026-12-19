@@ -138,7 +138,7 @@ public struct ScheduleMessageSheet: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    PurlayCloseButton(Text(words.cancel)) { dismiss() }
+                    PurlayCloseButton(Text(words.close)) { dismiss() }
                         .disabled(busy)
                 }
                 ToolbarItem(placement: .confirmationAction) {

@@ -4,10 +4,30 @@ import Testing
 
 @Suite("a message as a few lines in a list")
 struct MessagePreviewTests {
-    @Test("a checklist reads as its words, without dashes, boxes or empty lines")
+    @Test("a checklist reads as its items, apart, without dashes, boxes or empty lines")
     func checklist() {
         let content = "## Release checklist\n\n- [x] Bump the version\n- [ ] Tag the build\n* Ship it"
-        #expect(MessagePreview.flattened(content) == "Release checklist Bump the version Tag the build Ship it")
+        #expect(MessagePreview.flattened(content) == "Release checklist · Bump the version · Tag the build · Ship it")
+    }
+
+    @Test("lines of prose run on with a space, as they did")
+    func proseRunsOn() {
+        #expect(
+            MessagePreview.flattened("Hi team\nquick question about the build")
+                == "Hi team quick question about the build")
+    }
+
+    @Test("an item that ends its sentence inside code or emphasis runs on with a space")
+    func closedSentence() {
+        let content = "- Run `SELECT 1;`\n- **Done.**\n- Ship"
+        #expect(MessagePreview.flattened(content) == "Run `SELECT 1;` **Done.** Ship")
+    }
+
+    @Test("a line that ends its sentence runs on with a space, as prose does")
+    func sentencesRunOn() {
+        #expect(
+            MessagePreview.flattened("Build is green.\n- Ship it!\n- Tell QA") == "Build is green. Ship it! Tell QA")
+        #expect(MessagePreview.flattened("Steps:\n1. Pull\n2. Build") == "Steps: 1. Pull · 2. Build")
     }
 
     @Test("a quote and a plain sentence keep their words")

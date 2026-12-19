@@ -68,6 +68,12 @@ public struct ChatFeature: FeatureModule {
             ))
     }
 
+    /// The sheet that starts a direct message or a group, for a shortcut outside the channel list; what it opens is opened
+    /// where any other conversation is.
+    public func makeNewMessageSheet() -> AnyView {
+        AnyView(NewMessageSheet(scope: scope, words: words) { id in onOpenChannel?(id) })
+    }
+
     /// A section's name as the person reads it: the app's words for its own groups, a group's name as it was given.
     private static func title(of kind: SidebarSection.Kind, words: ChatStrings) -> String {
         switch kind {

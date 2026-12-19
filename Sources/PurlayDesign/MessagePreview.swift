@@ -14,16 +14,18 @@ public enum MessagePreview {
         return Text(verbatim: plain)
     }
 
-    /// The message's lines joined by spaces, each without the mark it begins with; empty lines are dropped. A fenced code block
-    /// is its code on one run, as inline code, without the fences or the language named after them.
+    /// The message's lines on one run, each without the mark it begins with; empty lines are dropped. Lines run on with a
+    /// space, as prose does, except next to a list's item or a heading that does not end its sentence: there a dot sets them
+    /// apart, so the items of a list do not read as one sentence. A fenced code block is its code on one run, as inline
+    /// code, without the fences or the language named after them.
     public static func flattened(_ content: String) -> String {
-        var words: [String] = []
+        var lines: [Line] = []
         var code: [String]?
         for raw in content.split(whereSeparator: \.isNewline) {
             let trimmed = raw.trimmingCharacters(in: .whitespaces)
             if isFence(trimmed) {
                 if let block = code {
-                    words.append(inlineCode(block))
+                    lines.append(Line(text: inlineCode(block), isItem: false))
                     code = nil
                 } else {
                     code = []
@@ -31,12 +33,22 @@ public enum MessagePreview {
             } else if code != nil {
                 if !trimmed.isEmpty { code?.append(trimmed) }
             } else {
-                words.append(line(trimmed))
+                lines.append(line(trimmed))
             }
         }
         // A fence never closed still ends with the message.
-        if let block = code { words.append(inlineCode(block)) }
-        return words.filter { !$0.isEmpty }.joined(separator: " ")
+        if let block = code { lines.append(Line(text: inlineCode(block), isItem: false)) }
+        var joined = ""
+        var previous: Line?
+        for line in lines where !line.text.isEmpty {
+            if let previous {
+                let apart = (previous.isItem || line.isItem) && !endsSentence(previous.text)
+                joined += apart ? itemSeparator : " "
+            }
+            joined += line.text
+            previous = line
+        }
+        return joined
     }
 
     /// A line that opens or closes a code block: three backticks or tildes, then at most the language. Backticks after the
@@ -54,21 +66,49 @@ public enum MessagePreview {
         return joined.contains("`") ? joined : "`\(joined)`"
     }
 
-    private static func line(_ line: String) -> String {
+    /// A line's words, and whether it was a list's item or a heading.
+    private struct Line {
+        let text: String
+        let isItem: Bool
+    }
+
+    private static let itemSeparator = " · "
+    private static let sentenceEnds: Set<Character> = [".", "!", "?", ":", ";", ",", "…"]
+    /// What can close a line after its last word: emphasis, code, a bracket or a quotation mark.
+    private static let closers: Set<Character> = ["*", "_", "`", "~", ")", "]", "\"", "'", "”", "’", "»"]
+
+    private static func endsSentence(_ text: String) -> Bool {
+        guard let last = text.last(where: { !closers.contains($0) }) else { return false }
+        return sentenceEnds.contains(last)
+    }
+
+    private static func line(_ line: String) -> Line {
         var rest = Substring(line)
+        var isItem = false
         // A heading's hashes or a quote's brackets, then the space after them.
         if let first = rest.first, first == "#" || first == ">" {
             let marks = rest.prefix { $0 == first }
             let after = rest.dropFirst(marks.count)
-            if after.isEmpty || after.first == " " { rest = after.drop { $0 == " " } }
+            if after.isEmpty || after.first == " " {
+                rest = after.drop { $0 == " " }
+                isItem = first == "#"
+            }
         }
         // A list's dash, star or plus, and a checkbox after it.
         if let first = rest.first, "-*+".contains(first), rest.dropFirst().first == " " {
             rest = rest.dropFirst(2)
+            isItem = true
             for box in ["[ ] ", "[x] ", "[X] "] where rest.hasPrefix(box) {
                 rest = rest.dropFirst(box.count)
             }
         }
-        return String(rest)
+        // A numbered item keeps its number, which says something, and is an item all the same.
+        let digits = rest.prefix { $0.isASCII && $0.isNumber }
+        if !digits.isEmpty, let mark = rest.dropFirst(digits.count).first, mark == "." || mark == ")",
+            rest.dropFirst(digits.count + 1).first == " "
+        {
+            isItem = true
+        }
+        return Line(text: String(rest), isItem: isItem)
     }
 }

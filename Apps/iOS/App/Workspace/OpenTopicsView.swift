@@ -18,7 +18,7 @@ struct OpenTopicsView: View {
             } else if model.unresolvedFailed && model.unresolvedItems.isEmpty {
                 ContentUnavailableView {
                     Label {
-                        Text(Words.topicsLoadFailed)
+                        Text(Words.openQuestionsLoadFailed)
                     } icon: {
                         Image(systemName: "text.bubble")
                     }
@@ -33,7 +33,7 @@ struct OpenTopicsView: View {
             } else if model.unresolvedItems.isEmpty {
                 ContentUnavailableView {
                     Label {
-                        Text(Words.noUnresolvedTopics)
+                        Text(Words.noOpenQuestions)
                     } icon: {
                         Image(systemName: "checkmark.seal")
                     }
@@ -85,7 +85,7 @@ struct OpenTopicsView: View {
             }
         }
         .purlayCanvas()
-        .navigationTitle(Text(Words.topics))
+        .navigationTitle(Text(Words.openQuestions))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.large)
         #endif

@@ -100,6 +100,8 @@ struct ChannelListView: View {
                 .purlayAnimation(.snappy, value: filter)
                 .sensoryFeedback(.selection, trigger: filter)
                 .sensoryFeedback(.selection, trigger: collapsedSections)
+                // Only the search bar is capped (below): the rows are read at the size the person chose.
+                .environment(\.dynamicTypeSize, dynamicTypeSize)
                 .searchable(
                     text: $filterText, placement: Self.searchPlacement,
                     prompt: Text(words.jumpToPlaceholder)
@@ -108,6 +110,9 @@ struct ChannelListView: View {
                 .textInputAutocapitalization(.never)
                 #endif
                 .autocorrectionDisabled()
+                // At the accessibility sizes the system's search field grew but drew neither its glass nor its prompt
+                // (the words stayed in the accessibility tree only), as the Search tab's did: capped as that one is.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
         }
         .purlayCanvas()

@@ -140,6 +140,7 @@ struct RemindersView: View {
                 .foregroundStyle(Brand.accentText)
             }
             .frame(maxWidth: .infinity, minHeight: Size.sizeTouch, alignment: .leading)
+            .separatorFromRowLeadingEdge()
             .contentShape(Rectangle())
             .opacity(busyID == reminder.id ? 0.5 : 1)
         }
@@ -179,7 +180,7 @@ struct RemindersView: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    PurlayCloseButton(Text(SharedWords.cancel)) {
+                    PurlayCloseButton(Text(SharedWords.close)) {
                         showingReschedule = false
                         rescheduling = nil
                     }

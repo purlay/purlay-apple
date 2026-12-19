@@ -66,7 +66,7 @@ struct EditMessageSheet: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    PurlayCloseButton(Text(words.cancel)) { dismiss() }
+                    PurlayCloseButton(Text(words.close)) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button {

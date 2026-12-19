@@ -127,7 +127,7 @@ final class WorkspaceShellUITests: XCTestCase {
             _ = channels.waitForExistence(timeout: 5)
         }
 
-        // Switch through tabs: Inbox, Topics, Saved, Search
+        // Switch through tabs: Inbox, Open Questions, Saved, Search
         let inboxTab = app.tabBars.buttons["Inbox"].firstMatch
         if inboxTab.waitForExistence(timeout: 5) {
             inboxTab.tap()
@@ -136,11 +136,11 @@ final class WorkspaceShellUITests: XCTestCase {
             capture("06-inbox")
         }
 
-        let topicsTab = app.tabBars.buttons["Topics"].firstMatch
+        let topicsTab = app.tabBars.buttons["Open Questions"].firstMatch
         if topicsTab.waitForExistence(timeout: 5) {
             topicsTab.tap()
             Thread.sleep(forTimeInterval: 0.5)
-            capture("07-topics")
+            capture("07-open-questions")
         }
 
         let savedTab = app.tabBars.buttons["Saved"].firstMatch
