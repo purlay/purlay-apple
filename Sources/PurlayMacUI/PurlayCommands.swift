@@ -27,7 +27,6 @@ extension FocusedValues {
 public struct PurlayCommands: Commands {
     private let fallbackModel: AppModel
     private let sessions: DesktopSessions?
-    @Environment(\.openSettings) private var openSettings
     @FocusedValue(\.purlayModel) private var focusedModel
     @Environment(\.openWindow) private var openWindow
     private var model: AppModel { focusedModel ?? fallbackModel }
@@ -117,13 +116,23 @@ public struct PurlayCommands: Commands {
                 .disabled(!ready)
                 Divider()
                 DeepWorkItems(model: model)
+                    .disabled(!ready)
             }
         }
         if model.chatAvailable || model.projectsAvailable || (model.me?.memberships.count ?? 0) > 1 {
             CommandMenu("Go") {
                 if model.chatAvailable { goItems }
                 if model.projectsAvailable {
-                    if model.chatAvailable { Divider() }
+                    if model.chatAvailable {
+                        Divider()
+                        // The way back from a Projects screen, as the sidebar's Chat door is.
+                        Button {
+                            Task { await model.returnToChat() }
+                        } label: {
+                            Text(SharedWords.chat)
+                        }
+                        .disabled(!chatReady || !model.projectsOpen)
+                    }
                     Button {
                         Task { await model.openProjects() }
                     } label: {
@@ -135,14 +144,10 @@ public struct PurlayCommands: Commands {
                 workspaceItems
             }
         }
-        CommandGroup(replacing: .appSettings) {
-            Button("Settings…") {
-                sessions?.prepareSettings(for: model)
-                openSettings()
-            }
-            .keyboardShortcut(",")
-        }
-        CommandGroup(after: .appSettings) {
+        // Settings… ⌘, is the Settings scene's own item: a replacement here was drawn beside it, not instead of it, so the
+        // menu had two. The window in front tells the sessions whose settings to show as it becomes key (MainView). Sign Out
+        // follows it, before Services.
+        CommandGroup(before: .systemServices) {
             Button("Sign Out…") { actions?.signOut() }
                 .disabled(!ready || actions == nil)
         }
@@ -240,7 +245,7 @@ public struct PurlayCommands: Commands {
 
     @ViewBuilder private var goItems: some View {
         Button {
-            Task { await model.openInbox() }
+            Task { await model.openInboxPlace() }
         } label: {
             Text(SharedWords.inbox)
         }

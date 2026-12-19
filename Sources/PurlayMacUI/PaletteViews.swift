@@ -19,7 +19,13 @@ struct PaletteSheet: View {
     private var entries: [PaletteEntry] {
         Palette.entries(
             query: query, channels: Array(model.chat.channels.values), people: model.workspacePeople,
-            selfID: model.me?.user.id)
+            selfID: model.me?.user.id, projects: model.projectsAvailable ? model.projects : [],
+            workItems: model.projectsAvailable ? cachedWorkItems : [])
+    }
+
+    /// The items already read (a project's, My Work, No Project): a key typed is named from them without asking the server.
+    private var cachedWorkItems: [WorkItem] {
+        Array(model.workItemsByProject.values.joined()) + model.noProjectItems + model.myWorkItems
     }
 
     var body: some View {
@@ -29,7 +35,7 @@ struct PaletteSheet: View {
         VStack(spacing: 0) {
             HStack(spacing: Spacing.space3) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Brand.inkMuted).imageScale(.large)
-                TextField("Jump to a channel or a person, or search", text: $query)
+                TextField(prompt, text: $query)
                     .textFieldStyle(.plain)
                     .font(Typography.title.font.weight(.regular))
                     .focused($focused)
@@ -105,7 +111,16 @@ struct PaletteSheet: View {
         case .conversation(let id): Task { await model.showChannel(id) }
         case .person(let user): Task { await model.openConversation(with: [user]) }
         case .search(let words): model.openSearch(words)
+        case .project(let id): Task { await model.openProjects(section: .project(id)) }
+        case .workItem(let key): Task { await model.openWorkItem(key: key) }
         }
+    }
+
+    /// Where Projects runs, the field says it finds work too.
+    private var prompt: LocalizedStringKey {
+        model.projectsAvailable
+            ? "Jump to a channel, a person, a project or a work item, or search"
+            : "Jump to a channel or a person, or search"
     }
 }
 
@@ -149,6 +164,8 @@ private struct PaletteRow: View {
         case .conversation: "bubble.left.and.bubble.right"
         case .person: "person"
         case .search: "magnifyingglass"
+        case .project: "folder"
+        case .workItem: "checklist"
         }
     }
 }

@@ -19,7 +19,13 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
     @State private var detailsTab = ChannelDetailTab.about
     @State private var inspectorPresented = false
     @State private var forward = true
+    @State private var columns = NavigationSplitViewVisibility.automatic
+    @State private var widths = WindowLayout.Widths()
+    /// Kept with the window, so a sidebar the window folded comes back after a relaunch, as the split view restores the fold.
+    @SceneStorage("sidebar.foldedForRoom") private var sidebarFoldedForRoom = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.requestCreateProject) private var requestCreateProject
+    @Environment(\.requestCreateWorkItem) private var requestCreateWorkItem
 
     init(
         model: AppModel,
@@ -38,7 +44,14 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
     var body: some View {
         splitView
             .toolbar {
-                if model.chatAvailable {
+                // What New makes is the open module's: a Projects screen does not offer chat's conversations (D-438).
+                if showingProjects {
+                    if requestCreateWorkItem != nil || requestCreateProject != nil {
+                        ToolbarItem(placement: .navigation) {
+                            projectsNewMenu
+                        }
+                    }
+                } else if model.chatAvailable {
                     ToolbarItem(placement: .navigation) {
                         newMenu
                     }
@@ -61,12 +74,33 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
             )
     }
 
+    /// The window's own width is read from the window: the split view's would be the width of its columns, wider than the
+    /// window when they do not fit.
     private var splitView: some View {
-        NavigationSplitView {
+        columnsView
+            .background {
+                WindowWidthReader { width in
+                    if widths.window != width { widths.window = width }
+                }
+            }
+            .onChange(of: WindowLayout.Fold(widths: widths, inspector: inspectorPresented), initial: true) { _, fold in
+                foldSidebarIfNeeded(fold)
+            }
+    }
+
+    private var columnsView: some View {
+        NavigationSplitView(columnVisibility: $columns) {
+            // A column's width is said last, outermost, where the split view reads it.
             SidebarView(model: model, selection: $selection, sheet: $sheet, leaving: $leaving)
+                .onGeometryChange(for: Double.self) { proxy in
+                    proxy.size.width
+                } action: { width in
+                    if width > 0 { widths.sidebar = width }
+                }
                 .navigationSplitViewColumnWidth(
-                    min: Size.sizeMembers + Spacing.space12, ideal: Size.sizeSidebar + Spacing.space4,
-                    max: Size.sizeField)
+                    min: WindowLayout.sidebarMinimum, ideal: Size.sizeSidebar + Spacing.space4,
+                    max: Size.sizeField
+                )
         } detail: {
             detail
                 .purlayWindowToolbarSeamless()
@@ -74,11 +108,32 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
                 .animation(Motion.smooth.animation(reduceMotion: reduceMotion), value: model.projectsOpen)
                 .inspector(isPresented: $inspectorPresented) {
                     inspectorContent
-                        .inspectorColumnWidth(min: 340, ideal: 380, max: 420)
+                        .onGeometryChange(for: Double.self) { proxy in
+                            proxy.size.width
+                        } action: { width in
+                            if width > 0 { widths.inspector = width }
+                        }
+                        .inspectorColumnWidth(
+                            min: WindowLayout.inspectorMinimum, ideal: WindowLayout.inspectorIdeal,
+                            max: WindowLayout.inspectorMaximum
+                        )
                 }
                 .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: inspectorPresented)
         }
         .purlayWindowToolbarSeamless()
+    }
+
+    /// A window too narrow for the sidebar, the conversation and the inspector together folds the sidebar away while the
+    /// inspector is open, and brings it back after, rather than clipping one column under the next. The split view may have
+    /// folded it already for the same reason; it comes back all the same.
+    private func foldSidebarIfNeeded(_ fold: WindowLayout.Fold) {
+        if fold.foldsSidebar {
+            if columns != .detailOnly { columns = .detailOnly }
+            sidebarFoldedForRoom = true
+        } else if sidebarFoldedForRoom, fold.unfolds {
+            columns = .all
+            sidebarFoldedForRoom = false
+        }
     }
 
     private var newMenu: some View {
@@ -108,6 +163,54 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
             }
         }
         .help("New conversation or channel")
+    }
+
+    /// The project on screen, if one is: a new work item starts in it.
+    private var shownProjectID: Uuid? {
+        if case .project(let id) = model.projectSection { return id }
+        return nil
+    }
+
+    private var projectsNewMenu: some View {
+        PurlayDropdownMenu(arrowEdge: .bottom, minWidth: 210) { isOpen in
+            Label("New", systemImage: "square.and.pencil")
+                .padding(.horizontal, Spacing.space1_5)
+                .padding(.vertical, Spacing.space1)
+                .background(isOpen ? Brand.navSelected : .clear, in: .capsule)
+        } content: { dismiss in
+            if let requestCreateWorkItem {
+                PurlayDropdownItem(systemImage: "plus.square") {
+                    requestCreateWorkItem(shownProjectID)
+                    dismiss()
+                } label: {
+                    Text(ProjectsWords.newWorkItem)
+                }
+            }
+            if let requestCreateProject {
+                PurlayDropdownItem(systemImage: "folder.badge.plus") {
+                    requestCreateProject()
+                    dismiss()
+                } label: {
+                    Text(ProjectsWords.newProject)
+                }
+            }
+        }
+        .help("New work item or project")
+    }
+
+    /// The window's title on a Projects screen: the page or the project shown, never the app's name.
+    private var projectsTitle: Text {
+        switch model.projectSection {
+        case .overview: Text(ProjectsWords.overview)
+        case .myWork: Text(ProjectsWords.myWork)
+        case .noProject: Text(ProjectsWords.noProject)
+        case .project(let id):
+            if let name = model.projects.first(where: { $0.id == id })?.name {
+                Text(name)
+            } else {
+                Text(ProjectsWords.projects)
+            }
+        }
     }
 
     @ViewBuilder private var inspectorContent: some View {
@@ -161,7 +264,7 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
         guard let new, new != shown else { return }
         forward = position(new) >= position(shown)
         switch new {
-        case .inbox: Task { await model.openInbox() }
+        case .inbox: Task { await model.openInboxPlace() }
         case .unresolved: Task { await model.openUnresolved() }
         case .channel(let id): Task { await model.showChannel(id) }
         }
@@ -191,6 +294,8 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
                 TwoFactorRequiredView(model: model)
             } else if showingProjects {
                 projectsContent()
+                    .navigationTitle(projectsTitle)
+                    .navigationSubtitle(Text(ProjectsWords.projects))
             } else if model.inboxOpen {
                 InboxPage(model: model)
             } else if model.unresolvedOpen {
@@ -204,30 +309,15 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
             } else if model.draftsOpen {
                 DraftsSheet(model: model).environment(\.isPage, true).navigationTitle("Drafts")
             } else if let id = model.selectedChannel, let channel = model.chat.channels[id] {
-                ChannelView(
-                    model: model,
-                    channel: channel,
-                    openMembers: {
-                        model.selectedWorkItem = nil
-                        model.closeThread()
-                        detailsTab = .members
-                        detailsOpen = true
-                    },
-                    openDetails: {
-                        model.selectedWorkItem = nil
-                        model.closeThread()
-                        detailsTab = .about
-                        detailsOpen.toggle()
+                ChannelView(model: model, channel: channel)
+                    .id(id)
+                    .navigationTitle(Words.channelLabel(channel))
+                    .navigationSubtitle(channel.topic ?? "")
+                    .toolbar {
+                        ChannelToolbar(
+                            model: model, channel: channel, detailsOpen: $detailsOpen,
+                            detailsTab: $detailsTab, leaving: $leaving)
                     }
-                )
-                .id(id)
-                .navigationTitle(Words.channelLabel(channel))
-                .navigationSubtitle(channel.topic ?? "")
-                .toolbar {
-                    ChannelToolbar(
-                        model: model, channel: channel, detailsOpen: $detailsOpen,
-                        detailsTab: $detailsTab, leaving: $leaving)
-                }
             } else {
                 ContentUnavailableView {
                     Label {
@@ -274,7 +364,77 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
                     degraded: model.degraded.count, deepWork: model.deepWorkEnds))
         }
         .background(Brand.surface100)
-        .frame(minWidth: 360)
+        .frame(minWidth: WindowLayout.detailMinimum)
+    }
+}
+
+/// The window's columns and how wide they may be. The window is never narrower than the conversation and the widest inspector,
+/// and where the sidebar does not fit beside them it folds away while the inspector is open (`Fold`), rather than one column
+/// clipping the next.
+enum WindowLayout {
+    static let sidebarMinimum: Double = Size.sizeMembers + Spacing.space12
+    static let detailMinimum: Double = Size.sizeField
+    static let inspectorMinimum: Double = 340
+    static let inspectorIdeal: Double = 380
+    static let inspectorMaximum: Double = 420
+    static let minimumWidth: Double = detailMinimum + inspectorMaximum
+    /// Tall enough for the toolbar, a bar of links, a few messages and the message box.
+    static let minimumHeight: Double = 600
+
+    /// The widths last measured: the window's, and the sidebar's and the inspector's as the person left them.
+    struct Widths: Equatable {
+        var window: Double = 0
+        var sidebar: Double = Size.sizeSidebar + Spacing.space4
+        var inspector: Double = inspectorIdeal
+    }
+
+    /// Whether the sidebar has room beside the conversation and the inspector.
+    struct Fold: Equatable {
+        let widths: Widths
+        let inspector: Bool
+
+        /// Each column at least at its minimum: the split view squeezes an inspector under its own rather than clip it.
+        private var needed: Double {
+            max(widths.sidebar, sidebarMinimum) + detailMinimum + max(widths.inspector, inspectorMinimum)
+        }
+
+        /// The inspector is open and the three do not fit: the sidebar folds.
+        var foldsSidebar: Bool { inspector && widths.window > 0 && widths.window < needed }
+        /// The inspector closed, or the window grew wide enough for all three: a sidebar folded for room comes back.
+        var unfolds: Bool { !inspector || widths.window >= needed }
+    }
+}
+
+/// Tells the width of the window it is in, as the window has it, when it opens and at each resize.
+private struct WindowWidthReader: NSViewRepresentable {
+    let onChange: (Double) -> Void
+
+    func makeNSView(context: Context) -> WidthView {
+        let view = WidthView()
+        view.onChange = onChange
+        return view
+    }
+
+    func updateNSView(_ view: WidthView, context: Context) { view.onChange = onChange }
+
+    final class WidthView: NSView {
+        var onChange: ((Double) -> Void)?
+        private var observer: (any NSObjectProtocol)?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let observer { NotificationCenter.default.removeObserver(observer) }
+            observer = nil
+            guard let window else { return }
+            onChange?(window.contentLayoutRect.width)
+            observer = NotificationCenter.default.addObserver(
+                forName: NSWindow.didResizeNotification, object: window, queue: .main
+            ) { [weak self, weak window] _ in
+                MainActor.assumeIsolated {
+                    if let window { self?.onChange?(window.contentLayoutRect.width) }
+                }
+            }
+        }
     }
 }
 
@@ -294,6 +454,7 @@ private struct MainViewLifecycle: ViewModifier {
     let onSelectionChange: (SidebarSelection?) -> Void
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.controlActiveState) private var controlActiveState
+    @Environment(\.desktopSessions) private var sessions
 
     func body(content: Content) -> some View {
         content
@@ -309,6 +470,8 @@ private struct MainViewLifecycle: ViewModifier {
             }
             .onChange(of: controlActiveState, initial: true) { _, state in
                 model.setActive(scenePhase == .active && state == .key)
+                // Settings… shows the settings of the workspace whose window was last in front, as the menu item did.
+                if state == .key { sessions?.prepareSettings(for: model) }
             }
             .onDisappear { model.setActive(false) }
             .onChange(of: selection) { _, new in onSelectionChange(new) }
@@ -358,10 +521,12 @@ private struct ChannelToolbar: ToolbarContent {
         ToolbarSpacer(.flexible, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
             PurlayDropdownMenu(arrowEdge: .bottom, minWidth: 230) { isOpen in
-                Label(
-                    model.deepWorkEnds == nil ? "Focus" : "Focusing",
-                    systemImage: model.deepWorkEnds == nil ? "moon" : "moon.fill"
-                )
+                // One name for one thing: the menu bar and the bar under the toolbar call it Deep Work too; the filled moon is on.
+                Label {
+                    Text(SharedWords.deepWork)
+                } icon: {
+                    Image(systemName: model.deepWorkEnds == nil ? "moon" : "moon.fill")
+                }
                 .padding(.horizontal, Spacing.space1_5)
                 .padding(.vertical, Spacing.space1)
                 .background(isOpen ? Brand.navSelected : .clear, in: .capsule)
@@ -401,6 +566,7 @@ private struct ChannelToolbar: ToolbarContent {
                 }
             }
             .help("Deep Work  ⇧⌘D")
+            .accessibilityValue(model.deepWorkEnds == nil ? Text("") : Text("\(model.deepWorkMinutesLeft) min left"))
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItemGroup(placement: .primaryAction) {
@@ -433,7 +599,7 @@ private struct ChannelToolbar: ToolbarContent {
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItemGroup(placement: .primaryAction) {
             Button {
-                Task { await model.openInbox() }
+                Task { await model.openInboxPlace() }
             } label: {
                 Label {
                     Text(SharedWords.inbox)
@@ -638,14 +804,15 @@ private struct BarState: Equatable {
 struct ChannelView: View {
     let model: AppModel
     let channel: Channel
-    var openMembers: () -> Void = {}
-    var openDetails: () -> Void = {}
     @State private var marked: Uuid?
     @State private var atBottom = true
     /// The last message read when the channel was opened: the "New" rule stays there while the channel is open (UX §6.4).
     @State private var newAfter: Uuid?
     /// A search is taking the reader to what it found: a new message does not pull them down meanwhile.
     @State private var revealing = false
+    /// The most lines the message box grows to, changed only when the height it allows changes, so the feed is not drawn
+    /// again at every step of a resize.
+    @State private var rowLimit = ComposerRows.most
     @FocusState private var feedFocused: Bool
 
     var body: some View {
@@ -775,20 +942,14 @@ struct ChannelView: View {
             }
             .animation(reduceMotion ? nil : Motion.easingStandard.animation(Motion.durationOverlay), value: atBottom)
             .safeAreaBar(edge: .top, spacing: 0) {
-                VStack(spacing: 0) {
-                    ChannelHeaderBanner(
-                        model: model,
-                        channel: channel,
-                        openMembers: openMembers,
-                        openDetails: openDetails
-                    )
-                    ChannelBar(model: model, channel: channel)
-                }
+                ChannelBar(model: model, channel: channel)
             }
             .safeAreaBar(edge: .bottom) {
                 // An announcement channel's feed is its owners' and admins'; a thread stays everybody's (D-243).
                 if model.canPostRoot(in: channel.id) {
-                    ComposerView(model: model, channel: channel.id, placeholder: placeholder).id(channel.id)
+                    ComposerView(model: model, channel: channel.id, placeholder: placeholder)
+                        .environment(\.composerRowLimit, rowLimit)
+                        .id(channel.id)
                 } else {
                     AnnouncementNote()
                 }
@@ -796,6 +957,13 @@ struct ChannelView: View {
         }
         .onAppear {
             newAfter = channel.isUnread ? channel.state?.lastReadMessageId : nil
+        }
+        // The box grows with what is written up to a share of the height, so a short window still shows the conversation.
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.height
+        } action: { newHeight in
+            let limit = ComposerRows.limit(forHeight: newHeight)
+            if limit != rowLimit { rowLimit = limit }
         }
         // Handoff: the conversation in front can be picked up in a browser on another device, at the same place.
         .userActivity(NSUserActivityTypeBrowsingWeb, element: model.webURL(.channel(channel.id))) { url, activity in

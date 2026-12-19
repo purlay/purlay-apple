@@ -7,6 +7,10 @@ public struct PaletteEntry: Equatable, Sendable, Identifiable {
         case conversation(Uuid)
         case person(User)
         case search(String)
+        /// A project, opened on its own screen in Projects.
+        case project(Uuid)
+        /// A work item by its key (`KMY-7`): opened from what is cached, or asked of the server (D-420).
+        case workItem(key: String)
     }
 
     public let id: String
@@ -25,10 +29,24 @@ public enum Palette {
     /// The most rows of matches; the search row comes after them.
     public static let limit = 12
 
-    public static func entries(query: String, channels: [Channel], people: [User], selfID: Uuid?) -> [PaletteEntry] {
+    /// Projects are found by name or key, after chat's rows; a work item's whole key typed (`KMY-7`, any case) comes first, named
+    /// from the items already read when one of them is it (D-420).
+    public static func entries(
+        query: String, channels: [Channel], people: [User], selfID: Uuid?, projects: [Project] = [],
+        workItems: [WorkItem] = []
+    ) -> [PaletteEntry] {
         let typed = String(
             query.trimmingCharacters(in: .whitespacesAndNewlines).prefix(ContractConstants.searchQueryMax))
-        let candidates = Self.candidates(channels: channels, people: people)
+        let candidates =
+            Self.candidates(channels: channels, people: people)
+            + projects.map { project -> (entry: PaletteEntry, search: String) in
+                (
+                    entry: PaletteEntry(
+                        id: "project:\(project.id.value)", title: project.name, subtitle: project.key, joined: true,
+                        target: .project(project.id)),
+                    search: project.name + " " + project.key
+                )
+            }
         if typed.isEmpty {
             // What the person has: the sidebar's own order.
             let have = Sidebar.sections(channels).flatMap(\.channels).map(entry)
@@ -54,10 +72,26 @@ public enum Palette {
         }
         ranked.sort { $0.tier != $1.tier ? $0.tier < $1.tier : $0.order < $1.order }
         var rows = ranked.prefix(limit).map(\.entry)
+        if let item = workItemEntry(typed, projects: projects, workItems: workItems) {
+            rows.insert(item, at: 0)
+        }
         if typed.count >= ContractConstants.searchQueryMin {
             rows.append(PaletteEntry(id: "search", title: typed, subtitle: nil, joined: true, target: .search(typed)))
         }
         return rows
+    }
+
+    /// A key as typed, `KMY-7`, of a project the workspace has: the row that opens that item. Nothing for anything else.
+    static func workItemEntry(_ typed: String, projects: [Project], workItems: [WorkItem]) -> PaletteEntry? {
+        let parts = typed.uppercased().split(separator: "-", omittingEmptySubsequences: false)
+        guard parts.count == 2, let number = Int(parts[1]), number > 0, parts[1].allSatisfy(\.isASCII),
+            let project = projects.first(where: { $0.key.uppercased() == parts[0] })
+        else { return nil }
+        let key = "\(project.key)-\(number)"
+        let cached = workItems.first { $0.projectId == project.id && $0.number == number }
+        return PaletteEntry(
+            id: "item:\(key)", title: cached?.title ?? key, subtitle: cached == nil ? nil : key, joined: true,
+            target: .workItem(key: key))
     }
 
     private static func entry(_ channel: Channel) -> PaletteEntry {

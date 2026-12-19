@@ -27,6 +27,7 @@ struct GlassTabs<Tab: Hashable>: View {
                     }
                 } label: {
                     label(tab, chosen: chosen)
+                        .lineLimit(1)
                         .font(.callout.weight(chosen ? .semibold : .regular))
                         .foregroundStyle(chosen || hovered ? Brand.ink : Brand.inkMuted)
                         .padding(.horizontal, Spacing.space3)

@@ -68,7 +68,7 @@ public struct RootView<ProjectsContent: View, WorkItemInspectorContent: View>: V
         }
         .transition(.opacity)
         .animation(reduceMotion ? nil : Motion.easingStandard.animation(Motion.durationStep), value: phaseKey)
-        .frame(minWidth: 640, minHeight: 420)
+        .frame(minWidth: WindowLayout.minimumWidth, minHeight: WindowLayout.minimumHeight)
         .tint(Colors.accent.color)
         .modifier(AppearancePreference())
         .modifier(ActivityReporter(model: model))

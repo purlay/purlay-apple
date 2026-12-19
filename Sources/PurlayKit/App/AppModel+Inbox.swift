@@ -18,6 +18,13 @@ extension AppModel {
         await reloadUpdates()
     }
 
+    /// Opens the inbox on one of its categories: Mentions is a place of chat's own beside the inbox (D-438), the inbox on its
+    /// mentions, and the Inbox place leaves it for All.
+    public func openInbox(on category: Inbox.Category) async {
+        inboxCategory = category
+        await openInbox()
+    }
+
     /// All, or Unread: asked of the server each time, so what waits is found however old, and a row that was read while looking is gone.
     public func setInboxFilter(_ filter: InboxFilter) async {
         inboxFilter = filter
