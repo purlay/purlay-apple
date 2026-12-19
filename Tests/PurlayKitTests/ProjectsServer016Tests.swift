@@ -75,6 +75,20 @@ struct ProjectsServer016Tests {
         #expect(await !h.model.setWipLimit(projectID: p.id, statusID: column.id, limit: 100, mode: .soft))
     }
 
+    @Test("a column's limit the server does not save is said as the limit, not as an item")
+    func wipLimitFailure() async throws {
+        let p = project(1)
+        let h = await opened(projects: [p])
+        await h.model.openProjects(section: .project(p.id))
+        let before = try #require(h.model.projectDetails[p.id]?.statuses)
+        h.server.edit { $0.projectDetails.removeValue(forKey: p.id.value) }
+        let column = try #require(before.first)
+        #expect(await !h.model.setWipLimit(projectID: p.id, statusID: column.id, limit: 3, mode: .hard))
+        #expect(h.model.projectDetails[p.id]?.statuses == before)
+        #expect(h.model.notices.map(\.kind).contains(.wipLimitFailed))
+        #expect(!h.model.notices.map(\.kind).contains(.projectFailed))
+    }
+
     @Test("a move a full column refuses is put back and said with the column's name and limit")
     func wipRefusal() async throws {
         let p = project(1)

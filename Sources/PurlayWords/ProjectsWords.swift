@@ -53,7 +53,7 @@ public enum ProjectsWords {
     public static let myWorkEmptyDescription = LocalizedStringResource(
         "Work items assigned to you across projects appear here for personal planning.", bundle: .module)
     public static let moveToBucket = LocalizedStringResource("Plan For…", bundle: .module)
-    public static let markComplete = LocalizedStringResource("Mark Complete", bundle: .module)
+    public static let markComplete = LocalizedStringResource("Mark Done", bundle: .module)
     public static let reopenItem = LocalizedStringResource("Reopen Item", bundle: .module)
     public static let selectItems = LocalizedStringResource("Select", bundle: .module)
     public static let clearSelection = LocalizedStringResource("Clear Selection", bundle: .module)

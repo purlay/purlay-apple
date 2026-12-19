@@ -254,7 +254,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld iş bitti"
+            "value": "%lld iş tamamlandı"
           }
         }
       }
@@ -575,7 +575,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reddeden sınır"
+            "value": "Katı sınır"
           }
         }
       }
@@ -586,7 +586,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uyaran sınır"
+            "value": "Esnek sınır"
           }
         }
       }
@@ -653,7 +653,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bir iş kalemi ekleyin…"
+            "value": "Bir iş ekleyin…"
           }
         }
       }
@@ -664,7 +664,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Son tarihi %@ olan iş ekleyin"
+            "value": "Son tarihi %@ olan iş ekle"
           }
         }
       }
@@ -907,7 +907,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kartlar yine girer, sütun sınırı aştığını söyler."
+            "value": "Kartlar eklenebilir; sütun sınırın aşıldığını gösterir."
           }
         }
       }
@@ -1015,7 +1015,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rahat"
+            "value": "Rahat Kartlar"
           }
         }
       }
@@ -1026,7 +1026,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rahat satırlar"
+            "value": "Rahat Satırlar"
           }
         }
       }
@@ -1037,7 +1037,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kompakt"
+            "value": "Sıkışık Kartlar"
           }
         }
       }
@@ -1048,7 +1048,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sık satırlar"
+            "value": "Sıkışık Satırlar"
           }
         }
       }
@@ -1102,6 +1102,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Odak Modu değiştirilemedi. Yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Could not change the column’s limit. Try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sütunun sınırı değiştirilemedi. Yeniden deneyin."
           }
         }
       }
@@ -1363,7 +1374,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu iş kalemi güncellenemedi. Yeniden deneyin."
+            "value": "Bu iş güncellenemedi. Yeniden deneyin."
           }
         }
       }
@@ -1520,7 +1531,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "İş Kalemini Sil"
+            "value": "İşi Sil"
           }
         }
       }
@@ -1617,7 +1628,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Son tamamlananlar"
+            "value": "Son Tamamlananlar"
           }
         }
       }
@@ -1661,7 +1672,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Son tarih"
+            "value": "Son Tarih"
           }
         }
       }
@@ -1781,7 +1792,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "İş kalemlerini filtrele"
+            "value": "İşleri filtrele"
           }
         }
       }
@@ -1909,7 +1920,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hızlı görevler ve ayrıştırma notları dahil bir projeye bağlı olmayan işler burada durur."
+            "value": "Hızlı görevler ve değerlendirme notları dahil, bir projeye bağlı olmayan işler burada durur."
           }
         }
       }
@@ -1973,7 +1984,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Son düzenleme"
+            "value": "Son Düzenleme"
           }
         }
       }
@@ -2087,7 +2098,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "El ile sıralama"
+            "value": "Elle Sıralama"
           }
         }
       }
@@ -2102,24 +2113,13 @@
         }
       }
     },
-    "Mark Complete": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tamamlandı İşaretle"
-          }
-        }
-      }
-    },
     "Mark Done": {
       "extractionState": "manual",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bitti Olarak İşaretle"
+            "value": "Tamamlandı Olarak İşaretle"
           }
         }
       }
@@ -2210,28 +2210,6 @@
         }
       }
     },
-    "Move a Day Earlier": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bir Gün Öne Al"
-          }
-        }
-      }
-    },
-    "Move a Day Later": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bir Gün İleri Al"
-          }
-        }
-      }
-    },
     "Move to Status": {
       "extractionState": "manual",
       "localizations": {
@@ -2302,7 +2280,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yeni İş Kalemi"
+            "value": "Yeni İş"
           }
         }
       }
@@ -2365,16 +2343,10 @@
     "No Matching Work Items": {
       "extractionState": "manual",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No Matching Work Items"
-          }
-        },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eşleşen İş Öğesi Yok"
+            "value": "Eşleşen İş Yok"
           }
         }
       }
@@ -2450,7 +2422,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sınırdan sonra kimse kart ekleyemez ya da taşıyamaz."
+            "value": "Sınıra ulaşınca bu sütuna kart eklenemez veya taşınamaz."
           }
         }
       }
@@ -2494,7 +2466,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ boş"
+            "value": "%@ sütununda iş yok"
           }
         }
       }
@@ -2880,7 +2852,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sıralamadan çıkar"
+            "value": "Sıralamadan Çıkar"
           }
         }
       }
@@ -2968,7 +2940,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Satır yoğunluğu"
+            "value": "Satır Yoğunluğu"
           }
         }
       }
@@ -3094,7 +3066,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Süren İş Sınırını Ayarla…"
+            "value": "Devam Eden İş Sınırını Ayarla…"
           }
         }
       }
@@ -3115,7 +3087,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Varsayılan alanları göster"
+            "value": "Varsayılan Alanları Göster"
           }
         }
       }
@@ -3126,7 +3098,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Süreleri Göster"
+            "value": "Tarih Aralıklarını Göster"
           }
         }
       }
@@ -3282,7 +3254,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geniş"
+            "value": "Geniş Kartlar"
           }
         }
       }
@@ -3293,7 +3265,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geniş satırlar"
+            "value": "Geniş Satırlar"
           }
         }
       }
@@ -3346,7 +3318,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Başlangıç tahminden varsayıldı"
+            "value": "Başlangıç tahmini süreden varsayıldı"
           }
         }
       }
@@ -3357,7 +3329,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Başlıyor · son tarih %@"
+            "value": "Başlangıç · son tarih %@"
           }
         }
       }
@@ -3660,7 +3632,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu, %lld işi kalıcı olarak siler ve geri alınamaz."
+            "value": "Bu işlem %lld işi kalıcı olarak siler ve geri alınamaz."
           }
         }
       }
@@ -3671,7 +3643,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu işlem iş kalemini kalıcı olarak siler ve geri alınamaz."
+            "value": "Bu işlem işi kalıcı olarak siler ve geri alınamaz."
           }
         }
       }
@@ -4032,7 +4004,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "İş kalemi başlığı"
+            "value": "İş başlığı"
           }
         }
       }
@@ -4043,7 +4015,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Projeler genelinde size atanan iş kalemleri kişisel planlama için burada görünür."
+            "value": "Projeler genelinde size atanan işler kişisel planlama için burada görünür."
           }
         }
       }
@@ -4054,7 +4026,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Süren İş Sınırı"
+            "value": "Devam Eden İş Sınırı"
           }
         }
       }
@@ -4337,7 +4309,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yakınlık"
+            "value": "Ölçek"
           }
         }
       }
@@ -4418,7 +4390,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "son tarih %@, tahmininden varsayılan bir günde, %@, başlıyor"
+            "value": "son tarih %@, başlangıç tahmini süreden varsayıldı: %@"
           }
         }
       }

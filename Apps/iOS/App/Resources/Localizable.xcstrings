@@ -1275,7 +1275,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buradan İtibaren Okunmadı İşaretle"
+            "value": "Buradan İtibaren Okunmadı Olarak İşaretle"
           }
         }
       }
@@ -1285,7 +1285,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Okundu İşaretle"
+            "value": "Okundu Olarak İşaretle"
           }
         }
       }
@@ -1827,7 +1827,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sessiz Bitiş"
+            "value": "Bitiş Saati"
           }
         }
       }
@@ -1837,7 +1837,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sessiz Başlangıç"
+            "value": "Başlangıç Saati"
           }
         }
       }

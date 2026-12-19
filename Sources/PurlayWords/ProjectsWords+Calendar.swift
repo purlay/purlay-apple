@@ -21,8 +21,8 @@ extension ProjectsWords {
     public static let calendarCopyID = LocalizedStringResource("Copy ID", bundle: .module)
     public static let calendarMoveToToday = LocalizedStringResource("Move to Today", bundle: .module)
     public static let calendarClearDates = LocalizedStringResource("Clear Dates", bundle: .module)
-    public static let calendarMoveDayEarlier = LocalizedStringResource("Move a Day Earlier", bundle: .module)
-    public static let calendarMoveDayLater = LocalizedStringResource("Move a Day Later", bundle: .module)
+    public static let calendarMoveDayEarlier = LocalizedStringResource("Move One Day Earlier", bundle: .module)
+    public static let calendarMoveDayLater = LocalizedStringResource("Move One Day Later", bundle: .module)
     public static let calendarChangeDates = LocalizedStringResource("Change Dates", bundle: .module)
     public static let calendarDayListEmpty = LocalizedStringResource("Nothing on this day.", bundle: .module)
     public static let calendarDayListKeys = LocalizedStringResource(

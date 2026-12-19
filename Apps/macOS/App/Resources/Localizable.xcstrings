@@ -99,7 +99,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ size bir iş öğesi atadı"
+            "value": "%@ size bir iş atadı"
           }
         }
       }
@@ -109,7 +109,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bir iş öğesine yorum yaptı"
+            "value": "%@ bir işe yorum yaptı"
           }
         }
       }
@@ -155,7 +155,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bir iş öğesinde sizden bahsetti"
+            "value": "%@ bir işte sizden bahsetti"
           }
         }
       }
@@ -225,7 +225,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bir iş öğesinin engelini kaldırdı"
+            "value": "%@ bir işin engelini kaldırdı"
           }
         }
       }
@@ -245,7 +245,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bir iş öğesinin durumunu güncelledi"
+            "value": "%@ bir işin durumunu güncelledi"
           }
         }
       }
@@ -4384,7 +4384,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tümünü Okundu İşaretle"
+            "value": "Tümünü Okundu Olarak İşaretle"
           }
         }
       }
@@ -4404,7 +4404,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Okundu İşaretle"
+            "value": "Okundu Olarak İşaretle"
           }
         }
       }
@@ -4414,7 +4414,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Okunmadı İşaretle"
+            "value": "Okunmadı Olarak İşaretle"
           }
         }
       }
@@ -5774,7 +5774,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "İş öğesini aç"
+            "value": "İşi aç"
           }
         }
       }
@@ -5784,7 +5784,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "İş öğesini aç: %@"
+            "value": "İşi aç: %@"
           }
         }
       }
@@ -6265,7 +6265,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sessizlik başlangıcı"
+            "value": "Başlangıç Saati"
           }
         }
       }
@@ -6276,7 +6276,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sessizlik bitişi"
+            "value": "Bitiş Saati"
           }
         }
       }

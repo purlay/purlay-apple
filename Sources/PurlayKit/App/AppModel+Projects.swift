@@ -228,7 +228,7 @@ extension AppModel {
                 body: PutProjectStatusesRequest(statuses: statuses))
             return true
         } catch {
-            say(.projectFailed)
+            say(.wipLimitFailed)
             return false
         }
     }

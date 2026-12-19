@@ -241,6 +241,8 @@ private actor MacDemoBackend {
     private var projectsByWorkspace: [Uuid: [ProjectDetail]]
     private var workItemsByWorkspace: [Uuid: [WorkItem]]
     private var myWorkPlacements: [Uuid: [String: MyWorkPlacement]]
+    /// What waits on open work, by the waiting item's id: the pages' `blocked` map.
+    private var blockedByItem: [String: BlockedBy]
     private var nextWorkItemNumber = 120
 
     private var nextSeq = 1200
@@ -314,6 +316,7 @@ private actor MacDemoBackend {
         self.projectsByWorkspace = seed.projectsByWorkspace
         self.workItemsByWorkspace = seed.workItemsByWorkspace
         self.myWorkPlacements = seed.myWorkPlacements
+        self.blockedByItem = seed.blocked
     }
 
     func registerSocket(_ socket: MacDemoSocketHandle) {
@@ -518,6 +521,11 @@ private actor MacDemoBackend {
             }
         }
 
+        if parts.count == 6 && parts[3] == "projects" && parts[5] == "statuses", let projectID = Uuid(parts[4]) {
+            guard method == "PUT" else { return HTTPResponse(status: 405) }
+            return putStatuses(workspaceID: workspaceID, projectID: projectID, body: body)
+        }
+
         if suffix == "project-overview" && method == "GET" {
             return jsonResponse(200, buildOverview(workspaceID: workspaceID))
         }
@@ -571,6 +579,11 @@ private actor MacDemoBackend {
                 return HTTPResponse(status: 404)
             }
             if method == "PATCH", let body, let req = try? decoder.decode(UpdateWorkItemRequest.self, from: body) {
+                if let statusID = req.status,
+                    let refusal = wipRefusal(workspaceID: workspaceID, moving: itemID, into: statusID)
+                {
+                    return refusal
+                }
                 if let changed = updateWorkItem(workspaceID: workspaceID, itemID: itemID, req: req) {
                     return jsonResponse(200, changed)
                 }
@@ -584,13 +597,18 @@ private actor MacDemoBackend {
         }
 
         if suffix == "my-work" && method == "GET" {
-            let items = (workItemsByWorkspace[workspaceID] ?? []).filter {
-                $0.assigneeId == meUser.id && $0.state == .`open`
-            }
+            // `state=done` with `completedFrom` is the Done Lately section (D-413): what I finished since then, newest first.
+            let state = WorkItemState(rawValue: query["state"] ?? "open")
+            let since = query["completedFrom"].flatMap(Self.instant)
+            let items = (workItemsByWorkspace[workspaceID] ?? []).filter { item in
+                guard item.assigneeId == meUser.id, item.state == state else { return false }
+                guard let since else { return true }
+                return item.completedAt.map { $0.date >= since } ?? false
+            }.sorted { ($0.completedAt?.date ?? .distantPast) > ($1.completedAt?.date ?? .distantPast) }
             return jsonResponse(
                 200,
                 MyWorkPage(
-                    blocked: [:],
+                    blocked: blockedMap(workspaceID: workspaceID, for: items),
                     data: items,
                     nextCursor: nil,
                     placements: myWorkPlacements[workspaceID] ?? [:]))
@@ -1053,6 +1071,70 @@ private actor MacDemoBackend {
         return list[idx]
     }
 
+    /// `PUT …/projects/:id/statuses`: the list sent is the project's statuses, in order; a status sent without an id is new.
+    private func putStatuses(workspaceID: Uuid, projectID: Uuid, body: Data?) -> HTTPResponse {
+        guard var list = projectsByWorkspace[workspaceID], let idx = list.firstIndex(where: { $0.id == projectID })
+        else { return HTTPResponse(status: 404) }
+        guard let body, let request = try? decoder.decode(PutProjectStatusesRequest.self, from: body) else {
+            return HTTPResponse(status: 400)
+        }
+        let old = list[idx].statuses
+        list[idx].statuses = request.statuses.enumerated().map { index, sent in
+            let kept = sent.id.flatMap { id in old.first { $0.id == id } }
+            if kept == nil { nextSeq += 1 }
+            return ProjectStatus(
+                category: sent.category,
+                glyph: sent.glyph.map { StatusGlyph(rawValue: $0.rawValue) } ?? kept?.glyph ?? .dashed,
+                id: kept?.id ?? MacDemoBackend.uuid(nextSeq), name: sent.name, position: index,
+                tone: sent.tone.map { StatusTone(rawValue: $0.rawValue) } ?? kept?.tone ?? .neutral,
+                wipLimit: sent.wipLimit,
+                wipMode: sent.wipMode.map { WipMode(rawValue: $0.rawValue) } ?? .soft)
+        }
+        list[idx].updatedAt = Timestamp(Date())
+        projectsByWorkspace[workspaceID] = list
+        return jsonResponse(200, list[idx])
+    }
+
+    /// A move into a column held at a refusing limit is refused, as the server does (`WIP_LIMIT_REACHED`, D-396). Its cards
+    /// are the status's items whose type holds no others.
+    private func wipRefusal(workspaceID: Uuid, moving itemID: Uuid, into statusID: Uuid) -> HTTPResponse? {
+        let items = workItemsByWorkspace[workspaceID] ?? []
+        guard let item = items.first(where: { $0.id == itemID }), item.statusId != statusID,
+            let pid = item.projectId,
+            let project = projectsByWorkspace[workspaceID]?.first(where: { $0.id == pid }),
+            let status = project.statuses.first(where: { $0.id == statusID }),
+            let limit = status.wipLimit, status.wipMode == .hard
+        else { return nil }
+        let containers = Set(project.types.filter(\.contains).map(\.id))
+        let count = items.count { other in
+            other.projectId == pid && other.statusId == statusID && !(other.typeId.map(containers.contains) ?? false)
+        }
+        guard count >= limit else { return nil }
+        let body = Data(
+            #"{"error":{"code":"WIP_LIMIT_REACHED","message":"This column is at its limit.","details":{"statusId":"\#(statusID.value)","limit":\#(limit),"count":\#(count)}}}"#
+                .utf8)
+        return HTTPResponse(status: 409, headers: ["content-type": "application/json"], body: body)
+    }
+
+    /// The `blocked` map of a page: the items in it that wait on work still open.
+    private func blockedMap(workspaceID: Uuid, for items: [WorkItem]) -> [String: BlockedBy] {
+        let open = Set((workItemsByWorkspace[workspaceID] ?? []).filter { $0.state == .`open` }.map(\.id))
+        var map: [String: BlockedBy] = [:]
+        for item in items {
+            if let blocked = blockedByItem[item.id.value], open.contains(blocked.first.id) {
+                map[item.id.value] = blocked
+            }
+        }
+        return map
+    }
+
+    /// An instant the API sends in a query (`2026-12-19T09:00:00.000Z`), with or without its fraction of a second.
+    private static func instant(_ text: String) -> Date? {
+        let withFraction = ISO8601DateFormatter()
+        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return withFraction.date(from: text) ?? ISO8601DateFormatter().date(from: text)
+    }
+
     private func filterWorkItems(workspaceID: Uuid, query: [String: String]) -> WorkItemPage {
         let all = workItemsByWorkspace[workspaceID] ?? []
         let filtered = all.filter { item in
@@ -1068,7 +1150,8 @@ private actor MacDemoBackend {
             }
             return true
         }
-        return WorkItemPage(blocked: [:], data: filtered, nextCursor: nil)
+        return WorkItemPage(
+            blocked: blockedMap(workspaceID: workspaceID, for: filtered), data: filtered, nextCursor: nil)
     }
 
     private func createWorkItem(workspaceID: Uuid, req: CreateWorkItemRequest) -> WorkItem {
@@ -1111,13 +1194,21 @@ private actor MacDemoBackend {
         guard var list = workItemsByWorkspace[workspaceID],
             let idx = list.firstIndex(where: { $0.id == itemID })
         else { return nil }
+        let wasDone = list[idx].state == .done
         if let title = req.title { list[idx].title = title }
         if let body = req.body { list[idx].body = body }
-        if let state = req.state {
-            list[idx].state = WorkItemState(rawValue: state.rawValue)
-            list[idx].completedAt = list[idx].state == .done ? Timestamp(Date()) : nil
+        if let state = req.state { list[idx].state = WorkItemState(rawValue: state.rawValue) }
+        if let status = req.status {
+            list[idx].statusId = status
+            let project = list[idx].projectId.flatMap { pid in
+                projectsByWorkspace[workspaceID]?.first { $0.id == pid }
+            }
+            if let category = project?.statuses.first(where: { $0.id == status })?.category {
+                list[idx].state = category
+            }
         }
-        if let status = req.status { list[idx].statusId = status }
+        if list[idx].state == .done && !wasDone { list[idx].completedAt = Timestamp(Date()) }
+        if list[idx].state != .done { list[idx].completedAt = nil }
         if let priority = req.priority { list[idx].priority = WorkItemPriority(rawValue: priority.rawValue) }
         if let assignee = req.assigneeId { list[idx].assigneeId = assignee }
         if let startsOn = req.startsOn { list[idx].startsOn = startsOn }
@@ -1141,8 +1232,11 @@ private actor MacDemoBackend {
     private func buildOverview(workspaceID: Uuid) -> ProjectOverview {
         let projects = (projectsByWorkspace[workspaceID] ?? []).filter { $0.archivedAt == nil }
         let items = workItemsByWorkspace[workspaceID] ?? []
+        let zone = workspaceTimeZones[workspaceID] ?? profile.timeZone ?? TimeZone.current.identifier
+        let today = ProjectDateKey.todayString(timeZoneIdentifier: zone)
         let rows: [OverviewRow] = projects.enumerated().map { idx, project in
             let pItems = items.filter { $0.projectId == project.id }
+            let overdue = pItems.count { $0.state == .`open` && ($0.dueOn.map { $0 < today } ?? false) }
             let openCount = pItems.filter { $0.state == .`open` }.count
             let doneCount = pItems.filter { $0.state == .done }.count
             let health: OverviewHealth =
@@ -1155,7 +1249,7 @@ private actor MacDemoBackend {
                 cause: nil, containerItems: 0, date: project.dueOn, daysOver: health == .late ? 2 : nil,
                 doneItems: doneCount, dueOn: project.dueOn, finishedAt: nil, health: health,
                 leadId: project.leadId, name: project.name, openItems: openCount,
-                overdueItems: health == .late ? 1 : 0, projectId: project.id, reason: nil,
+                overdueItems: overdue, projectId: project.id, reason: nil,
                 stage: "Milestone 1", stageDueOn: project.dueOn, totalItems: pItems.count)
         }
         let myOpen = items.filter { $0.assigneeId == meUser.id && $0.state == .`open` }.count
@@ -1392,6 +1486,7 @@ private actor MacDemoBackend {
         let projectsByWorkspace: [Uuid: [ProjectDetail]]
         let workItemsByWorkspace: [Uuid: [WorkItem]]
         let myWorkPlacements: [Uuid: [String: MyWorkPlacement]]
+        let blocked: [String: BlockedBy]
     }
 
     private static func makeSeed(
@@ -1668,11 +1763,12 @@ private actor MacDemoBackend {
             _ seq: Int, number: Int?, projectID: Uuid?, statuses: [ProjectStatus], statusIndex: Int,
             types: [ProjectType], typeIndex: Int, title: String, body: String, assignee: Uuid?,
             priority: WorkItemPriority, dueOn: String?, state: WorkItemState = .`open`,
-            startsOn: String? = nil, estimateMinutes: Int? = 90
+            startsOn: String? = nil, estimateMinutes: Int? = 90, finishedDaysAgo: Double = 0
         ) -> WorkItem {
             WorkItem(
                 assigneeId: assignee, body: body, bodyFormat: .markdown, commentCount: 0,
-                completedAt: state == .done ? t(60) : nil, createdAt: t(Double(seq)), createdBy: me.id,
+                completedAt: state == .done ? t(60 * 24 * finishedDaysAgo + 60) : nil, createdAt: t(Double(seq)),
+                createdBy: me.id,
                 depth: 0, dueOn: dueOn, estimateMinutes: estimateMinutes, id: uuid(seq), number: number,
                 parentId: nil,
                 priority: priority, projectId: projectID, rank: "a\(seq)", remainingMinutes: nil,
@@ -1693,7 +1789,7 @@ private actor MacDemoBackend {
             body: "Ensure macOS wake events re-subscribe without duplicate frames.",
             assignee: ada.id, priority: .high, dueOn: todayKey)
         let prj103 = makeItem(
-            703, number: 103, projectID: prjID, statuses: prjStatuses, statusIndex: 0, types: prjTypes, typeIndex: 1,
+            703, number: 103, projectID: prjID, statuses: prjStatuses, statusIndex: 2, types: prjTypes, typeIndex: 1,
             title: "Fix sidebar badge alignment at compact scale",
             body: "Use `PurlayBadge` with tabular digits across Chat & Projects rows.",
             assignee: me.id, priority: .medium, dueOn: nextWeekKey, estimateMinutes: 960)
@@ -1727,6 +1823,29 @@ private actor MacDemoBackend {
             title: "Collect icon variants for the dock menu",
             body: "No dates yet.",
             assignee: deniz.id, priority: .none, dueOn: nil)
+
+        // Two finished this week, so Done Lately has a list.
+        let prj110 = makeItem(
+            721, number: 110, projectID: prjID, statuses: prjStatuses, statusIndex: 3, types: prjTypes, typeIndex: 0,
+            title: "Sign the notarization profile", body: "Renewed for the next year.",
+            assignee: me.id, priority: .medium, dueOn: dayKey(-1), state: .done, finishedDaysAgo: 1)
+        let prj111 = makeItem(
+            722, number: 111, projectID: prjID, statuses: prjStatuses, statusIndex: 3, types: prjTypes, typeIndex: 1,
+            title: "Fix the menu bar icon in Dark Mode", body: "The template image was not marked as one.",
+            assignee: me.id, priority: .high, dueOn: dayKey(-4), state: .done, finishedDaysAgo: 4)
+        // Eight on one day, more than a month's cell shows, so the Calendar says "+n more".
+        let busyDay: [(String, Uuid?)] = [
+            ("Localize the onboarding screens", me.id), ("Review the widget gallery copy", ada.id),
+            ("Check VoiceOver order in the inspector", me.id), ("Trim the dock icon asset", mert.id),
+            ("Test the share extension", deniz.id), ("Record the release demo video", me.id),
+            ("Proofread the Turkish App Store text", ada.id), ("Confirm the phased release plan", nil),
+        ]
+        let busyItems = busyDay.enumerated().map { index, entry in
+            makeItem(
+                730 + index, number: 112 + index, projectID: prjID, statuses: prjStatuses, statusIndex: 0,
+                types: prjTypes, typeIndex: 0, title: entry.0, body: "", assignee: entry.1, priority: .medium,
+                dueOn: dayKey(2), estimateMinutes: 60)
+        }
 
         let ios105 = makeItem(
             706, number: 105, projectID: iosID, statuses: iosStatuses, statusIndex: 1, types: iosTypes, typeIndex: 2,
@@ -1789,12 +1908,22 @@ private actor MacDemoBackend {
             body: "Capture both Chat and Projects split views.",
             assignee: deniz.id, priority: .medium, dueOn: nextWeekKey)
 
-        let coreItems = [
-            prj101, prj102, prj103, prj104, prj105, prj106, prj107, prj108, prj109,
-            ios105, ios106, ios107, ios108,
-            des12, des13, des14,
-            triage1, triage2,
-        ]
+        let coreItems =
+            [
+                prj101, prj102, prj103, prj104, prj105, prj106, prj107, prj108, prj109, prj110, prj111,
+                ios105, ios106, ios107, ios108,
+                des12, des13, des14,
+                triage1, triage2,
+            ] + busyItems
+        let prjItems = coreItems.filter { $0.projectId == prjID }
+        let countedCore = projectsCore.map { detail -> ProjectDetail in
+            guard detail.id == prjID else { return detail }
+            var counted = detail
+            counted.itemCounts = ProjectItemCounts(
+                done: prjItems.count { $0.state == .done }, finishedAt: nil,
+                open: prjItems.count { $0.state == .`open` }, total: prjItems.count)
+            return counted
+        }
 
         let corePlacements: [String: MyWorkPlacement] = [
             prj101.id.value: MyWorkPlacement(rank: "a0", section: .today, updatedAt: t(10)),
@@ -1877,9 +2006,14 @@ private actor MacDemoBackend {
             bookmarksByChannel: bookmarks,
             remindersByWorkspace: reminders,
             scheduledByWorkspace: scheduled,
-            projectsByWorkspace: [coreID: projectsCore, studioID: projectsStudio],
+            projectsByWorkspace: [coreID: countedCore, studioID: projectsStudio],
             workItemsByWorkspace: [coreID: coreItems, studioID: [studioItem1, studioItem2]],
-            myWorkPlacements: [coreID: corePlacements, studioID: studioPlacements]
+            myWorkPlacements: [coreID: corePlacements, studioID: studioPlacements],
+            // Today's inspector work waits on the replay check still in Review.
+            blocked: [
+                prj101.id.value: BlockedBy(
+                    count: 1, first: NamedItem(id: prj102.id, key: "PRJ-102", title: prj102.title))
+            ]
         )
     }
 }

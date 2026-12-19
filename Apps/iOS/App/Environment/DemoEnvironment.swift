@@ -245,6 +245,8 @@ private actor DemoBackend {
     private var projectDetails: [Uuid: ProjectDetail]
     private var workItems: [WorkItem]
     private var myWorkPlacements: [String: MyWorkPlacement]
+    /// What waits on open work, by the waiting item's id: the pages' `blocked` map.
+    private var blockedByItem: [String: BlockedBy]
     private var deviceSessions: [DeviceSession]
     private var uploadedBlobs: [Uuid: Data] = [:]
     private var nextSeq = 1100
@@ -326,6 +328,7 @@ private actor DemoBackend {
         self.projectDetails = projectSeed.projectDetails
         self.workItems = projectSeed.workItems
         self.myWorkPlacements = projectSeed.myWorkPlacements
+        self.blockedByItem = projectSeed.blocked
         self.workspaceTimeZones = [acmeLabsID: "Europe/Istanbul", acmeGrowthID: "Europe/Istanbul"]
     }
 
@@ -1834,14 +1837,18 @@ private actor DemoBackend {
 
         switch head {
         case "project-overview":
+            let zone = workspaceTimeZones[workspaceID] ?? profile.timeZone ?? "UTC"
+            let today = ProjectDateKey.todayString(timeZoneIdentifier: zone)
             let rows = wsProjects.filter { $0.archivedAt == nil }.map { project in
                 let items = workItems.filter { $0.projectId == project.id }
                 let done = items.count { $0.state == .done }
                 let open = items.count { $0.state == .open }
+                let overdue = items.count { $0.state == .open && ($0.dueOn.map { $0 < today } ?? false) }
                 return OverviewRow(
                     cause: nil, containerItems: 0, date: project.dueOn, daysOver: nil, doneItems: done,
-                    dueOn: project.dueOn, finishedAt: nil, health: .onTrack, leadId: project.leadId,
-                    name: project.name, openItems: open, overdueItems: 0, projectId: project.id,
+                    dueOn: project.dueOn, finishedAt: nil, health: overdue > 0 ? .atRisk : .onTrack,
+                    leadId: project.leadId,
+                    name: project.name, openItems: open, overdueItems: overdue, projectId: project.id,
                     reason: nil, stage: "Active", stageDueOn: project.dueOn, totalItems: items.count)
             }
             let mine = workItems.count {
@@ -1931,14 +1938,27 @@ private actor DemoBackend {
                 }
                 return HTTPResponse(status: 404)
             }
-            let mine = workItems.filter {
-                $0.assigneeId == meUser.id && $0.state == .open
-                    && ($0.projectId == nil || wsProjectIDs.contains($0.projectId ?? workspaceID))
-            }
-            return jsonResponse(200, MyWorkPage(data: mine, nextCursor: nil, placements: myWorkPlacements))
+            // `state=done` with `completedFrom` is the Done Lately section (D-413): what I finished since then, newest first.
+            let state = WorkItemState(rawValue: query["state"] ?? "open")
+            let since = query["completedFrom"].flatMap(DemoBackend.instant)
+            let mine = workItems.filter { item in
+                guard item.assigneeId == meUser.id, item.state == state,
+                    item.projectId.map(wsProjectIDs.contains) ?? true
+                else { return false }
+                guard let since else { return true }
+                return item.completedAt.map { $0.date >= since } ?? false
+            }.sorted { ($0.completedAt?.date ?? .distantPast) > ($1.completedAt?.date ?? .distantPast) }
+            return jsonResponse(
+                200,
+                MyWorkPage(
+                    blocked: blockedMap(for: mine), data: mine, nextCursor: nil, placements: myWorkPlacements))
 
         case "projects":
             let projectID = parts.count >= 2 ? Uuid(parts[1]) : nil
+            if parts.count == 3, parts[2] == "statuses", let pid = projectID {
+                guard method == "PUT" else { return HTTPResponse(status: 405) }
+                return putStatuses(projectID: pid, body: body)
+            }
             switch (method, projectID) {
             case ("GET", nil):
                 let wantArchived = query["archived"] == "true"
@@ -2033,7 +2053,7 @@ private actor DemoBackend {
                 if let stateParam = query["state"], !stateParam.isEmpty {
                     list = list.filter { $0.state.rawValue == stateParam }
                 }
-                return jsonResponse(200, WorkItemPage(data: list, nextCursor: nil))
+                return jsonResponse(200, WorkItemPage(blocked: blockedMap(for: list), data: list, nextCursor: nil))
             case ("POST", nil):
                 let jsonObj = body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
                 nextSeq += 1
@@ -2067,8 +2087,10 @@ private actor DemoBackend {
                 let jsonObj = body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
                 if let title = jsonObj?["title"] as? String { item.title = title }
                 if let content = jsonObj?["body"] as? String { item.body = content }
+                let wasDone = item.state == .done
                 if let st = jsonObj?["state"] as? String { item.state = WorkItemState(rawValue: st) }
                 if let sid = (jsonObj?["status"] as? String).flatMap(Uuid.init) {
+                    if let refusal = wipRefusal(moving: item, into: sid) { return refusal }
                     item.statusId = sid
                     if let pid = item.projectId,
                         let status = projectDetails[pid]?.statuses.first(where: { $0.id == sid })
@@ -2086,6 +2108,8 @@ private actor DemoBackend {
                 if jsonObj?.keys.contains("dueOn") == true {
                     item.dueOn = jsonObj?["dueOn"] as? String
                 }
+                if item.state == .done && !wasDone { item.completedAt = now }
+                if item.state != .done { item.completedAt = nil }
                 item.updatedAt = now
                 workItems[idx] = item
                 let changed = ChangedWorkItem(
@@ -2108,6 +2132,65 @@ private actor DemoBackend {
         default:
             return nil
         }
+    }
+
+    /// `PUT …/projects/:id/statuses`: the list sent is the project's statuses, in order; a status sent without an id is new.
+    private func putStatuses(projectID: Uuid, body: Data?) -> HTTPResponse {
+        guard var detail = projectDetails[projectID] else { return HTTPResponse(status: 404) }
+        guard let body, let request = try? decoder.decode(PutProjectStatusesRequest.self, from: body) else {
+            return HTTPResponse(status: 400)
+        }
+        detail.statuses = request.statuses.enumerated().map { index, sent in
+            let old = sent.id.flatMap { id in detail.statuses.first { $0.id == id } }
+            if old == nil { nextSeq += 1 }
+            return ProjectStatus(
+                category: sent.category,
+                glyph: sent.glyph.map { StatusGlyph(rawValue: $0.rawValue) } ?? old?.glyph ?? .dashed,
+                id: old?.id ?? DemoBackend.uuid(nextSeq), name: sent.name, position: index,
+                tone: sent.tone.map { StatusTone(rawValue: $0.rawValue) } ?? old?.tone ?? .neutral,
+                wipLimit: sent.wipLimit,
+                wipMode: sent.wipMode.map { WipMode(rawValue: $0.rawValue) } ?? .soft)
+        }
+        detail.updatedAt = Timestamp(Date())
+        projectDetails[projectID] = detail
+        return jsonResponse(200, detail)
+    }
+
+    /// A move into a column held at a refusing limit is refused, as the server does (`WIP_LIMIT_REACHED`, D-396). Its cards
+    /// are the status's items whose type holds no others.
+    private func wipRefusal(moving item: WorkItem, into statusID: Uuid) -> HTTPResponse? {
+        guard item.statusId != statusID, let pid = item.projectId, let detail = projectDetails[pid],
+            let status = detail.statuses.first(where: { $0.id == statusID }),
+            let limit = status.wipLimit, status.wipMode == .hard
+        else { return nil }
+        let containers = Set(detail.types.filter(\.contains).map(\.id))
+        let count = workItems.count { other in
+            other.projectId == pid && other.statusId == statusID && !(other.typeId.map(containers.contains) ?? false)
+        }
+        guard count >= limit else { return nil }
+        let body = Data(
+            #"{"error":{"code":"WIP_LIMIT_REACHED","message":"This column is at its limit.","details":{"statusId":"\#(statusID.value)","limit":\#(limit),"count":\#(count)}}}"#
+                .utf8)
+        return HTTPResponse(status: 409, headers: ["content-type": "application/json"], body: body)
+    }
+
+    /// The `blocked` map of a page: the items in it that wait on work still open.
+    private func blockedMap(for items: [WorkItem]) -> [String: BlockedBy] {
+        let open = Set(workItems.filter { $0.state == .open }.map(\.id))
+        var map: [String: BlockedBy] = [:]
+        for item in items {
+            if let blocked = blockedByItem[item.id.value], open.contains(blocked.first.id) {
+                map[item.id.value] = blocked
+            }
+        }
+        return map
+    }
+
+    /// An instant the API sends in a query (`2026-12-19T09:00:00.000Z`), with or without its fraction of a second.
+    private static func instant(_ text: String) -> Date? {
+        let withFraction = ISO8601DateFormatter()
+        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return withFraction.date(from: text) ?? ISO8601DateFormatter().date(from: text)
     }
 
     private func findAcrossSources(workspaceID: Uuid, query: [String: String]) -> FindResponse {
@@ -2138,6 +2221,7 @@ private actor DemoBackend {
         let projectDetails: [Uuid: ProjectDetail]
         let workItems: [WorkItem]
         let myWorkPlacements: [String: MyWorkPlacement]
+        let blocked: [String: BlockedBy]
     }
 
     private static func defaultStatuses(seedBase: Int) -> [ProjectStatus] {
@@ -2171,13 +2255,13 @@ private actor DemoBackend {
         let now = Date()
         let created = Timestamp(now.addingTimeInterval(-86400 * 14))
         let updated = Timestamp(now.addingTimeInterval(-1800))
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withFullDate]
-        let todayStr = formatter.string(from: now)
-        let dueNextWeek = formatter.string(from: now.addingTimeInterval(86400 * 6))
-        let dueMonth = formatter.string(from: now.addingTimeInterval(86400 * 21))
-        // Days over this week and the next, so the Timeline has bars, a milestone and an assumed start to show.
-        func dayKey(_ days: Double) -> String { formatter.string(from: now.addingTimeInterval(86400 * days)) }
+        // Days by the workspace's calendar, so "today" and "late" agree with the app's own today.
+        func dayKey(_ days: Double) -> String {
+            ProjectDateKey.todayString(timeZoneIdentifier: "Europe/Istanbul", now: now.addingTimeInterval(86400 * days))
+        }
+        let todayStr = dayKey(0)
+        let dueNextWeek = dayKey(6)
+        let dueMonth = dayKey(21)
 
         let prjID = uuid(6001)
         let desID = uuid(6002)
@@ -2263,20 +2347,24 @@ private actor DemoBackend {
             state: .`open`, statusId: gtmStatuses[1].id, title: "Finalize launch hero & Turkish localization",
             typeId: gtmTypes[0].id, updatedAt: updated, updatedBy: elif.id)
 
+        /// An item of Purlay Mobile; `finishedDaysAgo` makes it done that many days ago, in the Done column.
         func prjItem(
             _ seq: Int, rank: String, title: String, startsOn: String?, dueOn: String?, estimate: Int?,
-            statusIndex: Int = 0
+            statusIndex: Int = 0, assignee: Uuid? = nil, finishedDaysAgo: Double? = nil
         ) -> WorkItem {
-            WorkItem(
-                assigneeId: mePublic.id, body: "", bodyFormat: .markdown, commentCount: 0, completedAt: nil,
-                createdAt: created, createdBy: mePublic.id, depth: 0, dueOn: dueOn, estimateMinutes: estimate,
-                id: uuid(7100 + seq), number: 100 + seq, parentId: nil, priority: .medium, projectId: prjID,
-                rank: rank, remainingMinutes: nil, startsOn: startsOn, state: .`open`,
-                statusId: prjStatuses[statusIndex].id, title: title, typeId: prjTypes[0].id, updatedAt: updated,
-                updatedBy: mePublic.id)
+            let finished = finishedDaysAgo.map { Timestamp(now.addingTimeInterval(-86400 * $0)) }
+            return WorkItem(
+                assigneeId: assignee ?? mePublic.id, body: "", bodyFormat: .markdown, commentCount: 0,
+                completedAt: finished, createdAt: created, createdBy: mePublic.id, depth: 0, dueOn: dueOn,
+                estimateMinutes: estimate, id: uuid(7100 + seq), number: 100 + seq, parentId: nil, priority: .medium,
+                projectId: prjID, rank: rank, remainingMinutes: nil, startsOn: startsOn,
+                state: finished == nil ? .`open` : .done, statusId: prjStatuses[finished == nil ? statusIndex : 3].id,
+                title: title, typeId: prjTypes[0].id, updatedAt: finished ?? updated, updatedBy: mePublic.id)
         }
+        // In Review with PRJ-102, so the column is full under its refusing limit of two.
         let item104 = prjItem(
-            4, rank: "a3", title: "Release notes & What’s New copy", startsOn: nil, dueOn: dayKey(4), estimate: 960)
+            4, rank: "a3", title: "Release notes & What’s New copy", startsOn: nil, dueOn: dayKey(4), estimate: 960,
+            statusIndex: 2)
         let item105 = prjItem(
             5, rank: "a4", title: "App Store submission", startsOn: nil, dueOn: dayKey(9), estimate: nil)
         let item106 = prjItem(
@@ -2288,13 +2376,43 @@ private actor DemoBackend {
             8, rank: "a7", title: "Investigate widget refresh budget", startsOn: nil, dueOn: nil, estimate: nil)
         let item109 = prjItem(
             9, rank: "a8", title: "Accessibility labels for charts", startsOn: nil, dueOn: nil, estimate: 120)
+        // Late and due today, so the badges show; two finished this week, so Done Lately has a list.
+        let item110 = prjItem(
+            10, rank: "a9", title: "Fix the crash on split-view resize", startsOn: dayKey(-5), dueOn: dayKey(-2),
+            estimate: 240, statusIndex: 1)
+        let item111 = prjItem(
+            11, rank: "b0", title: "Update the TestFlight build notes", startsOn: nil, dueOn: todayStr, estimate: 30)
+        let item112 = prjItem(
+            12, rank: "b1", title: "Sign the privacy manifest", startsOn: nil, dueOn: dayKey(-2), estimate: 60,
+            finishedDaysAgo: 2)
+        let item113 = prjItem(
+            13, rank: "b2", title: "Rotate the push certificate", startsOn: nil, dueOn: dayKey(-4), estimate: 45,
+            finishedDaysAgo: 5)
+        // Eight on one day, more than a month's cell shows, so the Calendar says "+n more".
+        let busyDay: [(String, Uuid)] = [
+            ("Localize the onboarding screens", mePublic.id), ("Review the widget gallery copy", selin.id),
+            ("Check VoiceOver order on the inspector", mePublic.id), ("Trim the launch screen asset", mert.id),
+            ("Test the share extension on iPad", elif.id), ("Record the release demo video", mePublic.id),
+            ("Proofread the Turkish App Store text", selin.id), ("Confirm the phased release plan", mert.id),
+        ]
+        let busyItems = busyDay.enumerated().map { index, entry in
+            prjItem(
+                20 + index, rank: "c\(index)", title: entry.0, startsOn: nil, dueOn: dayKey(2), estimate: 60,
+                assignee: entry.1)
+        }
+        let prjItems =
+            [item101, item102, item103, item104, item105, item106, item107, item108, item109, item110, item111]
+            + [item112, item113] + busyItems
 
         let people = [mePublic, selin, mert, elif]
         let details: [Uuid: ProjectDetail] = [
             prjID: ProjectDetail(
                 archivedAt: nil, createdAt: created, createdBy: mePublic.id, description: prj.description,
                 dueOn: prj.dueOn, id: prjID,
-                itemCounts: .init(done: 1, finishedAt: nil, open: 8, total: 9), key: "PRJ", leadId: mePublic.id,
+                itemCounts: .init(
+                    done: prjItems.count { $0.state == .done }, finishedAt: nil,
+                    open: prjItems.count { $0.state == .`open` }, total: prjItems.count),
+                key: "PRJ", leadId: mePublic.id,
                 name: prj.name, people: people, startsOn: prj.startsOn, statuses: prjStatuses,
                 templateName: prj.templateName, types: prjTypes, updatedAt: updated),
             desID: ProjectDetail(
@@ -2320,11 +2438,13 @@ private actor DemoBackend {
         return ProjectSeed(
             projectsByWorkspace: [acmeLabsID: [prj, des], acmeGrowthID: [gtm]],
             projectDetails: details,
-            workItems: [
-                item101, item102, item103, item104, item105, item106, item107, item108, item109, item12, item13,
-                itemNoProj, itemGtm,
-            ],
-            myWorkPlacements: placements)
+            workItems: prjItems + [item12, item13, itemNoProj, itemGtm],
+            myWorkPlacements: placements,
+            // The iPad regression pass waits on the message history work still in Review.
+            blocked: [
+                item106.id.value: BlockedBy(
+                    count: 1, first: NamedItem(id: item102.id, key: "PRJ-102", title: item102.title))
+            ])
     }
 
     private func jsonResponse<T: Encodable>(_ status: Int, _ value: T) -> HTTPResponse {

@@ -53,6 +53,8 @@ public struct Notice: Equatable, Identifiable, Sendable {
         case awayFailed
         case groupFailed
         case projectFailed
+        /// A column's work-in-progress limit could not be saved.
+        case wipLimitFailed
         /// A Board column held at its limit refused one more item (`WIP_LIMIT_REACHED`, D-396).
         case wipLimitReached(status: String, limit: Int)
         /// An item cannot be finished while what blocks it is open (`BLOCKED_BY_OPEN_ITEM`).

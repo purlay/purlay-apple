@@ -577,6 +577,8 @@ struct ProjectBoardColumnView: View {
                                     ? "checkmark" : ProjectToneMapping.systemImage(for: target.glyph))
                         }
                     }
+                    // A column full under a refusing limit takes none of them, as its drop target says (D-396).
+                    .disabled(refuses(target, taking: targets))
                 }
             } label: {
                 Label {
@@ -673,6 +675,14 @@ struct ProjectBoardColumnView: View {
         for item in targets where item.statusId != target.id {
             onMoveStatus(item, target)
         }
+    }
+
+    /// Whether `target`'s refusing limit turns these cards away: the drop target's rule, so the menu and a drag agree.
+    private func refuses(_ target: ProjectStatus, taking targets: [WorkItem]) -> Bool {
+        let decision = ProjectBoardRules.dropDecision(
+            draggedIDs: targets.map(\.id), into: target, projectItems: projectItems, types: detail?.types ?? [])
+        if case .refused = decision { return true }
+        return false
     }
 
     private func drop(_ payloads: [String]) -> Bool {
