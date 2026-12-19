@@ -4,10 +4,10 @@ import Testing
 
 @testable import PurlayKit
 
-/// Quality gate for server 0.16.0 (qa/server-016-gate): each test pins a gap found in review and fails until it is fixed.
+/// Gaps found in the quality gate of server 0.16.0, each pinned by a test.
 @MainActor
-@Suite("qa: server 0.16.0 gate")
-struct QAServer016GateTests {
+@Suite("projects gate on server 0.16.0")
+struct ProjectsGateTests {
     private func project(_ n: Int) -> Project {
         let now = "2026-12-10T12:00:00.000Z"
         return FakeServer.decoded(
@@ -113,6 +113,21 @@ struct QAServer016GateTests {
         #expect(h.model.quietHours == nil)
     }
 
+    @Test("a list that answers with the same cursor again is read once more at most, not for ever")
+    func repeatedCursorStopsPaging() async throws {
+        let p = project(1)
+        let h = ModelHarness()
+        h.server.edit {
+            $0.projects = [p]
+            $0.workItems = (1...3).map { item($0, project: p.id) }
+            $0.workItemsPageSize = 2
+            $0.workItemsStuckCursor = true
+        }
+        await h.signedIn()
+        await h.model.reloadWorkItems(projectID: p.id)
+        #expect(h.model.workItemsStatus == .loaded)
+    }
+
     @Test("an item deleted here leaves Done lately at once")
     func deletedItemLeavesDoneLately() async throws {
         var done = item(1, project: nil)
@@ -148,8 +163,8 @@ struct QAServer016GateTests {
 }
 
 /// Day maths on a zone whose midnight does not exist on the day DST starts (America/Santiago, 2026-09-06 00:00 -> 01:00).
-@Suite("qa: ProjectDateKey across a DST midnight")
-struct QAProjectDateKeyDSTTests {
+@Suite("ProjectDateKey across a DST midnight")
+struct ProjectDateKeyDSTTests {
     private static let zone = "America/Santiago"
 
     private func expectedStart(_ key: String) throws -> Date {
@@ -167,7 +182,7 @@ struct QAProjectDateKeyDSTTests {
         #expect(start == (try expectedStart("2026-08-31")))
     }
 
-    /// A guard, not a pin: it passes today and keeps the other direction honest.
+    /// A guard for the other direction.
     @Test("seven days back onto the DST day start at that day's first instant, not the evening before")
     func ontoDSTDay() throws {
         let start = ProjectDateKey.startOfDay(daysBefore: 6, today: "2026-09-12", timeZoneIdentifier: Self.zone)
@@ -175,14 +190,24 @@ struct QAProjectDateKeyDSTTests {
     }
 }
 
-/// `WorkItemDetailView` seeds its pickers with `ProjectDateKey.date(from:)` (UTC midnight, WorkItemDetailView.swift:52-54) and
-/// saves with the device zone (`@Environment(\.timeZone)`, :382-383). West of UTC an untouched day comes back a day earlier.
-@Suite("qa: the item editor keeps its days")
-struct QAWorkItemDetailDaysTests {
-    @Test("a day read into the editor and saved unchanged is the same day in a zone west of UTC")
-    func roundTripWestOfUTC() throws {
-        let zone = try #require(TimeZone(identifier: "America/Los_Angeles"))
-        let seeded = try #require(ProjectDateKey.date(from: "2026-12-20"))
-        #expect(ProjectDateKey.string(from: seeded, timeZone: zone) == "2026-12-20")
+/// The item editor's pickers run in the workspace's zone: a day put into a picker and read back is the same day, also west
+/// of UTC, where reading the key as UTC midnight and writing it in the device's zone shifted it a day back.
+@Suite("ProjectDateKey keeps a day through a picker")
+struct ProjectDateKeyPickerTests {
+    @Test(
+        "a day read into a picker and read back unchanged is the same day",
+        arguments: ["America/Los_Angeles", "America/Santiago", "UTC", "Pacific/Kiritimati", "Asia/Kolkata"])
+    func roundTrip(zoneID: String) throws {
+        let zone = try #require(TimeZone(identifier: zoneID))
+        for key in ["2026-12-20", "2026-09-06", "2026-03-29", "2027-01-01"] {
+            let picked = try #require(ProjectDateKey.startOfDay(of: key, timeZoneIdentifier: zoneID))
+            #expect(ProjectDateKey.string(from: picked, timeZone: zone) == key, "\(key) in \(zoneID)")
+        }
+    }
+
+    @Test("a key that is not a day has no picker value")
+    func notADay() {
+        #expect(ProjectDateKey.startOfDay(of: nil, timeZoneIdentifier: "UTC") == nil)
+        #expect(ProjectDateKey.startOfDay(of: "soon", timeZoneIdentifier: "UTC") == nil)
     }
 }

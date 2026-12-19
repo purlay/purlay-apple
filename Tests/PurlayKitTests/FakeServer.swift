@@ -87,6 +87,8 @@ final class FakeServer: HTTPTransport {
         var workItemPatchHeld: (gate: Gate, status: Int, body: String)?
         /// When set, a quiet hours PUT waits for the gate before it answers.
         var quietHoursGate: Gate?
+        /// When set with a page size, the work item list always answers with the same next cursor.
+        var workItemsStuckCursor = false
         /// When set, the work item list answers in pages of this many, with a cursor.
         var workItemsPageSize: Int?
         var workspaceTimeZone: String? = "UTC"
@@ -1137,7 +1139,9 @@ final class FakeServer: HTTPTransport {
                         200,
                         Self.encoded(
                             WorkItemPage(
-                                data: Array(list[start..<end]), nextCursor: end < list.count ? String(end) : nil)))
+                                data: Array(list[start..<end]),
+                                nextCursor: snapshot.workItemsStuckCursor ? "0" : end < list.count ? String(end) : nil))
+                    )
                 }
                 return json(200, Self.encoded(WorkItemPage(data: list, nextCursor: nil)))
             case ("POST", nil):

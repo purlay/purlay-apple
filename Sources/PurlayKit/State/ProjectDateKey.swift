@@ -39,17 +39,27 @@ public enum ProjectDateKey {
         return "\(padded(year, width: 4))-\(padded(month, width: 2))-\(padded(day, width: 2))"
     }
 
-    /// The first instant of the day `daysBefore` days before `today` (a `YYYY-MM-DD` key) in the workspace's zone.
-    public static func startOfDay(daysBefore: Int, today: String, timeZoneIdentifier: String) -> Date {
+    /// The first instant of the day `key` (`YYYY-MM-DD`) in a zone: what a date picker running in that zone holds for the
+    /// day, and what `string(from:timeZone:)` turns back into the same key. A zone whose midnight is skipped by DST starts
+    /// that day at its first real instant, which `startOfDay(for:)` knows.
+    public static func startOfDay(of key: String?, timeZoneIdentifier: String) -> Date? {
+        guard let key, key.count == 10 else { return nil }
+        let parts = key.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: timeZoneIdentifier) ?? .current
-        let parts = today.split(separator: "-").compactMap { Int($0) }
-        let day =
-            parts.count == 3
-            ? calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
-            : nil
-        let start = calendar.startOfDay(for: day ?? .now)
-        return calendar.date(byAdding: .day, value: -daysBefore, to: start) ?? start
+        // Noon exists on every day, so the day is found first and its own first instant asked of the calendar.
+        guard
+            let noon = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12))
+        else { return nil }
+        return calendar.startOfDay(for: noon)
+    }
+
+    /// The first instant of the day `daysBefore` days before `today` (a `YYYY-MM-DD` key) in the workspace's zone.
+    public static func startOfDay(daysBefore: Int, today: String, timeZoneIdentifier: String) -> Date {
+        let key = adding(days: -daysBefore, to: today) ?? today
+        return startOfDay(of: key, timeZoneIdentifier: timeZoneIdentifier)
+            ?? Calendar.current.startOfDay(for: .now)
     }
 
     /// The key `days` days after (or before, when negative) `key`, by the civil calendar.

@@ -1541,6 +1541,7 @@ public final class AppModel {
         clearInbox()
         clearUnresolved()
         clearProjects()
+        clearQuietHours()
         linkPreviews = [:]
         linkPreviewFailures = [:]
         uploadBytes = [:]

@@ -7,8 +7,10 @@ extension AppModel {
     /// Reads the person's quiet hours and the profile time zone they are read in.
     public func loadQuietHours() async {
         guard let api else { return }
+        let context = contextGeneration
         do {
             let setting = try await api.getMyQuietHours()
+            guard context == contextGeneration else { return }
             quietHours = setting.quietHours
             quietHoursZone = setting.timeZone
             quietHoursLoaded = true
@@ -17,6 +19,13 @@ extension AppModel {
             environment.log.session.error(
                 "quiet hours not read: \((error as? APIError)?.code.rawValue ?? "transport", privacy: .public)")
         }
+    }
+
+    /// Forgets what was read, when the session ends.
+    func clearQuietHours() {
+        quietHours = nil
+        quietHoursZone = nil
+        quietHoursLoaded = false
     }
 
     /// Sets (or, with `nil`, removes) the person's quiet hours. `from` and `to` are minutes after midnight; equal ends are
@@ -35,13 +44,18 @@ extension AppModel {
             hours = nil
         }
         let previous = quietHours
+        let context = contextGeneration
         quietHours = hours
         do {
             let setting = try await api.setMyQuietHours(body: SetQuietHoursRequest(quietHours: hours))
+            // An answer for a session that has ended is not for whoever is signed in now.
+            guard context == contextGeneration else { return false }
             quietHours = setting.quietHours
             quietHoursZone = setting.timeZone
+            quietHoursLoaded = true
             return true
         } catch {
+            guard context == contextGeneration else { return false }
             quietHours = previous
             say(.quietHoursFailed)
             return false

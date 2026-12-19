@@ -148,6 +148,7 @@ extension AppModel {
             var items: [WorkItem] = []
             var blocked: [String: BlockedBy] = [:]
             var cursor: String?
+            var seenCursors: Set<String> = []
             var truncated = false
             repeat {
                 let query = WorkItemQuery(
@@ -159,6 +160,8 @@ extension AppModel {
                 items += page.data
                 if let pageBlocked = page.blocked { blocked.merge(pageBlocked) { _, new in new } }
                 cursor = page.nextCursor
+                // A cursor that comes back would read the same page for ever: what was read is what there is.
+                if let next = cursor, !seenCursors.insert(next).inserted { cursor = nil }
                 if items.count >= Self.workItemsReadLimit {
                     truncated = cursor != nil || items.count > Self.workItemsReadLimit
                     items = Array(items.prefix(Self.workItemsReadLimit))
@@ -205,29 +208,40 @@ extension AppModel {
     }
 
     /// Sets a Board column's work-in-progress limit: `nil` takes it away; `hard` lets the server refuse one more (D-396).
-    /// The project's statuses are sent whole, as the server takes them.
+    /// The server takes the project's statuses whole and deletes a column that is left out, so the list is read again right
+    /// before it is sent and the change is made on that fresh list, never on a cached one.
     @discardableResult
     public func setWipLimit(projectID: Uuid, statusID: Uuid, limit: Int?, mode: WipMode) async -> Bool {
-        guard let api, let workspace, let detail = projectDetails[projectID] else { return false }
+        guard let api, let workspace else { return false }
         if let limit, !(1...99).contains(limit) { return false }
-        let statuses = detail.statuses.sorted { $0.position < $1.position }.map { status in
-            let changed = status.id == statusID
-            return PutProjectStatusesRequest.StatusesItem(
-                category: status.category,
-                glyph: PutProjectStatusesRequest.StatusesItem.Glyph(rawValue: status.glyph.rawValue),
-                id: status.id,
-                name: status.name,
-                tone: PutProjectStatusesRequest.StatusesItem.Tone(rawValue: status.tone.rawValue),
-                wipLimit: changed ? limit : status.wipLimit,
-                wipMode: PutProjectStatusesRequest.StatusesItem.WipMode(
-                    rawValue: (changed ? mode : status.wipMode).rawValue))
-        }
+        let context = contextGeneration
         do {
-            projectDetails[projectID] = try await api.putProjectStatuses(
+            let fresh = try await api.getProject(workspaceId: workspace.id.value, projectId: projectID.value)
+            guard fresh.statuses.contains(where: { $0.id == statusID }) else {
+                projectDetails[projectID] = fresh
+                say(.wipLimitFailed)
+                return false
+            }
+            let statuses = fresh.statuses.sorted { $0.position < $1.position }.map { status in
+                let changed = status.id == statusID
+                return PutProjectStatusesRequest.StatusesItem(
+                    category: status.category,
+                    glyph: PutProjectStatusesRequest.StatusesItem.Glyph(rawValue: status.glyph.rawValue),
+                    id: status.id,
+                    name: status.name,
+                    tone: PutProjectStatusesRequest.StatusesItem.Tone(rawValue: status.tone.rawValue),
+                    wipLimit: changed ? limit : status.wipLimit,
+                    wipMode: PutProjectStatusesRequest.StatusesItem.WipMode(
+                        rawValue: (changed ? mode : status.wipMode).rawValue))
+            }
+            let saved = try await api.putProjectStatuses(
                 workspaceId: workspace.id.value, projectId: projectID.value,
                 body: PutProjectStatusesRequest(statuses: statuses))
+            guard context == contextGeneration else { return false }
+            projectDetails[projectID] = saved
             return true
         } catch {
+            guard context == contextGeneration else { return false }
             say(.wipLimitFailed)
             return false
         }
@@ -368,11 +382,14 @@ extension AppModel {
             insertWorkItem(made)
             return made
         } catch {
-            say(.projectFailed)
+            sayWorkItemRefusal(error, projectID: projectID)
             return nil
         }
     }
 
+    /// Changes an item at once on screen and sends it. A refusal puts back only what this call changed, and only where the
+    /// item still holds what this call set: a later change that the server took stays.
+    /// `expectedUpdatedAt` makes the server refuse the change when the item was changed by someone else since.
     @discardableResult
     public func updateWorkItem(
         _ item: WorkItem,
@@ -385,21 +402,31 @@ extension AppModel {
         startsOn: String?? = nil,
         dueOn: String?? = nil,
         estimateMinutes: Int?? = nil,
-        projectID: Uuid?? = nil
+        projectID: Uuid?? = nil,
+        expectedUpdatedAt: Timestamp? = nil
     ) async -> WorkItem? {
         guard let api, let workspace else { return nil }
         let context = contextGeneration
         var optimistic = item
-        if let title { optimistic.title = title }
-        if let body { optimistic.body = body }
-        if let state { optimistic.state = state }
-        if let statusID { optimistic.statusId = statusID }
-        if let priority { optimistic.priority = priority }
-        if let assigneeID { optimistic.assigneeId = assigneeID }
-        if let startsOn { optimistic.startsOn = startsOn }
-        if let dueOn { optimistic.dueOn = dueOn }
-        if let estimateMinutes { optimistic.estimateMinutes = estimateMinutes }
-        if let projectID { optimistic.projectId = projectID }
+        var reverts: [(inout WorkItem) -> Void] = []
+        func set<Value: Equatable>(_ path: WritableKeyPath<WorkItem, Value>, to value: Value?) {
+            guard let value else { return }
+            optimistic[keyPath: path] = value
+            let before = item[keyPath: path]
+            reverts.append { current in
+                if current[keyPath: path] == value { current[keyPath: path] = before }
+            }
+        }
+        set(\.title, to: title)
+        set(\.body, to: body)
+        set(\.state, to: state)
+        set(\.statusId, to: statusID)
+        set(\.priority, to: priority)
+        set(\.assigneeId, to: assigneeID)
+        set(\.startsOn, to: startsOn)
+        set(\.dueOn, to: dueOn)
+        set(\.estimateMinutes, to: estimateMinutes)
+        set(\.projectId, to: projectID)
         applyWorkItemUpdate(optimistic)
 
         do {
@@ -412,6 +439,7 @@ extension AppModel {
                     bodyFormat: body == nil ? nil : .markdown,
                     dueOn: dueOn,
                     estimateMinutes: estimateMinutes,
+                    expectedUpdatedAt: expectedUpdatedAt,
                     priority: priority.map { UpdateWorkItemRequest.Priority(rawValue: $0.rawValue) },
                     projectId: projectID,
                     startsOn: startsOn,
@@ -423,7 +451,9 @@ extension AppModel {
             return saved
         } catch {
             guard context == contextGeneration else { return nil }
-            applyWorkItemUpdate(item)
+            var current = findCachedWorkItem(id: item.id) ?? optimistic
+            for revert in reverts { revert(&current) }
+            applyWorkItemUpdate(current)
             sayWorkItemRefusal(error, projectID: item.projectId)
             return nil
         }
@@ -602,6 +632,7 @@ extension AppModel {
                 myWorkItems.insert(item, at: 0)
             }
         }
+        syncDoneLately(with: item)
     }
 
     private func applyWorkItemUpdate(_ item: WorkItem) {
@@ -633,6 +664,17 @@ extension AppModel {
             myWorkItems[at] = item
         }
         if selectedWorkItem?.id == item.id { selectedWorkItem = item }
+        syncDoneLately(with: item)
+    }
+
+    /// Keeps Done lately in step with a change made here: a finished item of mine joins it, a reopened one leaves it.
+    private func syncDoneLately(with item: WorkItem) {
+        let at = doneLatelyItems.firstIndex { $0.id == item.id }
+        if item.state == .done, item.assigneeId == me?.user.id {
+            if let at { doneLatelyItems[at] = item } else { doneLatelyItems.insert(item, at: 0) }
+        } else if let at {
+            doneLatelyItems.remove(at: at)
+        }
     }
 
     private func removeWorkItem(_ id: Uuid) {
@@ -642,6 +684,7 @@ extension AppModel {
         }
         noProjectItems.removeAll { $0.id == id }
         myWorkItems.removeAll { $0.id == id }
+        doneLatelyItems.removeAll { $0.id == id }
         myWorkPlacements.removeValue(forKey: id.value)
     }
 
