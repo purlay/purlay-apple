@@ -115,9 +115,12 @@ struct ProjectsServer016Tests {
         await h.model.openProjects(section: .myWork)
         #expect(h.model.doneLatelyStatus == .loaded)
         #expect(h.model.doneLatelyItems.map(\.id) == [newer.id, older.id])
-        let sent = try #require(h.server.requests.last { $0.url.path.hasSuffix("/my-work") })
-        let names = URLComponents(url: sent.url, resolvingAgainstBaseURL: false)?.queryItems?.map(\.name) ?? []
-        #expect(names.contains("completed_from"))
+        // My work's open items are read at the same time: find the read of what was finished, in whichever order.
+        let reads = h.server.requests.filter { $0.url.path.hasSuffix("/my-work") }.map {
+            URLComponents(url: $0.url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        }
+        let done = try #require(reads.first { $0.contains { $0.name == "state" && $0.value == "done" } })
+        #expect(done.contains { $0.name == "completed_from" })
     }
 
     @Test("a project's items are read page after page, and a project past 1 000 says it was cut")
