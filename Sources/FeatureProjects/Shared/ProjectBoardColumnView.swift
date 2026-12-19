@@ -35,6 +35,20 @@ struct ProjectBoardColumnView: View {
     private enum Flash: Equatable {
         case refused(placesLeft: Int)
         case copied(String)
+
+        var fill: Color {
+            switch self {
+            case .refused: Brand.wipRefuseFill
+            case .copied: Brand.workSurface
+            }
+        }
+
+        var ink: Color {
+            switch self {
+            case .refused: Brand.wipRefuseInk
+            case .copied: Brand.ink
+            }
+        }
     }
 
     // MARK: - What the column is
@@ -443,6 +457,8 @@ struct ProjectBoardColumnView: View {
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isAddHovered)
     }
 
+    /// The word a column says for a moment: a refusal in the refusal red the Board's head uses (with its lock), a copy in
+    /// the neutral card style. Its words and mark say what it is, so it is not told by colour alone.
     private func flashView(_ flash: Flash) -> some View {
         HStack(spacing: Spacing.space1_5) {
             switch flash {
@@ -455,12 +471,14 @@ struct ProjectBoardColumnView: View {
             }
         }
         .purlayFont(Typography.fine, weight: .semibold)
-        .foregroundStyle(Brand.ink)
+        .foregroundStyle(flash.ink)
         .padding(.horizontal, Spacing.space3)
         .padding(.vertical, Spacing.space1_5)
-        .background(Brand.workSurface, in: .capsule)
+        .background(flash.fill, in: .capsule)
         .overlay {
-            Capsule().strokeBorder(Brand.workBorder, lineWidth: Stroke.strokeHairline)
+            if case .copied = flash {
+                Capsule().strokeBorder(Brand.workBorder, lineWidth: Stroke.strokeHairline)
+            }
         }
         .purlayTokenShadow(Shadows.shadowWorkCard, intensity: 0.12)
         .accessibilityElement(children: .combine)
@@ -692,10 +710,8 @@ struct ProjectBoardColumnView: View {
 
     /// Whether `target`'s refusing limit turns these cards away: the drop target's rule, so the menu and a drag agree.
     private func refuses(_ target: ProjectStatus, taking targets: [WorkItem]) -> Bool {
-        let decision = ProjectBoardRules.dropDecision(
-            draggedIDs: targets.map(\.id), into: target, projectItems: projectItems, types: detail?.types ?? [])
-        if case .refused = decision { return true }
-        return false
+        ProjectBoardRules.refuses(
+            targets.map(\.id), into: target, projectItems: projectItems, types: detail?.types ?? [])
     }
 
     private func drop(_ payloads: [String]) -> Bool {

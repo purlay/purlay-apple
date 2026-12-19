@@ -11,6 +11,7 @@ struct OverviewKPICard: View {
 
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var cardPadding: Double {
         #if os(macOS)
@@ -20,9 +21,17 @@ struct OverviewKPICard: View {
         #endif
     }
 
+    /// The mark beside the title at the usual sizes; at an accessibility size the title takes the tile's full width,
+    /// so its words wrap on their own boundaries instead of breaking inside a word.
+    private var headerLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space2))
+            : AnyLayout(HStackLayout(spacing: Spacing.space2))
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.space2_5) {
-            HStack(spacing: Spacing.space2) {
+            headerLayout {
                 Image(systemName: systemImage)
                     .purlayFont(Typography.control, weight: .semibold)
                     .foregroundStyle(tone.ink)
@@ -35,6 +44,7 @@ struct OverviewKPICard: View {
                     .foregroundStyle(Brand.inkMuted)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             Text(value, format: .number)

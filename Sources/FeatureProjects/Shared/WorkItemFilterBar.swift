@@ -46,10 +46,13 @@ struct WorkItemFilterBar: View {
                 searchField
                     .frame(maxWidth: Size.sizeSearch + Spacing.space6)
 
-                ScrollView(.horizontal) {
+                ChipScrollRow {
                     filterChipsRow
                 }
-                .scrollIndicators(.hidden)
+
+                if showsListOptions {
+                    listOptions
+                }
 
                 if viewModel.hasActiveFilters {
                     Button(action: viewModel.resetFilters) {
@@ -71,10 +74,15 @@ struct WorkItemFilterBar: View {
                     }
                 }
 
-                ScrollView(.horizontal) {
-                    filterChipsRow
+                HStack(spacing: Spacing.space2) {
+                    ChipScrollRow {
+                        filterChipsRow
+                    }
+
+                    if showsListOptions {
+                        listOptions
+                    }
                 }
-                .scrollIndicators(.hidden)
             }
         }
     }
@@ -197,14 +205,54 @@ struct WorkItemFilterBar: View {
                 }
             }
 
-            if showsListOptions {
-                WorkItemSortMenu(viewModel: viewModel, minHeight: chipMinHeight)
-                WorkItemFieldsMenu(viewModel: viewModel, minHeight: chipMinHeight)
-            }
+        }
+    }
+
+    /// The List's Sort and Fields menus stay at the row's end, outside the chips that scroll, so they are always in reach
+    /// on an iPad, where the chips run past the edge (IPD-16).
+    private var listOptions: some View {
+        HStack(spacing: Spacing.space2) {
+            WorkItemSortMenu(viewModel: viewModel, minHeight: chipMinHeight)
+            WorkItemFieldsMenu(viewModel: viewModel, minHeight: chipMinHeight)
         }
     }
 
     private func clearSearch() {
         viewModel.searchText = ""
+    }
+}
+
+/// A row of chips that scrolls sideways. While more of it lies past the trailing edge, that edge fades out, so a chip cut
+/// off there says that the row goes on.
+private struct ChipScrollRow<Chips: View>: View {
+    @ViewBuilder let chips: () -> Chips
+
+    @State private var viewport: CGFloat = 0
+    @State private var content: CGFloat = 0
+
+    private var overflows: Bool { content > viewport + 0.5 }
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            chips()
+                .onGeometryChange(for: CGFloat.self, of: \.size.width) { content = $0 }
+        }
+        .scrollIndicators(.hidden)
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { viewport = $0 }
+        .mask {
+            if overflows {
+                LinearGradient(
+                    stops: [
+                        .init(color: Brand.ink, location: 0),
+                        .init(color: Brand.ink, location: 0.9),
+                        .init(color: Brand.ink.opacity(0), location: 1),
+                    ],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+            } else {
+                Rectangle()
+            }
+        }
     }
 }

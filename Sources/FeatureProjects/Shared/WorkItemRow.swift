@@ -23,6 +23,8 @@ struct WorkItemRow: View {
     var visibleColumns: Set<WorkItemColumn> = WorkItemColumn.defaultVisible
     let onToggleComplete: () -> Void
     var onMoveStatus: ((ProjectStatus) -> Void)?
+    /// Whether a status's column turns this item away under its limit; the status menu greys that status out (IPD-10).
+    var isStatusRefused: ((ProjectStatus) -> Bool)?
     let onTap: () -> Void
     /// A held row chooses it (a phone's List, D-415). Nil where a hold means something else.
     var onChoose: (() -> Void)?
@@ -162,7 +164,7 @@ struct WorkItemRow: View {
                             if density == .spacious
                                 && !item.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                             {
-                                Text(item.body)
+                                MessagePreview.text(item.body)
                                     .purlayFont(Typography.control, weight: .regular)
                                     .foregroundStyle(Brand.inkMuted)
                                     .lineLimit(1)
@@ -207,29 +209,33 @@ struct WorkItemRow: View {
         HStack(alignment: .top, spacing: Spacing.space2) {
             completionButton
 
+            // A row's touch is one gesture, never a `Button` around its content: a Button opens the item when a long press
+            // lifts, so the hold never reached the row's menu or its selection (IPD-12). Where a hold chooses (D-415) it is
+            // tried first and a tap only when the finger lifts before it; where it does not, a tap opens and the hold is
+            // the context menu's.
             if let onChoose {
-                // A hold chooses the row and a tap opens it, never both: the hold is tried first and the tap only
-                // when the finger lifts before it (IPD-12). A `Button` would still open the item after a hold.
-                compactContent
+                compactTouchable
                     .gesture(
                         LongPressGesture(minimumDuration: 0.5)
                             .onEnded { _ in onChoose() }
                             .exclusively(before: TapGesture().onEnded { onTap() })
                     )
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(rowSentence)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityAction(.default, onTap)
                     .accessibilityAction(named: Text(ProjectsWords.selectItems), onChoose)
             } else {
-                Button(action: onTap) {
-                    compactContent
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(rowSentence)
+                compactTouchable
+                    .onTapGesture(perform: onTap)
             }
         }
         .padding(.vertical, Spacing.space1)
+    }
+
+    /// The row's content as one element for VoiceOver: its sentence, and a default action that opens it.
+    private var compactTouchable: some View {
+        compactContent
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(rowSentence)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(.default, onTap)
     }
 
     /// At an accessibility text size the key sits above the title and the title takes every line it needs.
@@ -273,7 +279,7 @@ struct WorkItemRow: View {
             }
 
             if density == .spacious && !item.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                Text(item.body)
+                MessagePreview.text(item.body)
                     .font(.caption)
                     .foregroundStyle(Brand.inkMuted)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
@@ -363,15 +369,26 @@ struct WorkItemRow: View {
                 .scaleEffect((isOpen || isStatusHovered) && !reduceMotion ? 1.03 : 1)
             } content: { dismiss in
                 ForEach(allStatuses, id: \.id) { target in
+                    let refused = isStatusRefused?(target) ?? false
                     PurlayDropdownItem(
                         systemImage: ProjectToneMapping.systemImage(for: target.glyph),
                         iconTint: ProjectToneMapping.tone(for: target.tone).ink,
-                        isSelected: item.statusId == target.id
+                        isSelected: item.statusId == target.id,
+                        isDisabled: refused
                     ) {
                         onMoveStatus(target)
                         dismiss()
                     } label: {
-                        Text(target.name)
+                        HStack(spacing: Spacing.space2) {
+                            Text(target.name)
+                            if refused {
+                                Spacer(minLength: Spacing.space2)
+                                // The reason, beside the greyed status, so it is not said by colour alone.
+                                Text(ProjectsWords.columnFull)
+                                    .purlayFont(Typography.fine, weight: .regular)
+                                    .foregroundStyle(Brand.inkMuted)
+                            }
+                        }
                     }
                 }
             }
@@ -424,7 +441,7 @@ struct WorkItemRow: View {
     @ViewBuilder
     private var estimateCell: some View {
         if let minutes = item.estimateMinutes, minutes > 0 {
-            Text(Self.estimateLabel(minutes))
+            Text(verbatim: WorkItemCardFormat.estimate(minutes))
                 .purlayFont(Typography.control, weight: .regular)
                 .monospacedDigit()
                 .foregroundStyle(Brand.inkMuted)
@@ -434,12 +451,6 @@ struct WorkItemRow: View {
                 .purlayFont(Typography.control, weight: .regular)
                 .foregroundStyle(Brand.inkSubtle)
         }
-    }
-
-    /// An estimate as the panel writes it (6h, 1h 30m), in the system's own abbreviations.
-    static func estimateLabel(_ minutes: Int) -> String {
-        Duration(secondsComponent: Int64(minutes) * 60, attosecondsComponent: 0)
-            .formatted(.units(allowed: [.hours, .minutes], width: .narrow))
     }
 
     @ViewBuilder
@@ -543,6 +554,6 @@ struct WorkItemRow: View {
         if isSelecting {
             return isSelected ? ProjectsWords.clearSelection : ProjectsWords.selectItems
         }
-        return isDone ? ProjectsWords.reopenItem : ProjectsWords.markComplete
+        return isDone ? ProjectsWords.reopenItem : ProjectsWords.markDone
     }
 }
