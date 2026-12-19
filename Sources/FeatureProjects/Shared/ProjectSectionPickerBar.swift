@@ -100,12 +100,15 @@ struct ProjectSectionPickerBar: View {
                 }
             }
             .scrollIndicators(.hidden)
-            // The row scrolls sideways on a phone: its trailing edge fades rather than cutting a chip off, so more reads
-            // as more.
+            // The row scrolls sideways on a phone: its trailing edge fades out before the round buttons rather than
+            // cutting a chip off against them, so more reads as more and the buttons keep a clean round edge.
             .mask {
                 HStack(spacing: 0) {
                     Rectangle()
                     LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: Spacing.space8)
+                    // A chip that only just starts at the edge is hidden whole, not shown as a sliver beside the buttons.
+                    Color.clear
                         .frame(width: Spacing.space6)
                 }
             }

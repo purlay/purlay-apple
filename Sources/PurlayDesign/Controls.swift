@@ -210,15 +210,17 @@ extension ToolbarContent {
 }
 
 extension View {
-    /// A fixed filter header above scrolled lists with breathable spacing and iOS 26+ glass edge transition.
+    /// A fixed filter header above scrolled lists, on the system's translucent bar material with a hairline under it, so
+    /// rows scrolled beneath it read as beneath it rather than mixing with its controls; the iOS 26+ glass edge transition
+    /// softens the seam.
     @ViewBuilder
     public func purlayTopFilterBar<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
         if #available(iOS 26, macOS 26, *) {
-            safeAreaBar(edge: .top, spacing: 0) { bar() }
+            safeAreaBar(edge: .top, spacing: 0) { bar().modifier(PurlayTopFilterBarBackground()) }
                 .scrollEdgeEffectStyle(.soft, for: .top)
         } else {
             safeAreaInset(edge: .top, spacing: 0) {
-                bar().modifier(PurlayTopFilterBarFallbackModifier())
+                bar().modifier(PurlayTopFilterBarBackground())
             }
         }
     }
@@ -253,7 +255,7 @@ extension View {
     }
 }
 
-private struct PurlayTopFilterBarFallbackModifier: ViewModifier {
+private struct PurlayTopFilterBarBackground: ViewModifier {
     @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
