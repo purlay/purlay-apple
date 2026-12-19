@@ -124,11 +124,13 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
     }
 
     /// A window too narrow for the sidebar, the conversation and the inspector together folds the sidebar away while the
-    /// inspector is open, and brings it back after, rather than clipping one column under the next. The split view may have
-    /// folded it already for the same reason; it comes back all the same.
+    /// inspector is open, and brings it back after, rather than clipping one column under the next. A sidebar already hidden
+    /// (by the person, or by the split view) is left as it is.
     private func foldSidebarIfNeeded(_ fold: WindowLayout.Fold) {
         if fold.foldsSidebar {
-            if columns != .detailOnly { columns = .detailOnly }
+            // A sidebar the person hid stays theirs: only one this window folds is marked to come back.
+            guard columns != .detailOnly else { return }
+            columns = .detailOnly
             sidebarFoldedForRoom = true
         } else if sidebarFoldedForRoom, fold.unfolds {
             columns = .all
