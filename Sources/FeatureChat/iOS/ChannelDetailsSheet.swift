@@ -102,7 +102,7 @@ struct ChannelDetailsSheet: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    PurlayCloseButton(Text(words.dismiss)) { dismiss() }
+                    PurlayCloseButton(Text(words.close)) { dismiss() }
                 }
             }
         }

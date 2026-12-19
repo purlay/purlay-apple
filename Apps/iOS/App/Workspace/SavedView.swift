@@ -8,10 +8,14 @@ import SwiftUI
 struct SavedView: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     let model: AppModel
     let onOpenMessage: (Uuid) -> Void
 
     private static let regularFilterWidth: CGFloat = 680
+
+    /// The message just let go, which Undo saves again as it was, until the banner goes.
+    @State private var lastRemoved: SavedItem?
 
     private var savedState: Binding<SavedState> {
         Binding(
@@ -27,11 +31,53 @@ struct SavedView: View {
             .purlayCanvas()
             .purlayAnimation(.snappy, value: model.savedFilter)
             .sensoryFeedback(.selection, trigger: model.savedFilter)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if let lastRemoved {
+                    UndoBanner(words: Words.removedFromSaved) { undoRemoval(of: lastRemoved) }
+                        .padding(.horizontal, Spacing.space4)
+                        .padding(.bottom, Spacing.space2)
+                        .frame(maxWidth: sizeClass == .regular ? Self.regularFilterWidth : .infinity)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .purlayAnimation(.smooth, value: lastRemoved?.id)
             .navigationTitle(Text(SharedWords.saved))
             #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
             #endif
             .task { await model.loadSaved(model.savedFilter) }
+            // The banner goes by itself after a while; a newer removal starts its own while.
+            .task(id: lastRemoved?.id) {
+                guard lastRemoved != nil else { return }
+                do {
+                    try await Task.sleep(for: UndoBanner.duration(voiceOver: voiceOver))
+                } catch {
+                    return
+                }
+                lastRemoved = nil
+            }
+    }
+
+    /// Lets a saved message go; once the server has, the banner offers it back.
+    private func remove(_ item: SavedItem) {
+        Task {
+            if await model.removeSavedWithOutcome(item) == .updated {
+                lastRemoved = item
+            }
+        }
+    }
+
+    /// Saves the message again in the state it had, and shows the list as the server now has it.
+    private func undoRemoval(of item: SavedItem) {
+        lastRemoved = nil
+        Task {
+            await model.setSaved(true, item.message)
+            guard model.isSaved(item.message) else { return }
+            if item.state != .inProgress {
+                await model.setSavedState(item.state, item.message)
+            }
+            await model.loadSaved(model.savedFilter)
+        }
     }
 
     private var filterHeader: some View {
@@ -102,7 +148,7 @@ struct SavedView: View {
                                         Task { await model.moveSaved(item, to: .completed) }
                                     } label: {
                                         Label {
-                                            Text(SharedWords.done)
+                                            Text(Words.markSavedDone)
                                         } icon: {
                                             Image(systemName: "checkmark.circle")
                                         }
@@ -113,17 +159,17 @@ struct SavedView: View {
                                         Task { await model.moveSaved(item, to: .archived) }
                                     } label: {
                                         Label {
-                                            Text(SharedWords.archived)
+                                            Text(SharedWords.archive)
                                         } icon: {
                                             Image(systemName: "archivebox")
                                         }
                                     }
                                 }
                                 Button(role: .destructive) {
-                                    Task { await model.removeSaved(item) }
+                                    remove(item)
                                 } label: {
                                     Label {
-                                        Text(Words.unsaveMessage)
+                                        Text(Words.removeSaved)
                                     } icon: {
                                         Image(systemName: "bookmark.slash")
                                     }
@@ -131,10 +177,10 @@ struct SavedView: View {
                             }
                             .swipeActions(edge: .trailing) {
                                 Button(role: .destructive) {
-                                    Task { await model.removeSaved(item) }
+                                    remove(item)
                                 } label: {
                                     Label {
-                                        Text(Words.unsaveMessage)
+                                        Text(Words.removeSaved)
                                     } icon: {
                                         Image(systemName: "bookmark.slash")
                                     }
@@ -144,7 +190,7 @@ struct SavedView: View {
                                         Task { await model.moveSaved(item, to: .archived) }
                                     } label: {
                                         Label {
-                                            Text(SharedWords.archived)
+                                            Text(SharedWords.archive)
                                         } icon: {
                                             Image(systemName: "archivebox")
                                         }
@@ -156,7 +202,7 @@ struct SavedView: View {
                                         Task { await model.moveSaved(item, to: .completed) }
                                     } label: {
                                         Label {
-                                            Text(SharedWords.done)
+                                            Text(Words.markSavedDone)
                                         } icon: {
                                             Image(systemName: "checkmark.circle")
                                         }

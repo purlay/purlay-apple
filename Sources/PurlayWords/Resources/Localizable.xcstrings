@@ -690,6 +690,17 @@
         }
       }
     },
+    "Archive": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arşivle"
+          }
+        }
+      }
+    },
     "Archived": {
       "localizations": {
         "tr": {
@@ -961,6 +972,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seçimi Temizle"
+          }
+        }
+      }
+    },
+    "Close": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapat"
           }
         }
       }
@@ -2830,6 +2852,17 @@
         }
       }
     },
+    "Remove": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaldır"
+          }
+        }
+      }
+    },
     "Remove Limit": {
       "extractionState": "manual",
       "localizations": {
@@ -3010,6 +3043,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gönder"
+          }
+        }
+      }
+    },
+    "Send Now": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şimdi Gönder"
           }
         }
       }

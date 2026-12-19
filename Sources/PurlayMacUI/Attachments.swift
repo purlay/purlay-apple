@@ -188,7 +188,7 @@ private struct UploadChip: View {
                 Image(systemName: "xmark.circle.fill").foregroundStyle(Brand.inkMuted)
             }
             .purlayActionButton(.ghost, compact: true, shape: .circle)
-            .help("Remove")
+            .help(Text(SharedWords.remove))
             .accessibilityLabel("Remove \(upload.name)")
         }
         .padding(.horizontal, Spacing.space2)
@@ -589,10 +589,16 @@ private struct ImageLightboxSheet: View {
                 }
                 .purlayActionButton(.ghost, compact: true, shape: .capsule)
 
-                Button("Close", systemImage: "xmark", action: onClose)
-                    .labelStyle(.iconOnly)
-                    .purlayActionButton(.ghost, compact: true, shape: .circle)
-                    .help("Close")
+                Button(action: onClose) {
+                    Label {
+                        Text(SharedWords.close)
+                    } icon: {
+                        Image(systemName: "xmark")
+                    }
+                }
+                .labelStyle(.iconOnly)
+                .purlayActionButton(.ghost, compact: true, shape: .circle)
+                .help(Text(SharedWords.close))
             }
             .padding(.horizontal, Spacing.space4)
             .padding(.vertical, Spacing.space2_5)

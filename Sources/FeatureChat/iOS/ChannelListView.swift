@@ -405,7 +405,17 @@ struct ChannelListView: View {
         }
         .frame(minHeight: Size.sizeTouch)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(unread > 0 ? Text(words.unread(unread)) : Text(verbatim: ""))
+        .accessibilityValue(Text(verbatim: rowCounts(channel, unread: unread)))
+    }
+
+    /// What the row's badge and counts say, read out: the unread messages and, when the badge shows them, the mentions.
+    private func rowCounts(_ channel: Channel, unread: Int) -> String {
+        var counts: [String] = []
+        if unread > 0 { counts.append(String(localized: words.unread(unread))) }
+        if let mentions = channel.mentionBadge(deepWork: deepWorkActive) {
+            counts.append(String(localized: words.mentionCount(mentions)))
+        }
+        return counts.formatted(.list(type: .and, width: .narrow))
     }
 
     @ViewBuilder

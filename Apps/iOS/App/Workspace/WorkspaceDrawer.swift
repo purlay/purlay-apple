@@ -163,7 +163,7 @@ struct WorkspaceDrawer: View {
             }
             .buttonStyle(.plain)
             .hoverEffect(.highlight)
-            .accessibilityLabel(Text(SharedWords.cancel))
+            .accessibilityLabel(Text(SharedWords.close))
             .accessibilityIdentifier("workspace.drawer.close")
         }
         .padding(.horizontal, Spacing.space4)

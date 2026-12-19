@@ -131,7 +131,7 @@ struct RemindersView: View {
                     .lineLimit(3)
 
                 Label {
-                    Text(reminder.remindAt.date, format: .dateTime.day().month().hour().minute())
+                    Text(verbatim: DayAndTime.text(reminder.remindAt.date))
                         .monospacedDigit()
                 } icon: {
                     Image(systemName: "bell.fill")

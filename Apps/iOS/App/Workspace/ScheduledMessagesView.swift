@@ -168,7 +168,7 @@ struct ScheduledMessagesView: View {
                 .lineLimit(3)
 
                 Label {
-                    Text(scheduled.sendAt.date, format: .dateTime.day().month().hour().minute())
+                    Text(verbatim: DayAndTime.text(scheduled.sendAt.date))
                         .monospacedDigit()
                 } icon: {
                     Image(systemName: scheduled.state == .failed ? "exclamationmark.triangle.fill" : "clock")

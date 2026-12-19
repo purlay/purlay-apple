@@ -744,7 +744,7 @@ private struct ThreadSheetView: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    PurlayCloseButton(Text(words.dismiss)) {
+                    PurlayCloseButton(Text(words.close)) {
                         if isInspector {
                             model.closeThread()
                         } else {
@@ -905,7 +905,7 @@ private struct PinnedMessagesSheet: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    PurlayCloseButton(Text(words.dismiss)) { dismiss() }
+                    PurlayCloseButton(Text(words.close)) { dismiss() }
                 }
             }
         }
