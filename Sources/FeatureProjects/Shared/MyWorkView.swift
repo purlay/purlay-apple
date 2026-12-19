@@ -132,6 +132,10 @@ struct MyWorkView: View {
                             }
                         }
                     }
+
+                    if !(model.myWorkStatus == .loading && model.myWorkItems.isEmpty) {
+                        MyWorkDoneLatelySection(model: model, viewModel: viewModel, onInspect: onInspect)
+                    }
                 }
                 .padding(.horizontal, horizontalPadding)
                 .padding(.vertical, isCompact ? Spacing.space2_5 : Spacing.space4)
@@ -194,7 +198,12 @@ struct MyWorkView: View {
                     }
                 }
             )
-            .contextMenu {
+            .workItemActions(
+                model: model,
+                item: item,
+                itemKey: viewModel.formattedKey(for: item, projects: model.projects),
+                onOpen: { onInspect(item) }
+            ) {
                 Menu {
                     ForEach(MyWorkBucket.allCases) { target in
                         Button {
@@ -216,18 +225,6 @@ struct MyWorkView: View {
                         Text(ProjectsWords.moveToBucket)
                     } icon: {
                         Image(systemName: "arrow.right.circle")
-                    }
-                }
-
-                Button {
-                    toggleComplete(item)
-                } label: {
-                    Label {
-                        Text(item.state == .done ? ProjectsWords.reopenItem : ProjectsWords.markComplete)
-                    } icon: {
-                        Image(
-                            systemName: item.state == .done
-                                ? "arrow.uturn.backward.circle" : "checkmark.circle")
                     }
                 }
             }

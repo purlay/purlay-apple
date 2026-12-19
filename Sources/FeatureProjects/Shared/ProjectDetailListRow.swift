@@ -3,7 +3,9 @@ import PurlayKit
 import PurlayWords
 import SwiftUI
 
-/// List row wrapper for `ProjectDetailView` with quick status and completion context actions.
+/// One row of a List (a project's, or No project's): the work item row with the List's columns, its selection and the
+/// hold that chooses it on a phone. The context menu is attached by the screen (`workItemActions`), since it differs
+/// between a project, No project and My work.
 struct ProjectDetailListRow: View {
     let item: WorkItem
     let itemKey: String?
@@ -15,10 +17,14 @@ struct ProjectDetailListRow: View {
     let todayKey: String
     let density: ProjectsViewModel.CardDensity
     var availableWidth: CGFloat = 900
+    var showsStatusColumn: Bool = true
+    var visibleColumns: Set<WorkItemColumn> = WorkItemColumn.defaultVisible
+    var isSelecting: Bool = false
     var isSelected: Bool = false
+    var onMoveStatus: ((ProjectStatus) -> Void)?
     let onToggleComplete: () -> Void
-    let onMoveStatus: (ProjectStatus) -> Void
     let onTap: () -> Void
+    var onChoose: (() -> Void)?
 
     var body: some View {
         WorkItemRow(
@@ -31,46 +37,15 @@ struct ProjectDetailListRow: View {
             blockedBy: blockedBy,
             todayKey: todayKey,
             density: density,
+            isSelecting: isSelecting,
             isSelected: isSelected,
             availableWidth: availableWidth,
+            showsStatusColumn: showsStatusColumn,
+            visibleColumns: visibleColumns,
             onToggleComplete: onToggleComplete,
             onMoveStatus: onMoveStatus,
-            onTap: onTap
+            onTap: onTap,
+            onChoose: onChoose
         )
-        .contextMenu {
-            if !allStatuses.isEmpty {
-                Menu {
-                    ForEach(allStatuses, id: \.id) { target in
-                        Button {
-                            onMoveStatus(target)
-                        } label: {
-                            Label {
-                                Text(target.name)
-                            } icon: {
-                                Image(
-                                    systemName: item.statusId == target.id
-                                        ? "checkmark"
-                                        : ProjectToneMapping.systemImage(for: target.glyph)
-                                )
-                            }
-                        }
-                    }
-                } label: {
-                    Label {
-                        Text(ProjectsWords.statusLabel)
-                    } icon: {
-                        Image(systemName: "circle.lefthalf.filled")
-                    }
-                }
-            }
-
-            Button(action: onToggleComplete) {
-                Label {
-                    Text(item.state == .done ? ProjectsWords.reopenItem : ProjectsWords.markComplete)
-                } icon: {
-                    Image(systemName: item.state == .done ? "arrow.uturn.backward.circle" : "checkmark.circle")
-                }
-            }
-        }
     }
 }

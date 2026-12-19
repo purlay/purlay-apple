@@ -3,7 +3,7 @@ import PurlayTokens
 import PurlayWords
 import SwiftUI
 
-/// Underline view-mode switcher (`List` | `Board` | `Timeline` | `Calendar`) paired with a right-aligned Card Density menu.
+/// Underline view-mode switcher (`List` | `Board` | `Timeline` | `Calendar`) paired with a right-aligned density menu (row density on the List).
 struct ProjectViewModeTabBar: View {
     @Binding var viewMode: ProjectsViewModel.ViewMode
     @Binding var cardDensity: ProjectsViewModel.CardDensity
@@ -68,7 +68,7 @@ struct ProjectViewModeTabBar: View {
                 HStack(spacing: Spacing.space1_5) {
                     Image(systemName: "rectangle.grid.1x2")
                     if !isCompactWidth {
-                        Text(ProjectsWords.density)
+                        Text(densityTitle)
                         Image(systemName: "chevron.down")
                             .font(.caption2)
                             .rotationEffect(.degrees(isOpen ? 180 : 0))
@@ -82,12 +82,17 @@ struct ProjectViewModeTabBar: View {
                     cardDensity = density
                     dismiss()
                 } label: {
-                    Text(density.title)
+                    Text(viewMode == .list ? density.rowTitle : density.title)
                 }
             }
         }
-        .accessibilityLabel(ProjectsWords.density)
+        .accessibilityLabel(densityTitle)
         .padding(.bottom, Spacing.space1_5)
+    }
+
+    /// The List's density is the row's (D-436); the Board's stays the card's.
+    private var densityTitle: LocalizedStringResource {
+        viewMode == .list ? ProjectsWords.rowDensity : ProjectsWords.density
     }
 
     private func tabButton(for mode: ProjectsViewModel.ViewMode) -> some View {

@@ -12,7 +12,6 @@ public struct CreateWorkItemSheet: View {
     private let onCreated: ((WorkItem) -> Void)?
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.timeZone) private var timeZone
 
     @State private var title = ""
     @State private var descriptionText = ""
@@ -20,8 +19,10 @@ public struct CreateWorkItemSheet: View {
     @State private var selectedStatusID: Uuid?
     @State private var selectedPriority: WorkItemPriority = .none
     @State private var selectedAssigneeID: Uuid?
+    @State private var hasStartDate = false
+    @State private var startDate: Date
     @State private var hasDueDate = false
-    @State private var dueDate = Date.now
+    @State private var dueDate: Date
     @State private var isSubmitting = false
     @State private var errorMessage: LocalizedStringResource?
 
@@ -35,6 +36,30 @@ public struct CreateWorkItemSheet: View {
         self.onCreated = onCreated
         _selectedProjectID = State(initialValue: defaultProjectID)
         _selectedStatusID = State(initialValue: defaultStatusID)
+        let today = ProjectDateKey.startOfDay(
+            daysBefore: 0,
+            today: model.projectsTodayKey,
+            timeZoneIdentifier: model.workspaceTimeZone
+        )
+        _startDate = State(initialValue: today)
+        _dueDate = State(initialValue: today)
+    }
+
+    /// The workspace's calendar: the pickers read and write its days, so a day is never shifted (D-375, D-397).
+    private var workspaceZone: TimeZone {
+        TimeZone(identifier: model.workspaceTimeZone) ?? .current
+    }
+
+    private var startsOnKey: String? {
+        hasStartDate ? ProjectDateKey.string(from: startDate, timeZone: workspaceZone) : nil
+    }
+
+    private var dueOnKey: String? {
+        hasDueDate ? ProjectDateKey.string(from: dueDate, timeZone: workspaceZone) : nil
+    }
+
+    private var isDateRangeValid: Bool {
+        WorkItemDateRange.isValid(startsOn: startsOnKey, dueOn: dueOnKey)
     }
 
     private var trimmedTitle: String {
@@ -42,7 +67,7 @@ public struct CreateWorkItemSheet: View {
     }
 
     private var canCreate: Bool {
-        !trimmedTitle.isEmpty && trimmedTitle.count <= 200 && !isSubmitting
+        !trimmedTitle.isEmpty && trimmedTitle.count <= 200 && !isSubmitting && isDateRangeValid
     }
 
     private var availableStatuses: [ProjectStatus] {
@@ -144,6 +169,16 @@ public struct CreateWorkItemSheet: View {
                     }
 
                     Section {
+                        Toggle(isOn: $hasStartDate) {
+                            Text(ProjectsWords.startDateLabel)
+                        }
+
+                        if hasStartDate {
+                            DatePicker(selection: $startDate, displayedComponents: .date) {
+                                Text(ProjectsWords.startDateLabel)
+                            }
+                        }
+
                         Toggle(isOn: $hasDueDate) {
                             Text(ProjectsWords.dueDateLabel)
                         }
@@ -153,8 +188,16 @@ public struct CreateWorkItemSheet: View {
                                 Text(ProjectsWords.dueDateLabel)
                             }
                         }
+
+                        if !isDateRangeValid {
+                            Text(ProjectsWords.startAfterDue)
+                                .font(.caption)
+                                .foregroundStyle(Brand.dangerText)
+                                .accessibilityAddTraits(.isStaticText)
+                        }
                     }
                 }
+                .environment(\.timeZone, workspaceZone)
                 .formStyle(.grouped)
                 .scrollContentBackground(.hidden)
                 .background(Brand.surface100)
@@ -204,7 +247,8 @@ public struct CreateWorkItemSheet: View {
         guard canCreate else { return }
         isSubmitting = true
         errorMessage = nil
-        let dueOnKey = hasDueDate ? ProjectDateKey.string(from: dueDate, timeZone: timeZone) : nil
+        let startsOn = startsOnKey
+        let dueOn = dueOnKey
 
         Task {
             defer { isSubmitting = false }
@@ -215,7 +259,8 @@ public struct CreateWorkItemSheet: View {
                 statusID: selectedStatusID,
                 assigneeID: selectedAssigneeID,
                 priority: selectedPriority,
-                dueOn: dueOnKey
+                startsOn: startsOn,
+                dueOn: dueOn
             ) {
                 onCreated?(created)
                 dismiss()
