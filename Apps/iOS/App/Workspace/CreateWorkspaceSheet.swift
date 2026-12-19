@@ -70,7 +70,7 @@ struct CreateWorkspaceSheet: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    PurlayCloseButton(Text(SharedWords.cancel)) { dismiss() }
+                    PurlayCloseButton(Text(SharedWords.close)) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button {

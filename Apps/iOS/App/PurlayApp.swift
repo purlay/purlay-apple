@@ -31,5 +31,6 @@ struct PurlayApp: App {
                     Task { await sessions.handleOpenURL(url) }
                 }
         }
+        .commands { WorkspaceCommands() }
     }
 }

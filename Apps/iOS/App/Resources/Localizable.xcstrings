@@ -535,12 +535,13 @@
         }
       }
     },
-    "Couldn’t Load Open Topics": {
+    "Couldn’t Load Open Questions": {
+      "extractionState": "manual",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Açık Konular Yüklenemedi"
+            "value": "Açık Sorular Yüklenemedi"
           }
         }
       }
@@ -885,6 +886,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tüm Mesajlar"
+          }
+        }
+      }
+    },
+    "Every Thread Is Resolved": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm Konular Çözüldü"
           }
         }
       }
@@ -1581,16 +1593,6 @@
         }
       }
     },
-    "No Unresolved Topics": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Açık Konu Yok"
-          }
-        }
-      }
-    },
     "No Unsent Drafts": {
       "localizations": {
         "tr": {
@@ -1678,6 +1680,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Açık Soru"
+          }
+        }
+      }
+    },
+    "Open Questions": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık Sorular"
           }
         }
       }
@@ -2123,7 +2136,8 @@
         }
       }
     },
-    "Search messages and topics…": {
+    "Search messages and threads…": {
+      "extractionState": "manual",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -2453,16 +2467,6 @@
         }
       }
     },
-    "Topics": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Konular"
-          }
-        }
-      }
-    },
     "Turn Off": {
       "localizations": {
         "tr": {
@@ -2634,16 +2638,6 @@
         }
       }
     },
-    "Workspace & Admin": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Çalışma Alanı ve Yönetim"
-          }
-        }
-      }
-    },
     "Workspace Address": {
       "localizations": {
         "tr": {
@@ -2690,16 +2684,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sahip"
-          }
-        }
-      }
-    },
-    "Workspace Role": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Çalışma Alanı Rolü"
           }
         }
       }
@@ -2800,6 +2784,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hepsini Okudunuz"
+          }
+        }
+      }
+    },
+    "You’re a member": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üyesiniz"
+          }
+        }
+      }
+    },
+    "You’re an admin": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yöneticisiniz"
+          }
+        }
+      }
+    },
+    "You’re the owner": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sahibisiniz"
           }
         }
       }

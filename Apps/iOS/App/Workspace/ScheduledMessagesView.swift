@@ -177,6 +177,7 @@ struct ScheduledMessagesView: View {
                 .foregroundStyle(scheduled.state == .failed ? Brand.dangerText : Brand.accentText)
             }
             .frame(maxWidth: .infinity, minHeight: Size.sizeTouch, alignment: .leading)
+            .separatorFromRowLeadingEdge()
             .contentShape(Rectangle())
             .opacity(busyID == scheduled.id ? 0.5 : 1)
         }
