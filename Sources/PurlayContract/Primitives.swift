@@ -53,12 +53,17 @@ public struct Uuid: Sendable, Hashable, Comparable, Codable, CustomStringConvert
 }
 
 /// An instant as the server spells it: ISO 8601 in UTC, with milliseconds (`2026-09-09T08:00:00.000Z`).
-/// Read with or without the fractional part; always written with it.
+/// Read with or without the fractional part; always written with it. One read from the server is written back exactly as
+/// it was spelled: a `Date` holds milliseconds in binary, and formatting one cuts rather than rounds, so `.002Z` could go
+/// back as `.001Z` and a server that compares the instant it sent (`expectedUpdatedAt`) would refuse it.
 public struct Timestamp: Sendable, Hashable, Comparable, Codable, CustomStringConvertible {
     public let date: Date
+    /// The server's own spelling, when it came from one.
+    private let spelled: String?
 
     public init(_ date: Date) {
         self.date = date
+        spelled = nil
     }
 
     private static let withFraction = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
@@ -72,10 +77,22 @@ public struct Timestamp: Sendable, Hashable, Comparable, Codable, CustomStringCo
         } else {
             return nil
         }
+        spelled = string
     }
 
-    public var description: String { date.formatted(Self.withFraction) }
+    public var description: String { spelled ?? Self.spell(date) }
 
+    /// The server's form of an instant made here, rounded to the nearest millisecond.
+    private static func spell(_ date: Date) -> String {
+        let milliseconds = (date.timeIntervalSince1970 * 1000).rounded()
+        let seconds = (milliseconds / 1000).rounded(.down)
+        let fraction = Int(milliseconds - seconds * 1000)
+        let whole = Date(timeIntervalSince1970: seconds).formatted(withoutFraction)
+        return String(whole.dropLast()) + "." + String(String(fraction + 1000).dropFirst()) + "Z"
+    }
+
+    public static func == (left: Timestamp, right: Timestamp) -> Bool { left.date == right.date }
+    public func hash(into hasher: inout Hasher) { hasher.combine(date) }
     public static func < (left: Timestamp, right: Timestamp) -> Bool { left.date < right.date }
 
     public init(from decoder: any Decoder) throws {

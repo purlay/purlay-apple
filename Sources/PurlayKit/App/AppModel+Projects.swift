@@ -188,8 +188,7 @@ extension AppModel {
         doneLatelyGeneration += 1
         let generation = doneLatelyGeneration
         doneLatelyStatus = .loading
-        let from = ProjectDateKey.startOfDay(
-            daysBefore: 6, today: projectsTodayKey, timeZoneIdentifier: workspaceTimeZone)
+        let from = doneLatelyFrom
         do {
             let page = try await api.listMyWork(
                 workspaceId: workspace.id.value,
@@ -217,6 +216,7 @@ extension AppModel {
         let context = contextGeneration
         do {
             let fresh = try await api.getProject(workspaceId: workspace.id.value, projectId: projectID.value)
+            guard context == contextGeneration else { return false }
             guard fresh.statuses.contains(where: { $0.id == statusID }) else {
                 projectDetails[projectID] = fresh
                 say(.wipLimitFailed)
@@ -429,6 +429,26 @@ extension AppModel {
         set(\.projectId, to: projectID)
         applyWorkItemUpdate(optimistic)
 
+        // A guarded change made over this app's own earlier change of the item (a key held, a day moved twice) is
+        // guarded by what that change left, once it lands: the copy the caller read still holds the instant before it.
+        var guardedBy = expectedUpdatedAt
+        var landed: AsyncStream<Timestamp?>.Continuation?
+        if let asked = expectedUpdatedAt {
+            if let earlier = ownGuardedWrites[item.id], earlier.from == asked, let left = await earlier.left.value {
+                guardedBy = left
+            }
+            guard context == contextGeneration else { return nil }
+            let (stream, continuation) = AsyncStream<Timestamp?>.makeStream()
+            landed = continuation
+            ownGuardedWrites[item.id] = OwnGuardedWrite(
+                from: asked,
+                left: Task {
+                    for await value in stream { return value }
+                    return nil
+                })
+        }
+        defer { landed?.finish() }
+
         do {
             let changed = try await api.updateWorkItem(
                 workspaceId: workspace.id.value,
@@ -439,7 +459,7 @@ extension AppModel {
                     bodyFormat: body == nil ? nil : .markdown,
                     dueOn: dueOn,
                     estimateMinutes: estimateMinutes,
-                    expectedUpdatedAt: expectedUpdatedAt,
+                    expectedUpdatedAt: guardedBy,
                     priority: priority.map { UpdateWorkItemRequest.Priority(rawValue: $0.rawValue) },
                     projectId: projectID,
                     startsOn: startsOn,
@@ -447,9 +467,11 @@ extension AppModel {
                     status: statusID,
                     title: title))
             let saved = WorkItem(changed: changed)
+            landed?.yield(saved.updatedAt)
             applyWorkItemUpdate(saved)
             return saved
         } catch {
+            landed?.yield(nil)
             guard context == contextGeneration else { return nil }
             var current = findCachedWorkItem(id: item.id) ?? optimistic
             for revert in reverts { revert(&current) }
@@ -668,9 +690,15 @@ extension AppModel {
     }
 
     /// Keeps Done lately in step with a change made here: a finished item of mine joins it, a reopened one leaves it.
+    /// Where Done lately begins: the start of the day six days before today, in the workspace's time zone.
+    var doneLatelyFrom: Date {
+        ProjectDateKey.startOfDay(daysBefore: 6, today: projectsTodayKey, timeZoneIdentifier: workspaceTimeZone)
+    }
+
     private func syncDoneLately(with item: WorkItem) {
         let at = doneLatelyItems.firstIndex { $0.id == item.id }
-        if item.state == .done, item.assigneeId == me?.user.id {
+        let finishedLately = (item.completedAt?.date ?? item.updatedAt.date) >= doneLatelyFrom
+        if item.state == .done, item.assigneeId == me?.user.id, finishedLately {
             if let at { doneLatelyItems[at] = item } else { doneLatelyItems.insert(item, at: 0) }
         } else if let at {
             doneLatelyItems.remove(at: at)
@@ -689,6 +717,7 @@ extension AppModel {
     }
 
     func clearProjects() {
+        ownGuardedWrites = [:]
         projectsGeneration += 1
         myWorkGeneration += 1
         workItemsGeneration += 1

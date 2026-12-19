@@ -331,7 +331,12 @@ public struct CreateWorkItemSheet: View {
                 // A refusal is said by the engine, in the server's words; the sheet shows it and stays open to try again.
                 let said = model.notices.last { !saidBefore.contains($0.id) }
                 if let said { model.dismiss(said) }
-                refusal = said?.kind ?? .projectFailed
+                let kind = said?.kind ?? .projectFailed
+                refusal = kind
+                // Taken from the window before it could be read out there: said here instead.
+                if let words = EngineWords.notice(kind) {
+                    AccessibilityNotification.Announcement(String(localized: words)).post()
+                }
             }
         }
     }

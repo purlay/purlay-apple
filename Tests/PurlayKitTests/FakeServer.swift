@@ -89,6 +89,8 @@ final class FakeServer: HTTPTransport {
         var quietHoursGate: Gate?
         /// When set with a page size, the work item list always answers with the same next cursor.
         var workItemsStuckCursor = false
+        /// QA: when set, a successful work item PATCH waits for it first.
+        var workItemPatchGate: Gate?
         /// When set, the work item list answers in pages of this many, with a cursor.
         var workItemsPageSize: Int?
         var workspaceTimeZone: String? = "UTC"
@@ -1192,7 +1194,16 @@ final class FakeServer: HTTPTransport {
                 guard let at = snapshot.workItems.firstIndex(where: { $0.id.value == wid }) else {
                     return HTTPResponse(status: 404)
                 }
-                var item = snapshot.workItems[at]
+                await snapshot.workItemPatchGate?.wait()
+                var item = state.withLock { $0.workItems[at] }
+                // QA: the server's check (apps/api work-items.ts:533): Date.parse(expected) !== stored ms is 409.
+                if let expected = body?["expectedUpdatedAt"] as? String {
+                    let sent = Timestamp(expected).map { ($0.date.timeIntervalSince1970 * 1000).rounded() }
+                    let stored = (item.updatedAt.date.timeIntervalSince1970 * 1000).rounded()
+                    if sent != stored {
+                        return json(409, #"{"error":{"code":"WORK_ITEM_CHANGED","message":"x"}}"#)
+                    }
+                }
                 if let title = body?["title"] as? String { item.title = title }
                 if let content = body?["body"] as? String { item.body = content }
                 if let st = body?["state"] as? String { item.state = WorkItemState(rawValue: st) }
@@ -1210,7 +1221,7 @@ final class FakeServer: HTTPTransport {
                 if body?.keys.contains("estimateMinutes") == true {
                     item.estimateMinutes = body?["estimateMinutes"] as? Int
                 }
-                item.updatedAt = now
+                item.updatedAt = Timestamp(Date(timeIntervalSince1970: (Date().timeIntervalSince1970 * 1000).rounded(.down) / 1000))
                 state.withLock { $0.workItems[at] = item }
                 let changed = ChangedWorkItem(
                     assigneeId: item.assigneeId, body: item.body, bodyFormat: item.bodyFormat,

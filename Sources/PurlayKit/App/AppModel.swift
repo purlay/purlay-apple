@@ -337,6 +337,9 @@ public final class AppModel {
     var projectsGeneration = 0
     var myWorkGeneration = 0
     var doneLatelyGeneration = 0
+    /// This app's guarded changes of each item: the instant each was guarded by, and what it left once it landed (`nil`
+    /// for one refused). A later guarded change that asks for the same instant is guarded by what the earlier one left.
+    var ownGuardedWrites: [Uuid: OwnGuardedWrite] = [:]
     var workItemsGeneration = 0
     public internal(set) var unresolvedChannelID: Uuid?
     public internal(set) var unresolvedItems: [Message] = []
@@ -1870,4 +1873,10 @@ struct SharedServer {
     /// A sign-out of the server started here: the other sessions send nothing more; released if it does not happen.
     var holdSends: (_ hold: UUID, _ stoppingEngine: Bool) -> Void = { _, _ in }
     var releaseSends: (_ signOut: UUID) -> Void = { _ in }
+}
+
+/// One guarded change of an item this app sent: what it was guarded by, and what it left.
+struct OwnGuardedWrite {
+    let from: Timestamp
+    let left: Task<Timestamp?, Never>
 }
