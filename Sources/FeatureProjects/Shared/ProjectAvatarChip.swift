@@ -23,7 +23,7 @@ struct ProjectAvatarChip: View {
 
             if showName {
                 Text(displayNameOverride ?? user.displayName)
-                    .font(.system(size: Typography.control.size, weight: .medium))
+                    .purlayFont(Typography.control, weight: .medium)
                     .foregroundStyle(Brand.inkMuted)
                     .lineLimit(1)
             }

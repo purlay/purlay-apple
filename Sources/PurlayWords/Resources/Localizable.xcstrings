@@ -998,6 +998,17 @@
         }
       }
     },
+    "Collapsed": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daraltıldı"
+          }
+        }
+      }
+    },
     "Column Options": {
       "extractionState": "manual",
       "localizations": {
@@ -1558,6 +1569,28 @@
         }
       }
     },
+    "Discard": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vazgeç"
+          }
+        }
+      }
+    },
+    "Discard This Work Item?": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu İşten Vazgeçilsin mi?"
+          }
+        }
+      }
+    },
     "Dismiss": {
       "localizations": {
         "tr": {
@@ -1750,6 +1783,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sütunu Genişlet"
+          }
+        }
+      }
+    },
+    "Expanded": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genişletildi"
           }
         }
       }
@@ -1963,6 +2007,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "En Yeniye Git"
+          }
+        }
+      }
+    },
+    "Keep Editing": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Düzenlemeye Devam Et"
           }
         }
       }
@@ -2745,6 +2800,17 @@
         }
       }
     },
+    "Project": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proje"
+          }
+        }
+      }
+    },
     "Project Key": {
       "extractionState": "manual",
       "localizations": {
@@ -2973,6 +3039,17 @@
         }
       }
     },
+    "Save Dates": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarihleri Kaydet"
+          }
+        }
+      }
+    },
     "Save Limit": {
       "extractionState": "manual",
       "localizations": {
@@ -3084,6 +3161,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sunucuya Ulaşılamıyor"
+          }
+        }
+      }
+    },
+    "Set Dates…": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarihleri Ayarla…"
           }
         }
       }
@@ -3676,6 +3764,17 @@
         }
       }
     },
+    "This permanently removes “%@” and cannot be undone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu işlem “%@” işini kalıcı olarak siler ve geri alınamaz."
+          }
+        }
+      }
+    },
     "This picture cannot be read.": {
       "localizations": {
         "tr": {
@@ -3950,6 +4049,17 @@
         }
       }
     },
+    "View": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görünüm"
+          }
+        }
+      }
+    },
     "Waiting for the Browser…": {
       "localizations": {
         "tr": {
@@ -4000,6 +4110,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ haftası"
+          }
+        }
+      }
+    },
+    "What you typed will be lost.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yazdıklarınız kaybolacak."
           }
         }
       }

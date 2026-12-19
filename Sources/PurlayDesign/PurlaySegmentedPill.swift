@@ -69,7 +69,7 @@ public struct PurlaySegmentedPill<Option: Hashable>: View {
             }
         } label: {
             pillLabel(for: option, selected: isSelected)
-                .font(.system(size: 13.5, weight: isSelected ? .semibold : .medium))
+                .purlayFont(size: 13.5, weight: isSelected ? .semibold : .medium)
                 .lineLimit(1)
                 .foregroundStyle(foregroundColor)
                 .padding(.horizontal, Spacing.space3)

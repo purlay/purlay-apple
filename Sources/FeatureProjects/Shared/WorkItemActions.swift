@@ -80,7 +80,7 @@ private struct WorkItemActionsModifier<Extra: View>: ViewModifier {
                 Text(SharedWords.cancel)
             }
         } message: {
-            Text(ProjectsWords.deleteItemConfirm)
+            Text(ProjectsWords.deleteNamedItemConfirm(WorkItemCardFormat.deleteName(item, key: itemKey)))
         }
     }
 

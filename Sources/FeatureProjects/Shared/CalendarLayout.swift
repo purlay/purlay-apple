@@ -154,6 +154,20 @@ struct CalendarAgendaDay: Hashable, Sendable, Identifiable {
     let entries: [CalendarEntry]
 
     var id: Int { day }
+
+    /// The day's rows, each known by its day and its item: an item that starts on one day and is due on another is in two
+    /// sections, and one identity for both left the second section empty (IPD-03).
+    var rows: [CalendarAgendaRow] {
+        entries.map { CalendarAgendaRow(day: day, entry: $0) }
+    }
+}
+
+/// One item under one day of the agenda.
+struct CalendarAgendaRow: Hashable, Sendable, Identifiable {
+    let day: Int
+    let entry: CalendarEntry
+
+    var id: String { "\(day):\(entry.id.value)" }
 }
 
 /// The days an item has, as the server holds them.

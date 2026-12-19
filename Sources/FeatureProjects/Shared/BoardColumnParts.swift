@@ -24,11 +24,11 @@ struct BoardColumnPill: View {
     var body: some View {
         HStack(spacing: Spacing.space1_5) {
             Image(systemName: glyph)
-                .font(.system(size: Typography.control.size, weight: .semibold))
+                .purlayFont(Typography.control, weight: .semibold)
                 .foregroundStyle(tone.ink)
                 .accessibilityHidden(true)
             title
-                .font(.system(size: Typography.control.size, weight: .semibold))
+                .purlayFont(Typography.control, weight: .semibold)
                 .foregroundStyle(tone.ink)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -54,7 +54,7 @@ struct BoardColumnPill: View {
             BoardWipBadge(words: countWords, glyph: "lock.fill", fill: Brand.wipRefuseFill, ink: Brand.wipRefuseInk)
         case .calm?, nil:
             Text(verbatim: countWords)
-                .font(.system(size: Typography.control.size, weight: .medium))
+                .purlayFont(Typography.control, weight: .medium)
                 .monospacedDigit()
                 .foregroundStyle(tone.ink)
         }
@@ -71,10 +71,10 @@ struct BoardWipBadge: View {
     var body: some View {
         HStack(spacing: Spacing.space0_5) {
             Image(systemName: glyph)
-                .font(.system(size: Typography.fine.size - 2, weight: .bold))
+                .purlayFont(size: Typography.fine.size - 2, weight: .bold)
                 .accessibilityHidden(true)
             Text(verbatim: words)
-                .font(.system(size: Typography.fine.size, weight: .semibold))
+                .purlayFont(Typography.fine, weight: .semibold)
                 .monospacedDigit()
         }
         .foregroundStyle(ink)
@@ -170,7 +170,7 @@ struct BoardWipLine: View {
             Text(Self.stateWords(meter))
                 .lineLimit(1)
         }
-        .font(.system(size: Typography.fine.size, weight: .medium))
+        .purlayFont(Typography.fine, weight: .medium)
         .monospacedDigit()
         .foregroundStyle(ink(meter))
         .fixedSize()
@@ -201,7 +201,7 @@ struct BoardFoldedStrip: View {
                         Text(verbatim: name)
                             .lineLimit(1)
                     }
-                    .font(.system(size: Typography.control.size, weight: .semibold))
+                    .purlayFont(Typography.control, weight: .semibold)
                     .foregroundStyle(tone.ink)
                     .padding(.horizontal, Spacing.space2_5)
                     .padding(.vertical, Spacing.space1)
@@ -228,6 +228,7 @@ struct BoardFoldedStrip: View {
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isHovered)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
+        .accessibilityValue(Text(ProjectsWords.foldCollapsed))
         .accessibilityHint(Text(ProjectsWords.expandColumn))
         .accessibilityAddTraits(.isButton)
         .help(Text(ProjectsWords.expandColumn))
@@ -249,7 +250,7 @@ struct BoardFoldedStrip: View {
             BoardWipBadge(words: words, glyph: "lock.fill", fill: Brand.wipRefuseFill, ink: Brand.wipRefuseInk)
         case .calm?, nil:
             Text(verbatim: words)
-                .font(.system(size: Typography.fine.size, weight: .semibold))
+                .purlayFont(Typography.fine, weight: .semibold)
                 .monospacedDigit()
                 .foregroundStyle(tone.ink)
                 .padding(.horizontal, Spacing.space1_5)
@@ -280,15 +281,15 @@ struct BoardEmptyPlace: View {
     var body: some View {
         VStack(spacing: Spacing.space1_5) {
             Image(systemName: glyph)
-                .font(.system(size: Typography.heading.size, weight: .regular))
+                .purlayFont(Typography.heading, weight: .regular)
                 .foregroundStyle(Brand.inkSubtle)
                 .accessibilityHidden(true)
             Text(ProjectsWords.emptyColumn(statusName))
-                .font(.system(size: Typography.control.size, weight: .medium))
+                .purlayFont(Typography.control, weight: .medium)
                 .foregroundStyle(Brand.inkMuted)
                 .multilineTextAlignment(.center)
             Text(ProjectsWords.emptyColumnHint)
-                .font(.system(size: Typography.fine.size))
+                .purlayFont(Typography.fine, weight: .regular)
                 .foregroundStyle(Brand.inkSubtle)
                 .multilineTextAlignment(.center)
         }

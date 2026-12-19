@@ -25,9 +25,14 @@ struct WorkItemTableGroup<Rows: View>: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var tableLayout: WorkItemTableLayout {
-        WorkItemTableLayout(availableWidth: availableWidth, horizontalSizeClass: horizontalSizeClass)
+        WorkItemTableLayout(
+            availableWidth: availableWidth,
+            horizontalSizeClass: horizontalSizeClass,
+            dynamicTypeSize: dynamicTypeSize
+        )
     }
 
     private var isWideTable: Bool {
@@ -90,9 +95,9 @@ struct WorkItemTableGroup<Rows: View>: View {
                         Button(action: onAddItem) {
                             HStack(spacing: Spacing.space2) {
                                 Image(systemName: "plus")
-                                    .font(.system(size: Typography.control.size, weight: .semibold))
+                                    .purlayFont(Typography.control, weight: .semibold)
                                 Text(ProjectsWords.createItem)
-                                    .font(.system(size: 13.5, weight: .medium))
+                                    .purlayFont(size: 13.5, weight: .medium)
                                 Spacer(minLength: 0)
                             }
                             .foregroundStyle(isAddHovered ? Brand.ink : Brand.inkMuted)
@@ -139,6 +144,7 @@ struct WorkItemTableGroup<Rows: View>: View {
                 }
                 .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isHeaderHovered)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityValue(Text(isCollapsed ? ProjectsWords.foldCollapsed : ProjectsWords.foldExpanded))
             } else {
                 headerLeadingContent
                     .frame(maxWidth: .infinity, minHeight: headerMinHeight, alignment: .leading)
@@ -176,7 +182,7 @@ struct WorkItemTableGroup<Rows: View>: View {
             }
 
             Image(systemName: systemImage)
-                .font(.system(size: Typography.heading.size, weight: .semibold))
+                .purlayFont(Typography.heading, weight: .semibold)
                 .foregroundStyle(tone.ink)
                 .accessibilityHidden(true)
 
@@ -186,7 +192,7 @@ struct WorkItemTableGroup<Rows: View>: View {
                 .lineLimit(1)
 
             Text(count, format: .number)
-                .font(.system(size: Typography.fine.size, weight: .semibold))
+                .purlayFont(Typography.fine, weight: .semibold)
                 .monospacedDigit()
                 .foregroundStyle(tone.ink)
                 .padding(.horizontal, Spacing.space2)

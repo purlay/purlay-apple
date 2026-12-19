@@ -15,9 +15,12 @@ struct ProjectDetailView: View {
     var onDismissBackground: () -> Void = {}
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var quickAddTitle = ""
     @State private var isCreating = false
     @State private var isFailedBannerDismissed = false
+    /// The word after a Timeline or Calendar change, at the foot of the screen with its Undo (IPD-09).
+    @State private var undoNotice: ProjectsUndoNotice?
 
     private var detail: ProjectDetail? {
         model.projectDetails[projectID]
@@ -133,7 +136,8 @@ struct ProjectDetailView: View {
                             viewModel: viewModel,
                             availableWidth: contentWidth,
                             isCompact: isCompact,
-                            onInspect: onInspect
+                            onInspect: onInspect,
+                            notice: $undoNotice
                         )
                     } else if viewModel.viewMode == .calendar {
                         ProjectCalendarView(
@@ -145,7 +149,8 @@ struct ProjectDetailView: View {
                             availableWidth: contentWidth,
                             isCompact: isCompact,
                             onInspect: onInspect,
-                            onNewWorkItem: onNewWorkItem
+                            onNewWorkItem: onNewWorkItem,
+                            notice: $undoNotice
                         )
                     } else {
                         listContent(availableWidth: contentWidth)
@@ -161,6 +166,32 @@ struct ProjectDetailView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .scrollIndicators(.automatic)
+            .overlay(alignment: .bottom) {
+                if let notice = undoNotice {
+                    ProjectsUndoBanner(
+                        message: notice.message,
+                        onUndo: notice.undo.map { undo in
+                            {
+                                undoNotice = nil
+                                undo()
+                            }
+                        },
+                        onDismiss: { undoNotice = nil }
+                    )
+                    .padding(Spacing.space3)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .purlayAnimation(.smooth, value: undoNotice?.id)
+        }
+        .task(id: undoNotice?.id) {
+            guard let id = undoNotice?.id else { return }
+            // A cancelled sleep only means the notice changed or the screen left; either way nothing is owed.
+            try? await Task.sleep(for: .seconds(6))
+            if undoNotice?.id == id { undoNotice = nil }
+        }
+        .onChange(of: viewModel.viewMode) { _, _ in
+            undoNotice = nil
         }
         .purlayBottomBar {
             if viewModel.isSelecting && viewModel.viewMode == .list {
@@ -183,8 +214,16 @@ struct ProjectDetailView: View {
         )
     }
 
+    /// At an accessibility text size the New Work Item button goes under the title, at its own width; otherwise it
+    /// stands beside it and drops to its icon where its words do not fit (A11Y-07).
+    private var pageHeaderLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space3))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.space3))
+    }
+
     private var pageHeader: some View {
-        HStack(alignment: .top, spacing: Spacing.space3) {
+        pageHeaderLayout {
             VStack(alignment: .leading, spacing: Spacing.space1_5) {
                 HStack(spacing: Spacing.space2) {
                     if let projectKey {
@@ -212,7 +251,9 @@ struct ProjectDetailView: View {
                                 .font(.caption.weight(.medium))
                                 .monospacedDigit()
                                 .foregroundStyle(Brand.inkSubtle)
+                                .lineLimit(1)
                         }
+                        .fixedSize()
                     }
                 }
 
@@ -228,19 +269,33 @@ struct ProjectDetailView: View {
                 }
             }
 
-            Spacer(minLength: Spacing.space2)
-
-            Button {
-                onNewWorkItem(sortedStatuses.first?.id)
-            } label: {
-                Label {
-                    Text(ProjectsWords.newWorkItem)
-                } icon: {
-                    Image(systemName: "plus")
-                }
+            if !dynamicTypeSize.isAccessibilitySize {
+                Spacer(minLength: Spacing.space2)
             }
-            .purlayActionButton(.primary, shape: .capsule)
+
+            ViewThatFits(in: .horizontal) {
+                newWorkItemButton(iconOnly: false)
+                newWorkItemButton(iconOnly: true)
+            }
+            .layoutPriority(dynamicTypeSize.isAccessibilitySize ? 0 : 1)
         }
+    }
+
+    private func newWorkItemButton(iconOnly: Bool) -> some View {
+        Button {
+            onNewWorkItem(sortedStatuses.first?.id)
+        } label: {
+            Label {
+                Text(ProjectsWords.newWorkItem)
+                    .lineLimit(1)
+            } icon: {
+                Image(systemName: "plus")
+            }
+            .labelStyle(NewItemLabelStyle(iconOnly: iconOnly))
+        }
+        .purlayActionButton(.primary, shape: iconOnly ? .circle : .capsule)
+        .fixedSize()
+        .help(Text(ProjectsWords.newWorkItem))
     }
 
     private var uncategorizedFilteredItems: [WorkItem] {
@@ -508,6 +563,21 @@ struct ProjectDetailView: View {
     private func reloadProject() {
         Task {
             await model.reloadProjectsData(for: .project(projectID))
+        }
+    }
+}
+
+/// The New Work Item button's label: words and icon, or the icon alone (VoiceOver still reads the words).
+private struct NewItemLabelStyle: LabelStyle {
+    let iconOnly: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        if iconOnly {
+            Label(configuration)
+                .labelStyle(.iconOnly)
+        } else {
+            Label(configuration)
+                .labelStyle(.titleAndIcon)
         }
     }
 }

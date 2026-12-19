@@ -16,6 +16,9 @@ struct CalendarAgendaView: View {
     let actions: CalendarActions
 
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// The chosen day's circle grows with the text, up to the column's width (A11Y-04).
+    @ScaledMetric(relativeTo: .subheadline) private var dayCircle: Double = Size.sizeSmall
 
     private var marks: [Int: (count: Int, late: Bool)] {
         guard let first = weekStarts.first, let last = weekStarts.last else { return [:] }
@@ -32,6 +35,8 @@ struct CalendarAgendaView: View {
                         Text(verbatim: context.format.weekdayShort(day))
                             .font(.caption2.weight(.medium))
                             .foregroundStyle(Brand.subtleInk(contrast))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
                             .frame(maxWidth: .infinity)
                             .accessibilityHidden(true)
                     }
@@ -55,8 +60,8 @@ struct CalendarAgendaView: View {
                                 .foregroundStyle(Brand.inkMuted)
                                 .frame(maxWidth: .infinity, minHeight: Size.sizeControlTouch, alignment: .leading)
                         } else {
-                            ForEach(agendaDay.entries) { entry in
-                                agendaRow(entry, on: agendaDay.day)
+                            ForEach(agendaDay.rows) { row in
+                                agendaRow(row.entry, on: row.day)
                             }
                         }
                     } header: {
@@ -80,13 +85,18 @@ struct CalendarAgendaView: View {
                 Text(verbatim: context.format.dayOfMonth(day))
                     .font(.subheadline.weight(isToday || isChosen ? .semibold : .regular))
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
                     .foregroundStyle(numberInk(isToday: isToday, isChosen: isChosen, isQuiet: isQuiet))
-                    .frame(minWidth: Size.sizeSmall, minHeight: Size.sizeSmall)
+                    .padding(Spacing.space0_5)
+                    .frame(maxWidth: dayCircle)
+                    .frame(height: dayCircle)
                     .background {
+                        // A circle inscribed in the number's square: never wider than the column.
                         if isChosen {
                             Circle().fill(Brand.accent)
                         } else if isToday {
-                            Capsule().fill(Brand.timelineToday)
+                            Circle().fill(Brand.timelineToday)
                         }
                     }
                 HStack(spacing: Spacing.space0_5) {
@@ -148,7 +158,8 @@ struct CalendarAgendaView: View {
                     .foregroundStyle(tone.dot)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Spacing.space0_5) {
-                    HStack(spacing: Spacing.space1_5) {
+                    // At an accessibility text size the key sits above the title, which takes the lines it needs.
+                    keyTitleLayout {
                         if let key = context.keyFor(item) {
                             Text(verbatim: key)
                                 .font(.caption.monospaced())
@@ -158,7 +169,7 @@ struct CalendarAgendaView: View {
                         Text(verbatim: item.title)
                             .font(.subheadline)
                             .foregroundStyle(Brand.ink)
-                            .lineLimit(2)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     }
                     if let detail = detail(entry, on: day) {
                         Text(detail)
@@ -186,6 +197,14 @@ struct CalendarAgendaView: View {
         .accessibilityLabel(Text(verbatim: context.label(for: entry)))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { actions.inspect(item) }
+        // A finger cannot drag on a phone's agenda; VoiceOver and Voice Control move the days from here (A11Y-05).
+        .calendarMoveActions(item: item, context: context, actions: actions)
+    }
+
+    private var keyTitleLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space0_5))
+            : AnyLayout(HStackLayout(spacing: Spacing.space1_5))
     }
 
     /// What a row says of its days: due that day after starting earlier, or starting that day and due later.

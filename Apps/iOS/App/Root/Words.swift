@@ -166,8 +166,8 @@ enum Words {
     static let jumpToPlaceholder = LocalizedStringResource("Jump to channel or person…")
     static let noMatchingChannels = LocalizedStringResource("No Matching Channels")
     /// What VoiceOver says of a section of the channel list, after its name.
-    static let sectionCollapsed = LocalizedStringResource("Collapsed")
-    static let sectionExpanded = LocalizedStringResource("Expanded")
+    static let sectionCollapsed = SharedWords.collapsed
+    static let sectionExpanded = SharedWords.expanded
     static let quickActions = LocalizedStringResource("Quick Actions")
     static let openProfile = LocalizedStringResource("Profile & Settings")
     static let filter = LocalizedStringResource("Filter")

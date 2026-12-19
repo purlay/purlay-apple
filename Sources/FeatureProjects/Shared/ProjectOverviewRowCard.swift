@@ -50,7 +50,7 @@ struct ProjectOverviewRowCard: View {
 
                         if let stage = row.stage, !stage.isEmpty {
                             Text(stage)
-                                .font(.system(size: Typography.control.size, weight: .medium))
+                                .purlayFont(Typography.control, weight: .medium)
                                 .foregroundStyle(Brand.inkMuted)
                                 .lineLimit(1)
                         }
@@ -82,19 +82,19 @@ struct ProjectOverviewRowCard: View {
 
                     HStack(spacing: Spacing.space3) {
                         Text(ProjectsWords.itemsCount(row.openItems))
-                            .font(.system(size: 12.5, weight: .medium))
+                            .purlayFont(size: 12.5, weight: .medium)
                             .foregroundStyle(Brand.inkMuted)
 
                         if row.overdueItems > 0 {
                             Text(ProjectsWords.overdueItemsCount(row.overdueItems))
-                                .font(.system(size: 12.5, weight: .semibold))
+                                .purlayFont(size: 12.5, weight: .semibold)
                                 .foregroundStyle(Brand.dangerText)
                         }
 
                         Spacer(minLength: 0)
 
                         Text("\(row.doneItems)/\(row.totalItems)")
-                            .font(.system(size: 12.5, weight: .semibold))
+                            .purlayFont(size: 12.5, weight: .semibold)
                             .monospacedDigit()
                             .foregroundStyle(Brand.inkMuted)
                     }
@@ -102,13 +102,16 @@ struct ProjectOverviewRowCard: View {
 
                 HStack(spacing: Spacing.space2) {
                     if let dueOn = row.dueOn, !dueOn.isEmpty {
+                        // The day as a card writes it ("Dec 23"), read in GMT so it never slips a day (IPD-08).
+                        let day = WorkItemCardFormat.day(dueOn)
                         Label {
-                            Text(dueOn)
+                            Text(verbatim: day)
                         } icon: {
                             Image(systemName: "calendar")
                         }
-                        .font(.system(size: 12.5, weight: .medium))
+                        .purlayFont(size: 12.5, weight: .medium)
                         .foregroundStyle(Brand.inkMuted)
+                        .accessibilityLabel(Text(ProjectsWords.dueOn(day)))
                     }
 
                     if let daysOver = row.daysOver, daysOver > 0 {

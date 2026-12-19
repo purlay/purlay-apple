@@ -22,6 +22,8 @@ struct ProjectCalendarView: View {
     let isCompact: Bool
     let onInspect: (WorkItem) -> Void
     let onNewWorkItem: (Uuid?) -> Void
+    /// The page's word after a change of days, with its Undo, as the Timeline says it (IPD-09).
+    @Binding var notice: ProjectsUndoNotice?
 
     @SceneStorage("projects.calendar.mode") private var modeName = CalendarMode.month.rawValue
     @SceneStorage("projects.calendar.spans") private var showSpans = true
@@ -35,6 +37,7 @@ struct ProjectCalendarView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .caption) private var laneHeight: Double = 22
     @ScaledMetric(relativeTo: .caption) private var dayHeaderHeight: Double = 26
     @ScaledMetric(relativeTo: .caption) private var weekdayHeaderHeight: Double = 28
@@ -186,17 +189,54 @@ struct ProjectCalendarView: View {
         }
     }
 
+    /// The month's title and its arrows on one line; at a large text size the title takes its own line above them, so
+    /// it is never cut (A11Y-04).
     private var head: some View {
-        let page = mode == .week && !isPhone
-        return HStack(spacing: Spacing.space2) {
-            Text(verbatim: title)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(Brand.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(minWidth: Size.sizeCalendarTitle, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Spacing.space2) {
+                headTitle(lineLimit: 1)
+                    .frame(minWidth: Size.sizeCalendarTitle, alignment: .leading)
+                headButtons
+                Spacer(minLength: 0)
+            }
+            VStack(alignment: .leading, spacing: Spacing.space1) {
+                headTitle(lineLimit: 2)
+                HStack(spacing: Spacing.space2) {
+                    headButtons
+                    Spacer(minLength: 0)
+                }
+            }
+            VStack(alignment: .leading, spacing: Spacing.space1) {
+                headTitle(lineLimit: 2)
+                HStack(spacing: Spacing.space2) {
+                    pageButtons
+                    Spacer(minLength: 0)
+                }
+                todayButton
+            }
+        }
+    }
 
+    private func headTitle(lineLimit: Int) -> some View {
+        Text(verbatim: title)
+            .font(.title3.weight(.semibold))
+            .foregroundStyle(Brand.ink)
+            .lineLimit(lineLimit)
+            .minimumScaleFactor(0.8)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder
+    private var headButtons: some View {
+        pageButtons
+        todayButton
+    }
+
+    @ViewBuilder
+    private var pageButtons: some View {
+        let page = mode == .week && !isPhone
+        Group {
             Button {
                 move(.previousPage)
             } label: {
@@ -218,16 +258,23 @@ struct ProjectCalendarView: View {
             .buttonStyle(.borderless)
             .help(Text(page ? ProjectsWords.calendarNextWeek : ProjectsWords.calendarNextMonth))
             .accessibilityLabel(Text(page ? ProjectsWords.calendarNextWeek : ProjectsWords.calendarNextMonth))
+        }
+    }
 
+    private var todayButton: some View {
+        Group {
             Button {
                 chosenDayState = today
             } label: {
                 Text(ProjectsWords.calendarToday)
+                    .lineLimit(1)
+                    .fixedSize()
             }
             .buttonStyle(.bordered)
+            // A small control on the Mac; a touch screen keeps the regular size, a finger's target (A11Y-13).
+            #if os(macOS)
             .controlSize(.small)
-
-            Spacer(minLength: 0)
+            #endif
         }
     }
 
@@ -402,6 +449,29 @@ struct ProjectCalendarView: View {
         return .handled
     }
 
+    // MARK: Undo
+
+    private func announceChange(_ item: WorkItem, before: CalendarDates) {
+        let name = viewModel.formattedKey(for: item, projects: model.projects) ?? item.title
+        let itemID = item.id
+        let next = ProjectsUndoNotice(
+            message: ProjectsWords.timelineDatesChanged(name),
+            undo: { undoChange(itemID, restore: before) })
+        notice = next
+        AccessibilityNotification.Announcement(String(localized: next.message)).post()
+    }
+
+    private func undoChange(_ itemID: Uuid, restore: CalendarDates) {
+        notice = nil
+        // The change is the newest thing on the system's stack: undoing it there keeps Redo, and Cmd+Z after it, right.
+        if let undoManager, undoManager.canUndo {
+            undoManager.undo()
+            return
+        }
+        guard let item = model.workItemsByProject[projectID]?.first(where: { $0.id == itemID }) else { return }
+        CalendarDateMover.change(item, to: restore, projectID: projectID, model: model, undoManager: nil)
+    }
+
     // MARK: Actions
 
     private func makeActions(isContainer: @escaping (WorkItem) -> Bool) -> CalendarActions {
@@ -412,11 +482,13 @@ struct ProjectCalendarView: View {
         let defaultStatus = statuses.first?.id
         let viewModel = viewModel
         let onInspect = onInspect
+        let announce = announceChange
         return CalendarActions(
             inspect: onInspect,
             change: { item, dates in
                 CalendarDateMover.change(
-                    item, to: dates, projectID: projectID, model: model, undoManager: undoManager)
+                    item, to: dates, projectID: projectID, model: model, undoManager: undoManager,
+                    onChanged: announce)
             },
             copyID: { item in
                 if let key = viewModel.formattedKey(for: item, projects: projects) {
@@ -429,7 +501,8 @@ struct ProjectCalendarView: View {
                 else { return false }
                 let dates = CalendarLayout.dropped(CalendarDates(item), grabDay: payload.grabDay, dropDay: day)
                 CalendarDateMover.change(
-                    item, to: dates, projectID: projectID, model: model, undoManager: undoManager)
+                    item, to: dates, projectID: projectID, model: model, undoManager: undoManager,
+                    onChanged: announce)
                 return true
             },
             create: { title, day in

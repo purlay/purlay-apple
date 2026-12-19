@@ -21,8 +21,25 @@ struct TimelineRowView: View {
     let onToggle: () -> Void
     let onCopyID: () -> Void
     let onCommit: (TimelineDates) -> Void
+    /// Moves the item so it starts today (or is due today, with no start): a drag's alternative (A11Y-10, IPD-04).
+    let onMoveToToday: () -> Void
+    /// Opens the sheet that sets its start and due days: a drag's alternative for any distance.
+    let onChangeDates: () -> Void
 
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// A row whose days can be moved: a leaf on the grid. A stage spans its work and moves with it.
+    private var isMovable: Bool { !row.isParent && row.span != nil }
+
+    /// The chevron's hit area on a touch screen reaches the touch target (A11Y-13) without widening the outline.
+    private var chevronHitWidth: CGFloat {
+        #if os(macOS)
+        return Spacing.space4
+        #else
+        return Size.sizeControlTouch
+        #endif
+    }
 
     /// An outline deeper than this is drawn at this depth, so the title keeps its room.
     private static let deepestIndent = 6
@@ -52,7 +69,11 @@ struct TimelineRowView: View {
                     content.offset(x: -proxy.frame(in: .scrollView).minX)
                 }
         }
-        .contextMenu { menu }
+        .contextMenu {
+            menu
+        } preview: {
+            menuPreview
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(sentence))
         .accessibilityAddTraits(.isButton)
@@ -69,16 +90,22 @@ struct TimelineRowView: View {
                     Image(systemName: row.isOpen ? "chevron.down" : "chevron.right")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(Brand.inkSubtle)
-                        .frame(width: Spacing.space4, height: rowHeight)
+                        .frame(width: chevronHitWidth, height: max(rowHeight, chevronHitWidth))
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
+                // Drawn in the chevron's own column: the wider hit area overlaps the indent and the key, not the layout.
+                .padding(.horizontal, (Spacing.space4 - chevronHitWidth) / 2)
+                .frame(width: Spacing.space4, height: rowHeight)
                 .accessibilityLabel(
-                    Text(row.isOpen ? ProjectsWords.timelineHideSubItems : ProjectsWords.timelineShowSubItems))
+                    Text(row.isOpen ? ProjectsWords.timelineHideSubItems : ProjectsWords.timelineShowSubItems)
+                )
+                .accessibilityValue(Text(row.isOpen ? ProjectsWords.foldExpanded : ProjectsWords.foldCollapsed))
             } else {
                 Color.clear.frame(width: Spacing.space4)
             }
-            if let itemKey {
+            // At an accessibility text size the key gives its room to the title; VoiceOver still says it.
+            if let itemKey, !dynamicTypeSize.isAccessibilitySize {
                 Text(verbatim: itemKey)
                     .font(.caption.monospaced())
                     .foregroundStyle(Brand.inkSubtle)
@@ -88,7 +115,8 @@ struct TimelineRowView: View {
             Text(row.item.title)
                 .font(row.isParent ? .callout.weight(.semibold) : .callout)
                 .foregroundStyle(row.item.state == .done ? Brand.inkMuted : Brand.ink)
-                .lineLimit(1)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 0.8 : 1)
             Spacer(minLength: 0)
         }
         .padding(.leading, Spacing.space2 + CGFloat(min(row.depth, Self.deepestIndent)) * Spacing.space4)
@@ -186,6 +214,67 @@ struct TimelineRowView: View {
                 }
             }
         }
+        if isMovable {
+            Divider()
+            Button {
+                commitMove(by: -1)
+            } label: {
+                Label {
+                    Text(ProjectsWords.timelineMoveEarlier)
+                } icon: {
+                    Image(systemName: "arrow.left")
+                }
+            }
+            Button {
+                commitMove(by: 1)
+            } label: {
+                Label {
+                    Text(ProjectsWords.timelineMoveLater)
+                } icon: {
+                    Image(systemName: "arrow.right")
+                }
+            }
+            Button(action: onMoveToToday) {
+                Label {
+                    Text(ProjectsWords.timelineMoveToToday)
+                } icon: {
+                    Image(systemName: "calendar.badge.clock")
+                }
+            }
+            Button(action: onChangeDates) {
+                Label {
+                    Text(ProjectsWords.timelineChangeDatesMenu)
+                } icon: {
+                    Image(systemName: "calendar")
+                }
+            }
+        }
+    }
+
+    /// What a held row lifts: the item's key, title and days, not the whole lane of the grid.
+    private var menuPreview: some View {
+        VStack(alignment: .leading, spacing: Spacing.space1) {
+            if let itemKey {
+                Text(verbatim: itemKey)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(Brand.inkSubtle)
+            }
+            Text(row.item.title)
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(Brand.ink)
+                .lineLimit(3)
+            Text(verbatim: speech.when(row.span))
+                .font(.caption)
+                .foregroundStyle(Brand.inkMuted)
+        }
+        .padding(Spacing.space3)
+        .frame(width: Size.sizeTimelineTray, alignment: .leading)
+        .background(Brand.workSurface)
+    }
+
+    private func commitMove(by days: Int) {
+        let dates = TimelineDates(startsOn: row.item.startsOn, dueOn: row.item.dueOn)
+        if let next = TimelineMove.moved(dates, by: days) { onCommit(next) }
     }
 
     @ViewBuilder
@@ -195,16 +284,21 @@ struct TimelineRowView: View {
                 Text(row.isOpen ? ProjectsWords.timelineHideSubItems : ProjectsWords.timelineShowSubItems)
             }
         } else if row.span != nil {
-            let dates = TimelineDates(startsOn: row.item.startsOn, dueOn: row.item.dueOn)
             Button {
-                if let next = TimelineMove.moved(dates, by: -1) { onCommit(next) }
+                commitMove(by: -1)
             } label: {
                 Text(ProjectsWords.timelineMoveEarlier)
             }
             Button {
-                if let next = TimelineMove.moved(dates, by: 1) { onCommit(next) }
+                commitMove(by: 1)
             } label: {
                 Text(ProjectsWords.timelineMoveLater)
+            }
+            Button(action: onMoveToToday) {
+                Text(ProjectsWords.timelineMoveToToday)
+            }
+            Button(action: onChangeDates) {
+                Text(ProjectsWords.timelineChangeDatesMenu)
             }
         }
         if itemKey != nil {

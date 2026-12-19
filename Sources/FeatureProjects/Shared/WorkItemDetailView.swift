@@ -129,7 +129,8 @@ public struct WorkItemDetailView: View {
                 Text(SharedWords.cancel)
             }
         } message: {
-            Text(ProjectsWords.deleteItemConfirm)
+            // The question names what goes (IPD-17): its key and title.
+            Text(ProjectsWords.deleteNamedItemConfirm(WorkItemCardFormat.deleteName(item, key: itemKey)))
         }
         .onChange(of: item.id) { _, _ in
             syncFromItem()
@@ -201,7 +202,7 @@ public struct WorkItemDetailView: View {
                         prompt: Text(ProjectsWords.itemDescriptionPlaceholder),
                         axis: .vertical
                     )
-                    .font(.system(size: Typography.row.size))
+                    .purlayFont(Typography.row, weight: .regular)
                     .lineLimit(4...10)
                 }
 
@@ -269,10 +270,20 @@ public struct WorkItemDetailView: View {
                     }
 
                     LabeledContent {
-                        TextField(
-                            "", value: $estimateMinutes, format: .number, prompt: Text(ProjectsWords.estimateMinutes(0))
-                        )
-                        .multilineTextAlignment(.trailing)
+                        HStack(spacing: Spacing.space2) {
+                            TextField(
+                                "", value: $estimateMinutes, format: .number,
+                                prompt: Text(ProjectsWords.estimateMinutes(0))
+                            )
+                            .multilineTextAlignment(.trailing)
+                            // The minutes as a card writes them ("3h", "1h 30m") beside the number typed (IPD-17).
+                            if let minutes = estimateMinutes, minutes > 0 {
+                                Text(verbatim: WorkItemCardFormat.estimate(minutes))
+                                    .monospacedDigit()
+                                    .foregroundStyle(Brand.inkMuted)
+                                    .fixedSize()
+                            }
+                        }
                     } label: {
                         Text(ProjectsWords.estimateLabel)
                     }

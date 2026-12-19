@@ -87,7 +87,7 @@ struct WorkItemFilterBar: View {
 
             TextField("", text: $viewModel.searchText, prompt: Text(ProjectsWords.searchWorkItemsPrompt))
                 .textFieldStyle(.plain)
-                .font(.system(size: Typography.row.size))
+                .purlayFont(Typography.row, weight: .regular)
                 .foregroundStyle(Brand.ink)
                 .focused($isSearchFocused)
                 #if os(macOS)
