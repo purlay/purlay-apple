@@ -46,7 +46,8 @@ struct MyWorkDoneLatelySection: View {
         }
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isFolded)
         .task {
-            await model.reloadDoneLately()
+            // Opening My work already reads it (`reloadProjectsData`); only a section shown before that read asks.
+            if model.doneLatelyStatus == .idle { await model.reloadDoneLately() }
         }
     }
 
