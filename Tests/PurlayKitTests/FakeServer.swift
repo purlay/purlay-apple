@@ -79,6 +79,10 @@ final class FakeServer: HTTPTransport {
         var workItems: [WorkItem] = []
         var myWorkPlacements: [String: MyWorkPlacement] = [:]
         var projectsStatus = 200
+        /// When set, a work item's PATCH is refused with this status and error body.
+        var workItemRefusal: (status: Int, body: String)?
+        /// When set, the work item list answers in pages of this many, with a cursor.
+        var workItemsPageSize: Int?
         var workspaceTimeZone: String? = "UTC"
         var findStatus = 200
         /// A link's preview as the server answers it, by URL; a link that is not here is answered `null`.
@@ -950,7 +954,12 @@ final class FakeServer: HTTPTransport {
             if snapshot.projectsStatus != 200 {
                 return json(snapshot.projectsStatus, #"{"error":{"code":"INTERNAL","message":"x"}}"#)
             }
-            let items = snapshot.workItems.filter { $0.assigneeId?.value == Self.userID && $0.state == .open }
+            let wantState =
+                URLComponents(url: request.url, resolvingAgainstBaseURL: false)?.queryItems?
+                .first { $0.name == "state" }?.value ?? "open"
+            let items = snapshot.workItems.filter {
+                $0.assigneeId?.value == Self.userID && $0.state.rawValue == wantState
+            }
             return json(
                 200,
                 Self.encoded(
@@ -1000,6 +1009,22 @@ final class FakeServer: HTTPTransport {
             let query = URLComponents(url: request.url, resolvingAgainstBaseURL: false)?.queryItems ?? []
             let body = request.body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
             let now = Timestamp(Date())
+            if request.method == "PUT", let pid = id, path.hasSuffix("/statuses") {
+                guard var detail = snapshot.projectDetails[pid] else { return HTTPResponse(status: 404) }
+                let sent = body?["statuses"] as? [[String: Any]] ?? []
+                detail.statuses = sent.enumerated().map { index, entry in
+                    let old = detail.statuses.first { $0.id.value == entry["id"] as? String }
+                    return ProjectStatus(
+                        category: WorkItemState(rawValue: entry["category"] as? String ?? "open"),
+                        glyph: old?.glyph ?? .dashed, id: old?.id ?? idAt(43_100 + index),
+                        name: entry["name"] as? String ?? "", position: index,
+                        tone: StatusTone(rawValue: entry["tone"] as? String ?? "neutral"),
+                        wipLimit: entry["wipLimit"] as? Int,
+                        wipMode: WipMode(rawValue: entry["wipMode"] as? String ?? "soft"))
+                }
+                state.withLock { $0.projectDetails[pid] = detail }
+                return json(200, Self.encoded(detail))
+            }
             switch (request.method, id) {
             case ("GET", nil):
                 let wantArchived = query.first(where: { $0.name == "archived" })?.value == "true"
@@ -1089,6 +1114,15 @@ final class FakeServer: HTTPTransport {
                 if let stateParam = query.first(where: { $0.name == "state" })?.value {
                     list = list.filter { $0.state.rawValue == stateParam }
                 }
+                if let size = snapshot.workItemsPageSize {
+                    let start = Int(query.first(where: { $0.name == "after" })?.value ?? "0") ?? 0
+                    let end = min(list.count, start + size)
+                    return json(
+                        200,
+                        Self.encoded(
+                            WorkItemPage(
+                                data: Array(list[start..<end]), nextCursor: end < list.count ? String(end) : nil)))
+                }
                 return json(200, Self.encoded(WorkItemPage(data: list, nextCursor: nil)))
             case ("POST", nil):
                 let wid = idAt(42_000 + snapshot.workItems.count)
@@ -1113,7 +1147,7 @@ final class FakeServer: HTTPTransport {
                     projectId: projectId,
                     rank: "a0",
                     remainingMinutes: nil,
-                    startsOn: nil,
+                    startsOn: body?["startsOn"] as? String,
                     state: .`open`,
                     statusId: (body?["statusId"] as? String).flatMap(Uuid.init),
                     title: body?["title"] as? String ?? "",
@@ -1128,6 +1162,7 @@ final class FakeServer: HTTPTransport {
                 }
                 return json(200, Self.encoded(item))
             case ("PATCH", let wid?):
+                if let refusal = snapshot.workItemRefusal { return json(refusal.status, refusal.body) }
                 guard let at = snapshot.workItems.firstIndex(where: { $0.id.value == wid }) else {
                     return HTTPResponse(status: 404)
                 }
