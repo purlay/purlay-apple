@@ -11,6 +11,35 @@
         }
       }
     },
+    "%lld cards over the limit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld card over the limit"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld cards over the limit"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sınırı %lld kart aştı"
+          }
+        }
+      }
+    },
     "%lld commits": {
       "localizations": {
         "en": {
@@ -190,6 +219,35 @@
         }
       }
     },
+    "%lld places left": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld place left"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld places left"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld yer kaldı"
+          }
+        }
+      }
+    },
     "%lld replies": {
       "localizations": {
         "en": {
@@ -326,6 +384,28 @@
         }
       }
     },
+    "A limit that refuses": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reddeden sınır"
+          }
+        }
+      }
+    },
+    "A limit that warns": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uyaran sınır"
+          }
+        }
+      }
+    },
     "A message holds at most %lld files. The rest were not added.": {
       "localizations": {
         "en": {
@@ -455,6 +535,17 @@
         }
       }
     },
+    "Assign to Me": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bana Ata"
+          }
+        }
+      }
+    },
     "Assignee": {
       "extractionState": "manual",
       "localizations": {
@@ -473,6 +564,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Riskli"
+          }
+        }
+      }
+    },
+    "At limit": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sınırda"
           }
         }
       }
@@ -541,6 +643,17 @@
         }
       }
     },
+    "Cards still come in, and the column says it is over.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartlar yine girer, sütun sınırı aştığını söyler."
+          }
+        }
+      }
+    },
     "Channels": {
       "localizations": {
         "tr": {
@@ -583,6 +696,28 @@
         }
       }
     },
+    "Collapse Column": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sütunu Daralt"
+          }
+        }
+      }
+    },
+    "Column Options": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sütun Seçenekleri"
+          }
+        }
+      }
+    },
     "Comfortable Cards": {
       "extractionState": "manual",
       "localizations": {
@@ -611,6 +746,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bağlanıyor…"
+          }
+        }
+      }
+    },
+    "Copied %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kopyalandı"
+          }
+        }
+      }
+    },
+    "Copy ID": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kimliği Kopyala"
+          }
+        }
+      }
+    },
+    "Copy IDs": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kimlikleri Kopyala"
           }
         }
       }
@@ -960,6 +1128,35 @@
         }
       }
     },
+    "Delete %lld Work Items": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete %lld Work Item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete %lld Work Items"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld İşi Sil"
+          }
+        }
+      }
+    },
     "Delete Work Item": {
       "extractionState": "manual",
       "localizations": {
@@ -978,6 +1175,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Açıklama"
+          }
+        }
+      }
+    },
+    "Deselect Card": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kart Seçimini Kaldır"
           }
         }
       }
@@ -1035,6 +1243,28 @@
         }
       }
     },
+    "Drop an item here or add one": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buraya bir iş bırakın ya da yenisini ekleyin"
+          }
+        }
+      }
+    },
+    "Due %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son tarih %@"
+          }
+        }
+      }
+    },
     "Due Date": {
       "extractionState": "manual",
       "localizations": {
@@ -1064,6 +1294,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tahmin"
+          }
+        }
+      }
+    },
+    "Estimated at %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tahmini süre %@"
+          }
+        }
+      }
+    },
+    "Expand Column": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sütunu Genişlet"
           }
         }
       }
@@ -1192,6 +1444,46 @@
         }
       }
     },
+    "Limit": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sınır"
+          }
+        }
+      }
+    },
+    "Limit of %lld cards": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Limit of %lld card"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Limit of %lld cards"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld kartlık sınır"
+          }
+        }
+      }
+    },
     "List": {
       "extractionState": "manual",
       "localizations": {
@@ -1266,6 +1558,17 @@
         }
       }
     },
+    "Mark Done": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitti Olarak İşaretle"
+          }
+        }
+      }
+    },
     "Medium": {
       "extractionState": "manual",
       "localizations": {
@@ -1304,6 +1607,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hafifletiliyor"
+          }
+        }
+      }
+    },
+    "More Actions": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diğer İşlemler"
+          }
+        }
+      }
+    },
+    "Move to Status": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duruma Taşı"
           }
         }
       }
@@ -1443,6 +1768,17 @@
         }
       }
     },
+    "No one can add or move a card in past the limit.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sınırdan sonra kimse kart ekleyemez ya da taşıyamaz."
+          }
+        }
+      }
+    },
     "Nothing Assigned to You": {
       "extractionState": "manual",
       "localizations": {
@@ -1450,6 +1786,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Size Atanmış İş Yok"
+          }
+        }
+      }
+    },
+    "Nothing in %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ boş"
           }
         }
       }
@@ -1482,6 +1829,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çevrimiçi"
+          }
+        }
+      }
+    },
+    "Open Item": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşi Aç"
           }
         }
       }
@@ -1657,6 +2015,28 @@
         }
       }
     },
+    "Refuse": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reddet"
+          }
+        }
+      }
+    },
+    "Remove Limit": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sınırı Kaldır"
+          }
+        }
+      }
+    },
     "Reopen Item": {
       "extractionState": "manual",
       "localizations": {
@@ -1705,6 +2085,46 @@
         }
       }
     },
+    "Room for only %lld more cards": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Room for only %lld more card"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Room for only %lld more cards"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca %lld kartlık yer var"
+          }
+        }
+      }
+    },
+    "Save Limit": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sınırı Kaydet"
+          }
+        }
+      }
+    },
     "Saved": {
       "localizations": {
         "tr": {
@@ -1732,6 +2152,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seç"
+          }
+        }
+      }
+    },
+    "Select Card": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartı Seç"
+          }
+        }
+      }
+    },
+    "Selected": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçili"
           }
         }
       }
@@ -1772,6 +2214,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sunucuya Ulaşılamıyor"
+          }
+        }
+      }
+    },
+    "Set Work-in-Progress Limit…": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Süren İş Sınırını Ayarla…"
           }
         }
       }
@@ -2100,6 +2553,17 @@
         }
       }
     },
+    "This column is full": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sütun dolu"
+          }
+        }
+      }
+    },
     "This file is empty.": {
       "localizations": {
         "tr": {
@@ -2137,6 +2601,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu tür dosyalar kabul edilmiyor."
+          }
+        }
+      }
+    },
+    "This permanently removes %lld work items and cannot be undone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "This permanently removes %lld work item and cannot be undone."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "This permanently removes %lld work items and cannot be undone."
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu, %lld işi kalıcı olarak siler ve geri alınamaz."
           }
         }
       }
@@ -2414,6 +2907,28 @@
         }
       }
     },
+    "Warn": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uyar"
+          }
+        }
+      }
+    },
+    "When the Column Is Full": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sütun Dolunca"
+          }
+        }
+      }
+    },
     "Work Status": {
       "extractionState": "manual",
       "localizations": {
@@ -2443,6 +2958,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Projeler genelinde size atanan iş kalemleri kişisel planlama için burada görünür."
+          }
+        }
+      }
+    },
+    "Work-in-Progress Limit": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Süren İş Sınırı"
           }
         }
       }

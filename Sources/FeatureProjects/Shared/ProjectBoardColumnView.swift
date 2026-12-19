@@ -5,7 +5,10 @@ import PurlayTokens
 import PurlayWords
 import SwiftUI
 
-/// Airy status column on the Project Board view with header controls, card stack, and inline bottom add action.
+/// A Board column (D-418, D-421): a neutral well with its status's pill, count and work-in-progress meter at the top (D-396),
+/// its cards white on it, a dashed place when empty, a menu that folds it into a strip and sets its limit, and a drop target
+/// for carried cards that says when it is full. Cards are chosen with ⌘ or ⇧ and a click at a desk, or from their menu and
+/// then a tap on a touch screen (D-416).
 struct ProjectBoardColumnView: View {
     let status: ProjectStatus?
     let items: [WorkItem]
@@ -19,20 +22,94 @@ struct ProjectBoardColumnView: View {
     let onAddItem: () -> Void
 
     @State private var isAddHovered = false
+    @State private var isDropTargeted = false
+    @State private var isEditingLimit = false
+    @State private var choiceAnchor: Uuid?
+    @State private var pendingDelete: [WorkItem] = []
+    @State private var flash: Flash?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
+
+    /// A short word the column shows for a moment after a refused drop or a copy.
+    private enum Flash: Equatable {
+        case refused(placesLeft: Int)
+        case copied(String)
+    }
+
+    // MARK: - What the column is
+
+    /// The project the column belongs to: the one whose statuses hold this one, else its cards'.
+    private var projectID: Uuid? {
+        if let status,
+            let owner = model.projectDetails.first(where: { $0.value.statuses.contains { $0.id == status.id } })
+        {
+            return owner.key
+        }
+        return items.first?.projectId
+    }
+
+    private var detail: ProjectDetail? {
+        projectID.flatMap { model.projectDetails[$0] }
+    }
+
+    private var projectItems: [WorkItem] {
+        projectID.flatMap { model.workItemsByProject[$0] } ?? items
+    }
+
+    private var meter: WipMeter? {
+        guard let status else { return nil }
+        let count = WipMeter.cards(in: projectItems, statusID: status.id, types: detail?.types ?? [])
+        return WipMeter(count: count, limit: status.wipLimit, mode: status.wipMode)
+    }
+
+    /// Some column of the Board has a limit, so every head holds the meter's line and the cards start at one height.
+    private var boardHasLimit: Bool {
+        allStatuses.contains { $0.wipLimit != nil }
+    }
+
+    private var foldKey: String? {
+        projectID.map { ProjectBoardRules.foldKey(projectID: $0, statusID: status?.id) }
+    }
+
+    private var isFolded: Bool {
+        foldKey.map(viewModel.isGroupCollapsed) ?? false
+    }
 
     private var columnTone: PurlayTone {
         status.map { ProjectToneMapping.tone(for: $0.tone) } ?? .neutral
     }
 
-    private var statusTitle: Text {
-        status.map { Text($0.name) } ?? Text(ProjectsWords.openWork)
+    private var statusName: String {
+        status?.name ?? String(localized: ProjectsWords.openWork)
     }
 
     private var statusGlyph: String {
         status.map { ProjectToneMapping.systemImage(for: $0.glyph) } ?? "circle"
+    }
+
+    private var myMembership: Membership? {
+        guard let workspace = model.workspace else { return nil }
+        return model.me?.memberships.first { $0.workspace.id == workspace.id }
+    }
+
+    /// A guest sees the Board and changes nothing on it (the server's `requireWriter`).
+    private var mayChangeItems: Bool {
+        guard model.me != nil else { return false }
+        if case .guest? = myMembership?.access { return false }
+        return true
+    }
+
+    private var maySetLimit: Bool {
+        status != nil && mayChangeItems
+            && ProjectBoardRules.maySetWipLimit(
+                userID: model.me?.user.id, leadID: detail?.leadId, role: model.workspaceRole)
+    }
+
+    /// The column takes no card past a refusing limit that is reached: the drop target says so while a card is over it.
+    private var isFullForDrops: Bool {
+        guard let meter, meter.refuses else { return false }
+        return meter.placesLeft == 0
     }
 
     private var columnWidth: Double {
@@ -45,120 +122,634 @@ struct ProjectBoardColumnView: View {
 
     private var addButtonMinHeight: Double {
         #if os(macOS)
-        return 38
+        return Size.sizeRow
         #else
         return Size.sizeControlTouch
         #endif
     }
 
+    /// A plain click opens a card at a desk even while cards are chosen; on a touch screen a tap chooses while any is.
+    private var tapChoosesWhileChoosing: Bool {
+        #if os(macOS)
+        return false
+        #else
+        return true
+        #endif
+    }
+
+    private var lateCount: Int {
+        items.filter { viewModel.dueUrgency(for: $0, todayKey: model.projectsTodayKey) == .overdue }.count
+    }
+
+    private var estimatedMinutes: Int {
+        items.compactMap(\.estimateMinutes).reduce(0, +)
+    }
+
+    // MARK: - Body
+
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.space2_5) {
-            Rectangle()
-                .fill(columnTone.dot)
-                .frame(height: 3)
-                .clipShape(.capsule)
+        Group {
+            if isFolded {
+                BoardFoldedStrip(
+                    name: statusName,
+                    glyph: statusGlyph,
+                    tone: columnTone,
+                    count: items.count,
+                    meter: meter,
+                    onExpand: toggleFold
+                )
+            } else {
+                well
+            }
+        }
+        .confirmationDialog(
+            deleteTitle,
+            isPresented: Binding(
+                get: { !pendingDelete.isEmpty },
+                set: { if !$0 { pendingDelete = [] } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button(role: .destructive) {
+                deletePending()
+            } label: {
+                Text(
+                    pendingDelete.count == 1 ? ProjectsWords.deleteItem : ProjectsWords.deleteItems(pendingDelete.count)
+                )
+            }
+            Button(role: .cancel) {
+                pendingDelete = []
+            } label: {
+                Text(SharedWords.cancel)
+            }
+        } message: {
+            Text(
+                pendingDelete.count == 1
+                    ? ProjectsWords.deleteItemConfirm : ProjectsWords.deleteItemsConfirm(pendingDelete.count))
+        }
+        .task(id: flash) {
+            guard flash != nil else { return }
+            // A pause the person reads the word in; cancelled with the view or by the next word, and nothing to report then.
+            try? await Task.sleep(for: .seconds(3))
+            flash = nil
+        }
+    }
 
-            HStack(spacing: Spacing.space2) {
-                Image(systemName: statusGlyph)
-                    .font(.system(size: Typography.heading.size, weight: .semibold))
-                    .foregroundStyle(columnTone.ink)
-                    .accessibilityHidden(true)
+    private var deleteTitle: Text {
+        Text(pendingDelete.count == 1 ? ProjectsWords.deleteItem : ProjectsWords.deleteItems(pendingDelete.count))
+    }
 
-                statusTitle
-                    .purlayType(Typography.heading)
-                    .foregroundStyle(Brand.ink)
-                    .lineLimit(1)
+    private var well: some View {
+        VStack(alignment: .leading, spacing: Spacing.space2) {
+            head
 
-                Text(items.count, format: .number)
-                    .font(.system(size: Typography.fine.size, weight: .semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(columnTone.ink)
-                    .padding(.horizontal, Spacing.space2)
-                    .padding(.vertical, 2.5)
-                    .background(columnTone.background, in: .capsule)
-                    .overlay {
-                        Capsule()
-                            .strokeBorder(columnTone.edge, lineWidth: Stroke.strokeHairline)
-                    }
+            LazyVStack(spacing: viewModel.cardDensity == .compact ? Spacing.space1 : Spacing.space2) {
+                ForEach(items, id: \.id) { item in
+                    card(for: item)
+                }
+            }
+
+            if items.isEmpty {
+                BoardEmptyPlace(glyph: statusGlyph, statusName: statusName)
+            }
+
+            if mayChangeItems {
+                addButton
+            }
+        }
+        .padding(Spacing.space2)
+        .frame(width: columnWidth, alignment: .top)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(wellFill, in: .rect(cornerRadius: Radius.radius4))
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.radius4)
+                .strokeBorder(wellEdge, lineWidth: isDropTargeted ? Stroke.strokeFocus : Stroke.strokeHairline)
+                .allowsHitTesting(false)
+        }
+        .overlay(alignment: .bottom) {
+            if let flash {
+                flashView(flash)
+                    .padding(Spacing.space2)
+                    .transition(.opacity)
+            }
+        }
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isDropTargeted)
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: flash)
+        .modifier(BoardColumnDrop(enabled: status != nil && mayChangeItems, onDrop: drop, isTargeted: $isDropTargeted))
+    }
+
+    private var wellFill: Color {
+        guard isDropTargeted else { return Brand.boardWell }
+        return isFullForDrops ? PurlayTone.red.boardTint : columnTone.boardTint
+    }
+
+    private var wellEdge: Color {
+        if isDropTargeted { return isFullForDrops ? Brand.dangerText : Brand.boardDropRing }
+        return contrast == .increased ? Brand.borderStrong : Brand.edgeContainer
+    }
+
+    // MARK: - Head
+
+    private var head: some View {
+        VStack(alignment: .leading, spacing: Spacing.space1) {
+            HStack(spacing: Spacing.space1) {
+                BoardColumnPill(
+                    title: Text(verbatim: statusName),
+                    glyph: statusGlyph,
+                    tone: columnTone,
+                    count: items.count,
+                    meter: meter
+                )
+                .layoutPriority(1)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(headSentence)
+                .accessibilityAddTraits(.isHeader)
+                .help(
+                    meter.map { Text(verbatim: BoardWipLine.sentence($0)) }
+                        ?? Text(ProjectsWords.itemsCount(items.count)))
 
                 Spacer(minLength: 0)
 
-                Button {
-                    onAddItem()
-                } label: {
+                if mayChangeItems {
+                    Button(action: onAddItem) {
+                        Label {
+                            Text(ProjectsWords.createItem)
+                        } icon: {
+                            Image(systemName: "plus")
+                        }
+                    }
+                    .labelStyle(.iconOnly)
+                    .purlayActionButton(.ghost, compact: true, shape: .circle)
+                    .help(Text(ProjectsWords.createItem))
+                }
+
+                columnMenu
+            }
+
+            summaryLine
+
+            if boardHasLimit {
+                BoardWipLine(meter: meter)
+            }
+
+            if isDropTargeted && isFullForDrops {
+                Label {
+                    Text(ProjectsWords.columnFull)
+                } icon: {
+                    Image(systemName: "lock.fill")
+                }
+                .font(.system(size: Typography.fine.size, weight: .semibold))
+                .foregroundStyle(Brand.dangerText)
+            }
+        }
+        .padding(.horizontal, Spacing.space1)
+        .padding(.top, Spacing.space0_5)
+        .popover(isPresented: $isEditingLimit, arrowEdge: .bottom) {
+            if let status, let projectID {
+                BoardWipLimitEditor(status: status, projectID: projectID, model: model) {
+                    isEditingLimit = false
+                }
+                .presentationCompactAdaptation(.popover)
+            }
+        }
+    }
+
+    private var headSentence: Text {
+        var parts = [statusName, String(localized: ProjectsWords.itemsCount(items.count))]
+        if let meter { parts.append(BoardWipLine.sentence(meter)) }
+        return Text(verbatim: parts.joined(separator: ", "))
+    }
+
+    /// How many cards are late and their estimate in all, held even when empty so heads keep one height (D-418).
+    private var summaryLine: some View {
+        HStack(spacing: Spacing.space2) {
+            if lateCount > 0 {
+                Label {
+                    Text(ProjectsWords.overdueItemsCount(lateCount))
+                } icon: {
+                    Image(systemName: "exclamationmark.circle.fill")
+                }
+                .foregroundStyle(Brand.dangerText)
+            }
+            if estimatedMinutes > 0 {
+                let time = WorkItemCardFormat.estimate(estimatedMinutes)
+                Label {
+                    Text(verbatim: time)
+                } icon: {
+                    Image(systemName: "clock")
+                }
+                .foregroundStyle(Brand.inkMuted)
+                .accessibilityLabel(Text(ProjectsWords.estimatedAt(time)))
+            }
+        }
+        .font(.system(size: Typography.fine.size, weight: .medium))
+        .monospacedDigit()
+        .lineLimit(1)
+        .frame(minHeight: Spacing.space4, alignment: .leading)
+    }
+
+    private var columnMenu: some View {
+        Menu {
+            if mayChangeItems {
+                Button(action: onAddItem) {
                     Label {
                         Text(ProjectsWords.createItem)
                     } icon: {
                         Image(systemName: "plus")
                     }
                 }
-                .labelStyle(.iconOnly)
-                .purlayActionButton(.ghost, compact: true, shape: .circle)
             }
-            .padding(.horizontal, Spacing.space1)
-            .padding(.top, Spacing.space0_5)
-
-            LazyVStack(spacing: Spacing.space2_5) {
-                ForEach(items, id: \.id) { item in
-                    let assignee = ProjectPersonLookup.user(
-                        id: item.assigneeId,
-                        model: model,
-                        projectID: item.projectId
-                    )
-                    WorkItemCard(
-                        item: item,
-                        itemKey: viewModel.formattedKey(for: item, projects: projects),
-                        assignee: assignee,
-                        assigneeShortName: assignee.map { viewModel.shortName(for: $0) },
-                        blockedBy: model.myWorkBlocked[item.id.value],
-                        todayKey: model.projectsTodayKey,
-                        density: viewModel.cardDensity,
-                        statuses: allStatuses,
-                        isSelected: model.selectedWorkItem?.id == item.id,
-                        onToggleComplete: { onToggleComplete(item) },
-                        onMoveStatus: { target in onMoveStatus(item, target) },
-                        onTap: { onInspect(item) }
-                    )
+            if maySetLimit {
+                Button {
+                    isEditingLimit = true
+                } label: {
+                    Label {
+                        Text(ProjectsWords.wipLimitMenu)
+                    } icon: {
+                        Image(systemName: "gauge.with.dots.needle.67percent")
+                    }
                 }
             }
-
-            Button(action: onAddItem) {
-                HStack(spacing: Spacing.space1_5) {
-                    Image(systemName: "plus")
-                        .font(.system(size: Typography.control.size, weight: .semibold))
-                    Text(ProjectsWords.createItem)
-                        .font(.system(size: 13.5, weight: .medium))
+            if foldKey != nil {
+                Button(action: toggleFold) {
+                    Label {
+                        Text(ProjectsWords.collapseColumn)
+                    } icon: {
+                        Image(systemName: "sidebar.squares.left")
+                    }
                 }
-                .foregroundStyle(isAddHovered ? Brand.ink : Brand.inkMuted)
-                .frame(maxWidth: .infinity, minHeight: addButtonMinHeight)
-                .background(
-                    isAddHovered ? Brand.workHover : .clear,
-                    in: .rect(cornerRadius: Radius.radiusPrimary)
-                )
-                .overlay {
-                    RoundedRectangle(cornerRadius: Radius.radiusPrimary)
-                        .strokeBorder(
-                            isAddHovered ? Brand.workBorder : .clear,
-                            lineWidth: Stroke.strokeHairline
-                        )
-                }
-                .contentShape(.rect(cornerRadius: Radius.radiusPrimary))
             }
-            .buttonStyle(.plain)
-            .onHover { hovering in
-                isAddHovered = hovering
-            }
-            .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isAddHovered)
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: Typography.control.size, weight: .semibold))
+                .foregroundStyle(Brand.inkMuted)
+                .frame(minWidth: addButtonMinHeight, minHeight: addButtonMinHeight)
+                .contentShape(.rect)
         }
-        .padding(Spacing.space3)
-        .frame(width: columnWidth, alignment: .top)
-        .background(columnTone.boardTint, in: .rect(cornerRadius: Radius.radiusCard))
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .accessibilityLabel(Text(ProjectsWords.columnOptions))
+        .help(Text(ProjectsWords.columnOptions))
+    }
+
+    private var addButton: some View {
+        Button(action: onAddItem) {
+            HStack(spacing: Spacing.space1_5) {
+                Image(systemName: "plus")
+                    .font(.system(size: Typography.control.size, weight: .semibold))
+                Text(ProjectsWords.createItem)
+                    .font(.system(size: Typography.control.size, weight: .medium))
+            }
+            .foregroundStyle(isAddHovered ? Brand.ink : Brand.inkMuted)
+            .frame(maxWidth: .infinity, minHeight: addButtonMinHeight)
+            .background(isAddHovered ? Brand.workHover : .clear, in: .rect(cornerRadius: Radius.radius2))
+            .contentShape(.rect(cornerRadius: Radius.radius2))
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            isAddHovered = hovering
+        }
+        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isAddHovered)
+    }
+
+    private func flashView(_ flash: Flash) -> some View {
+        HStack(spacing: Spacing.space1_5) {
+            switch flash {
+            case .refused(let placesLeft):
+                Image(systemName: "lock.fill")
+                Text(placesLeft == 0 ? ProjectsWords.columnFull : ProjectsWords.columnRoomFor(placesLeft))
+            case .copied(let key):
+                Image(systemName: "doc.on.doc")
+                Text(ProjectsWords.copiedID(key))
+            }
+        }
+        .font(.system(size: Typography.fine.size, weight: .semibold))
+        .foregroundStyle(Brand.ink)
+        .padding(.horizontal, Spacing.space3)
+        .padding(.vertical, Spacing.space1_5)
+        .background(Brand.workSurface, in: .capsule)
         .overlay {
-            RoundedRectangle(cornerRadius: Radius.radiusCard)
-                .strokeBorder(
-                    contrast == .increased ? Brand.borderStrong : columnTone.edge,
-                    lineWidth: Stroke.strokeHairline
-                )
+            Capsule().strokeBorder(Brand.workBorder, lineWidth: Stroke.strokeHairline)
+        }
+        .purlayTokenShadow(Shadows.shadowWorkCard, intensity: 0.12)
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: - Cards
+
+    @ViewBuilder
+    private func card(for item: WorkItem) -> some View {
+        let assignee = ProjectPersonLookup.user(id: item.assigneeId, model: model, projectID: item.projectId)
+        let isChosen = viewModel.selectedItemIDs.contains(item.id)
+        WorkItemCard(
+            item: item,
+            itemKey: viewModel.formattedKey(for: item, projects: projects),
+            assignee: assignee,
+            assigneeShortName: assignee.map { viewModel.shortName(for: $0) },
+            facts: WorkItemCardFacts(
+                item: item,
+                urgency: viewModel.dueUrgency(for: item, todayKey: model.projectsTodayKey),
+                isBlocked: model.myWorkBlocked[item.id.value] != nil
+            ),
+            density: viewModel.cardDensity,
+            isOpen: model.selectedWorkItem?.id == item.id,
+            isChosen: isChosen,
+            isChoosing: !viewModel.selectedItemIDs.isEmpty,
+            onToggleComplete: { onToggleComplete(item) },
+            onToggleChoice: { toggleChoice(item) },
+            onTap: { tap(item) },
+            menuItems: { menuItems(for: item) }
+        )
+        .modifier(
+            BoardCardDrag(enabled: mayChangeItems) {
+                ProjectBoardRules.draggedIDs(
+                    for: item.id, chosen: viewModel.selectedItemIDs, drawnOrder: projectItems.map(\.id))
+            } preview: {
+                dragPreview(for: item)
+            })
+    }
+
+    private func dragPreview(for item: WorkItem) -> some View {
+        let carried = ProjectBoardRules.draggedIDs(
+            for: item.id, chosen: viewModel.selectedItemIDs, drawnOrder: projectItems.map(\.id)
+        ).count
+        return Text(verbatim: item.title)
+            .font(.system(size: Typography.body.size, weight: .semibold))
+            .foregroundStyle(Brand.ink)
+            .lineLimit(2)
+            .padding(Spacing.space3)
+            .frame(width: columnWidth - Spacing.space4, alignment: .leading)
+            .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radius2))
+            .overlay(alignment: .topTrailing) {
+                if carried > 1 {
+                    Text(verbatim: carried.formatted())
+                        .font(.system(size: Typography.fine.size, weight: .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(Brand.onAccent)
+                        .padding(.horizontal, Spacing.space1_5)
+                        .frame(minHeight: Size.sizeCountS + Spacing.space1)
+                        .background(Brand.accent, in: .capsule)
+                        .offset(x: Spacing.space1_5, y: -Spacing.space1_5)
+                }
+            }
+    }
+
+    @ViewBuilder
+    private func menuItems(for item: WorkItem) -> some View {
+        let targetIDs = ProjectBoardRules.menuTargets(for: item.id, chosen: viewModel.selectedItemIDs)
+        let targets = projectItems.filter { targetIDs.contains($0.id) }
+        let isMany = targets.count > 1
+        let isChosen = viewModel.selectedItemIDs.contains(item.id)
+        let keys = targets.compactMap { viewModel.formattedKey(for: $0, projects: projects) }
+
+        if !isMany {
+            Button {
+                onInspect(item)
+            } label: {
+                Label {
+                    Text(ProjectsWords.openItem)
+                } icon: {
+                    Image(systemName: "arrow.up.forward.square")
+                }
+            }
+            if mayChangeItems {
+                Button {
+                    onToggleComplete(item)
+                } label: {
+                    Label {
+                        Text(item.state == .done ? ProjectsWords.reopenItem : ProjectsWords.markDone)
+                    } icon: {
+                        Image(systemName: item.state == .done ? "arrow.uturn.backward.circle" : "checkmark.circle")
+                    }
+                }
+            }
+        }
+        if mayChangeItems, let meID = model.me?.user.id, targets.contains(where: { $0.assigneeId != meID }) {
+            Button {
+                assign(targets, to: meID)
+            } label: {
+                Label {
+                    Text(ProjectsWords.assignToMe)
+                } icon: {
+                    Image(systemName: "person.crop.circle.badge.checkmark")
+                }
+            }
+        }
+        if !keys.isEmpty {
+            Button {
+                copy(keys)
+            } label: {
+                Label {
+                    Text(isMany ? ProjectsWords.copyIDs : ProjectsWords.copyID)
+                } icon: {
+                    Image(systemName: "doc.on.doc")
+                }
+            }
+        }
+        if mayChangeItems && !allStatuses.isEmpty {
+            Divider()
+            Menu {
+                ForEach(allStatuses, id: \.id) { target in
+                    Button {
+                        move(targets, to: target)
+                    } label: {
+                        Label {
+                            Text(verbatim: target.name)
+                        } icon: {
+                            Image(
+                                systemName: !isMany && target.id == item.statusId
+                                    ? "checkmark" : ProjectToneMapping.systemImage(for: target.glyph))
+                        }
+                    }
+                }
+            } label: {
+                Label {
+                    Text(ProjectsWords.moveToStatus)
+                } icon: {
+                    Image(systemName: "arrow.right.circle")
+                }
+            }
+        }
+        if mayChangeItems {
+            Divider()
+            Button {
+                toggleChoice(item)
+            } label: {
+                Label {
+                    Text(isChosen ? ProjectsWords.deselectCard : ProjectsWords.selectCard)
+                } icon: {
+                    Image(systemName: isChosen ? "circle" : "checkmark.circle")
+                }
+            }
+            if !viewModel.selectedItemIDs.isEmpty {
+                Button {
+                    clearChoice()
+                } label: {
+                    Label {
+                        Text(ProjectsWords.clearSelection)
+                    } icon: {
+                        Image(systemName: "xmark.circle")
+                    }
+                }
+            }
+            Divider()
+            Button(role: .destructive) {
+                pendingDelete = targets
+            } label: {
+                Label {
+                    Text(isMany ? ProjectsWords.deleteItems(targets.count) : ProjectsWords.deleteItem)
+                } icon: {
+                    Image(systemName: "trash")
+                }
+            }
+        }
+    }
+
+    // MARK: - Acts
+
+    private func tap(_ item: WorkItem) {
+        let held = PurlayPointer.heldModifiers
+        if mayChangeItems && held.contains(.shift) {
+            chooseRange(to: item)
+        } else if mayChangeItems && held.contains(.command) {
+            toggleChoice(item)
+        } else if tapChoosesWhileChoosing && !viewModel.selectedItemIDs.isEmpty {
+            toggleChoice(item)
+        } else {
+            onInspect(item)
+        }
+    }
+
+    private func toggleChoice(_ item: WorkItem) {
+        guard mayChangeItems else { return }
+        if viewModel.selectedItemIDs.contains(item.id) {
+            viewModel.toggleSelection(for: item.id)
+            if viewModel.selectedItemIDs.isEmpty { viewModel.clearSelection() }
+        } else {
+            viewModel.selectItems([item.id])
+            choiceAnchor = item.id
+        }
+    }
+
+    private func chooseRange(to item: WorkItem) {
+        let range = ProjectBoardRules.range(in: items.map(\.id), anchor: choiceAnchor, to: item.id)
+        viewModel.selectItems(range)
+        if choiceAnchor == nil || !items.contains(where: { $0.id == choiceAnchor }) { choiceAnchor = item.id }
+    }
+
+    private func clearChoice() {
+        viewModel.clearSelection()
+        choiceAnchor = nil
+    }
+
+    private func toggleFold() {
+        guard let foldKey else { return }
+        viewModel.toggleGroupCollapsed(foldKey)
+    }
+
+    private func move(_ targets: [WorkItem], to target: ProjectStatus) {
+        let ids = targets.map(\.id)
+        switch ProjectBoardRules.dropDecision(
+            draggedIDs: ids, into: target, projectItems: projectItems, types: detail?.types ?? [])
+        {
+        case .move(let moving):
+            for item in projectItems where moving.contains(item.id) {
+                onMoveStatus(item, target)
+            }
+        case .nothing:
+            break
+        case .refused(let placesLeft):
+            flash = .refused(placesLeft: placesLeft)
+            announce(placesLeft == 0 ? ProjectsWords.columnFull : ProjectsWords.columnRoomFor(placesLeft))
+        }
+    }
+
+    private func drop(_ payloads: [String]) -> Bool {
+        guard let status else { return false }
+        let ids = payloads.flatMap(BoardDragPayload.decode)
+        switch ProjectBoardRules.dropDecision(
+            draggedIDs: ids, into: status, projectItems: projectItems, types: detail?.types ?? [])
+        {
+        case .move(let moving):
+            for item in projectItems where moving.contains(item.id) {
+                onMoveStatus(item, status)
+            }
+            return true
+        case .nothing:
+            return false
+        case .refused(let placesLeft):
+            flash = .refused(placesLeft: placesLeft)
+            announce(placesLeft == 0 ? ProjectsWords.columnFull : ProjectsWords.columnRoomFor(placesLeft))
+            return false
+        }
+    }
+
+    private func assign(_ targets: [WorkItem], to userID: Uuid) {
+        Task {
+            for item in targets where item.assigneeId != userID {
+                await model.updateWorkItem(item, assigneeID: .some(userID))
+            }
+        }
+    }
+
+    private func copy(_ keys: [String]) {
+        PurlayPasteboard.copy(keys.joined(separator: "\n"))
+        let said = keys.joined(separator: ", ")
+        flash = .copied(said)
+        announce(ProjectsWords.copiedID(said))
+    }
+
+    private func deletePending() {
+        let doomed = pendingDelete
+        pendingDelete = []
+        for item in doomed where viewModel.selectedItemIDs.contains(item.id) {
+            viewModel.toggleSelection(for: item.id)
+        }
+        if viewModel.selectedItemIDs.isEmpty { viewModel.clearSelection() }
+        Task {
+            for item in doomed {
+                await model.deleteWorkItem(item)
+            }
+        }
+    }
+
+    private func announce(_ words: LocalizedStringResource) {
+        AccessibilityNotification.Announcement(String(localized: words)).post()
+    }
+}
+
+/// A column takes carried cards, as their ids in text (`BoardDragPayload`), when the person may change items.
+private struct BoardColumnDrop: ViewModifier {
+    let enabled: Bool
+    let onDrop: ([String]) -> Bool
+    @Binding var isTargeted: Bool
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.dropDestination(for: String.self) { payloads, _ in
+                onDrop(payloads)
+            } isTargeted: { targeted in
+                isTargeted = targeted
+            }
+        } else {
+            content
+        }
+    }
+}
+
+/// A card carries itself, or every chosen card when it is one of them (D-416).
+private struct BoardCardDrag<Preview: View>: ViewModifier {
+    let enabled: Bool
+    let carried: () -> [Uuid]
+    @ViewBuilder let preview: () -> Preview
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.draggable(BoardDragPayload.encode(carried()), preview: preview)
+        } else {
+            content
         }
     }
 }
