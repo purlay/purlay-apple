@@ -76,6 +76,75 @@ struct QAServer016GateTests {
         #expect(await h.model.updateWorkItem(it, state: .done) != nil)
         #expect(h.model.doneLatelyItems.contains { $0.id == it.id })
     }
+
+    @Test("a refused change puts back only what it changed: a later change that the server took stays")
+    func revertKeepsLaterChange() async throws {
+        let p = project(1)
+        let it = item(1, project: p.id)
+        let h = ModelHarness()
+        h.server.edit {
+            $0.projects = [p]
+            $0.workItems = [it]
+        }
+        await h.signedIn()
+        await h.model.openProjects(section: .project(p.id))
+        let gate = Gate()
+        h.server.edit { $0.workItemPatchHeld = (gate, 409, #"{"error":{"code":"WORK_ITEM_CHANGED","message":"x"}}"#) }
+        let first = Task { await h.model.updateWorkItem(it, priority: .high) }
+        try await Task.sleep(for: .milliseconds(50))
+        let now = try #require(h.model.workItemsByProject[p.id]?.first)
+        #expect(await h.model.updateWorkItem(now, title: "Renamed") != nil)
+        await gate.open()
+        _ = await first.value
+        #expect(h.model.workItemsByProject[p.id]?.first?.title == "Renamed")
+    }
+
+    @Test("a quiet hours answer that lands after sign-out does not come back for the next person")
+    func lateQuietHoursAfterSignOut() async throws {
+        let h = ModelHarness()
+        await h.signedIn()
+        let gate = Gate()
+        h.server.edit { $0.quietHoursGate = gate }
+        let late = Task { await h.model.setQuietHours(from: 22 * 60, to: 7 * 60) }
+        try await Task.sleep(for: .milliseconds(50))
+        _ = await h.model.signOut(.thisDevice)
+        await gate.open()
+        _ = await late.value
+        #expect(h.model.quietHours == nil)
+    }
+
+    @Test("an item deleted here leaves Done lately at once")
+    func deletedItemLeavesDoneLately() async throws {
+        var done = item(1, project: nil)
+        done.state = .done
+        done.completedAt = Timestamp(Date())
+        let h = ModelHarness()
+        h.server.edit { $0.workItems = [done] }
+        await h.signedIn()
+        await h.model.openProjects(section: .myWork)
+        #expect(h.model.doneLatelyItems.contains { $0.id == done.id })
+        #expect(await h.model.deleteWorkItem(done))
+        #expect(!h.model.doneLatelyItems.contains { $0.id == done.id })
+    }
+
+    @Test("setting a column's limit keeps a column someone else added since the project was read")
+    func wipLimitKeepsOthersColumn() async throws {
+        let p = project(1)
+        let h = ModelHarness()
+        h.server.edit { $0.projects = [p] }
+        await h.signedIn()
+        await h.model.openProjects(section: .project(p.id))
+        var detail = try #require(h.model.projectDetails[p.id])
+        let column = try #require(detail.statuses.first)
+        let added = ProjectStatus(
+            category: .`open`, glyph: .half, id: idAt(43_900), name: "QA", position: detail.statuses.count,
+            tone: .teal, wipLimit: nil, wipMode: .soft)
+        detail.statuses.append(added)
+        h.server.edit { $0.projectDetails[p.id.value] = detail }
+        #expect(await h.model.setWipLimit(projectID: p.id, statusID: column.id, limit: 3, mode: .hard))
+        let kept = h.server.snapshot.projectDetails[p.id.value]?.statuses.map(\.name) ?? []
+        #expect(kept.contains("QA"))
+    }
 }
 
 /// Day maths on a zone whose midnight does not exist on the day DST starts (America/Santiago, 2026-09-06 00:00 -> 01:00).
@@ -98,9 +167,22 @@ struct QAProjectDateKeyDSTTests {
         #expect(start == (try expectedStart("2026-08-31")))
     }
 
+    /// A guard, not a pin: it passes today and keeps the other direction honest.
     @Test("seven days back onto the DST day start at that day's first instant, not the evening before")
     func ontoDSTDay() throws {
         let start = ProjectDateKey.startOfDay(daysBefore: 6, today: "2026-09-12", timeZoneIdentifier: Self.zone)
         #expect(start == (try expectedStart("2026-09-06")))
+    }
+}
+
+/// `WorkItemDetailView` seeds its pickers with `ProjectDateKey.date(from:)` (UTC midnight, WorkItemDetailView.swift:52-54) and
+/// saves with the device zone (`@Environment(\.timeZone)`, :382-383). West of UTC an untouched day comes back a day earlier.
+@Suite("qa: the item editor keeps its days")
+struct QAWorkItemDetailDaysTests {
+    @Test("a day read into the editor and saved unchanged is the same day in a zone west of UTC")
+    func roundTripWestOfUTC() throws {
+        let zone = try #require(TimeZone(identifier: "America/Los_Angeles"))
+        let seeded = try #require(ProjectDateKey.date(from: "2026-12-20"))
+        #expect(ProjectDateKey.string(from: seeded, timeZone: zone) == "2026-12-20")
     }
 }

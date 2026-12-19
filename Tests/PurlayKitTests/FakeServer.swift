@@ -83,6 +83,10 @@ final class FakeServer: HTTPTransport {
         var workItemRefusal: (status: Int, body: String)?
         /// When set, a work item's POST is refused with this status and error body.
         var workItemCreateRefusal: (status: Int, body: String)?
+        /// When set, the next work item PATCH waits for the gate and is then refused with this status and body (once).
+        var workItemPatchHeld: (gate: Gate, status: Int, body: String)?
+        /// When set, a quiet hours PUT waits for the gate before it answers.
+        var quietHoursGate: Gate?
         /// When set, the work item list answers in pages of this many, with a cursor.
         var workItemsPageSize: Int?
         var workspaceTimeZone: String? = "UTC"
@@ -510,6 +514,7 @@ final class FakeServer: HTTPTransport {
             return json(200, Self.encoded(QuietHoursSetting(quietHours: snapshot.quietHours, timeZone: "UTC")))
         case ("PUT", "/api/me/quiet-hours"):
             guard hasSession, snapshot.sessionValid else { return unauthenticated() }
+            await snapshot.quietHoursGate?.wait()
             let sent = request.body.flatMap { try? JSONDecoder().decode(SetQuietHoursRequest.self, from: $0) }
             state.withLock { $0.quietHours = sent?.quietHours }
             return json(200, Self.encoded(QuietHoursSetting(quietHours: sent?.quietHours, timeZone: "UTC")))
@@ -1175,6 +1180,11 @@ final class FakeServer: HTTPTransport {
                 return json(200, Self.encoded(item))
             case ("PATCH", let wid?):
                 if let refusal = snapshot.workItemRefusal { return json(refusal.status, refusal.body) }
+                if let held = snapshot.workItemPatchHeld {
+                    state.withLock { $0.workItemPatchHeld = nil }
+                    await held.gate.wait()
+                    return json(held.status, held.body)
+                }
                 guard let at = snapshot.workItems.firstIndex(where: { $0.id.value == wid }) else {
                     return HTTPResponse(status: 404)
                 }
