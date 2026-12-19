@@ -137,13 +137,17 @@ person before it sends.
 
 ## Server features
 
-The contract is pinned to server 0.9.1 (`Contract/contract.lock`) and the oldest server this build reads is 0.5.0
+The contract is pinned to server 0.16.0 (`Contract/contract.lock`) and the oldest server this build reads is 0.5.0
 (`CompatibleContracts.minimumServer`): a channel's `sidebarGroupId` is required from 0.5.0. `GET /api/me` types the server's `modules`
 and each membership's grant; `AppModel.hasModule(_:)` decides what a workspace has, and a module this app does not know is ignored.
 
 - **Updates** (`InboxEntry`, core inbox, `INBOX_UPDATED`): `AppModel+InboxUpdates`. A kind is said by its module and kind; one
   this app does not know is said by the module's name and only read.
-- **Issues** (server D-254): `AppModel+Issues`, `IssuesViews`; search adds the find's issue hits (`findAcrossSources`).
+- **Projects** (`AppModel+Projects`, `FeatureProjects`): Overview, My Work (with Done lately), No Project, and a project's
+  List, Board, Timeline and Calendar. A column's work-in-progress limit (`ProjectStatus.wipLimit`, `wipMode`) is set
+  through `PUT …/statuses`; a hard limit's refusal (`WIP_LIMIT_REACHED`) and a blocked item's are said as notices. A
+  server older than 0.16.0 sends no limit: the generator's `requiredSince` table reads it as none.
+- **Quiet hours** (`AppModel+QuietHours`): read and written at `/api/me/quiet-hours`, so every device holds the same.
 - **Away** (server D-257): `setAway`, and `away` on presence; away people are not shown as available. The app tells the server
   when the person uses it, so a person at the keyboard does not show as away.
 - **Link previews** (server D-293): `LinkCandidates` picks the first two public https links outside code; the server fetches them. A
@@ -151,5 +155,6 @@ and each membership's grant; `AppModel.hasModule(_:)` decides what a workspace h
 - **Requests that may send null**: a request property that may be left out and may be null (`UpdateIssueRequest.assigneeId`) is
   generated as a double optional, so "leave it" and "clear it" are different things to send.
 
-Not done, each blocked or deliberate: followed threads (the contract bundle has the schemas but no endpoint for
+Not done, each blocked or deliberate: the web's project labels, saved views, Timeline dependency arrows and critical path
+(the project snapshot) and an item's mentions list (the 0.16.0 contract has the schemas but no endpoints for them); followed threads (the contract bundle has the schemas but no endpoint for
 `/followed-threads`, and the generator never takes a wire fact by hand); PDF attachments use Quick Look's own viewer.
