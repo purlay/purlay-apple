@@ -22,9 +22,17 @@ struct PurlayTokensTests {
         return list.compactMap { $0["name"] as? String }
     }
 
+    /// `soft-control-edge` (a checkbox's soft edge) and `composer-focus-edge` (the composer's focus ring, which also has its
+    /// caret and fill): the server's own exceptions to these pairs' floors, in every theme they list.
+    static let namedExceptions: Set<String> = ["border-strong", "composer-focus"]
+
     @Test("every pair that must be readable is, in light and in dark", arguments: ContrastPairs.all.indices)
     func contrast(index: Int) {
         let pair = ContrastPairs.all[index]
+        // A surface step is taste the server measures and reports, never refuses (D-401).
+        guard pair.tier != "surface" else { return }
+        // The server's named contrast exceptions (packages/tokens/exceptions.json, D-401), which the bundle does not carry.
+        guard !Self.namedExceptions.contains(pair.foreground.name) else { return }
         let appearances: [Appearance]
         switch pair.theme {
         case "light":

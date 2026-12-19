@@ -371,10 +371,11 @@ public enum TokenGenerator {
             guard let minimum = pair["minimum"] as? Double else { throw GenerationError("a pair has no minimum") }
             let maximumPart = (pair["maximum"] as? Double).map { ", maximum: \(format($0))" } ?? ""
             let themePart = (pair["theme"] as? String).map { ", theme: \(quoted($0))" } ?? ""
+            let tierPart = (pair["tier"] as? String).map { ", tier: \(quoted($0))" } ?? ""
             out +=
                 "        ContrastPair(foreground: Colors.\(identifier(foreground)), background: Colors.\(identifier(background)), "
             out +=
-                "minimum: \(format(minimum))\(maximumPart)\(themePart), why: \(quoted(pair["why"] as? String ?? ""))),\n"
+                "minimum: \(format(minimum))\(maximumPart)\(themePart)\(tierPart), why: \(quoted(pair["why"] as? String ?? ""))),\n"
         }
         out += "    ]\n}\n"
         return out

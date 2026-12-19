@@ -187,17 +187,21 @@ public struct ContrastPair: Sendable {
     public let minimum: Double
     public let maximum: Double?
     public let theme: String?
+    /// A surface step (`"surface"`): a tone that keeps two grounds apart, whose floor is taste. The server measures and
+    /// reports it, never refuses it (D-401); `nil` is a reading every theme must meet.
+    public let tier: String?
     public let why: String
 
     public init(
         foreground: TokenColor, background: TokenColor, minimum: Double, maximum: Double? = nil,
-        theme: String? = nil, why: String
+        theme: String? = nil, tier: String? = nil, why: String
     ) {
         self.foreground = foreground
         self.background = background
         self.minimum = minimum
         self.maximum = maximum
         self.theme = theme
+        self.tier = tier
         self.why = why
     }
 
