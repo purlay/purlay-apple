@@ -160,6 +160,7 @@ struct InboxView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .task { await model.openInbox() }
+        .task { await PushNotices.shared.refreshAuthorization() }
     }
 
     private var filterHeader: some View {

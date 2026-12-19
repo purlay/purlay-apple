@@ -56,13 +56,20 @@ final class PushNotices: NSObject, UNUserNotificationCenterDelegate {
     /// Registers this device with a server that sends pushes when the person has allowed notices. It never asks: the card
     /// does, when the person chooses to (`turnOn(for:)`).
     func start(for model: AppModel) async {
+        let status = await refreshAuthorization()
         guard Self.serverSendsPushes(model) else { return }
-        let status = await center.notificationSettings().authorizationStatus
-        authorization = status
         switch status {
         case .authorized, .provisional, .ephemeral: await register(with: model)
         default: break
         }
+    }
+
+    /// Reads what the person has answered, which they may also have changed in Settings since.
+    @discardableResult
+    func refreshAuthorization() async -> UNAuthorizationStatus {
+        let status = await center.notificationSettings().authorizationStatus
+        authorization = status
+        return status
     }
 
     /// The system's question, asked because the person chose to turn notices on; registers this device when they allow it.
@@ -74,7 +81,7 @@ final class PushNotices: NSObject, UNUserNotificationCenterDelegate {
             log.error("notification permission was not asked: \(error.localizedDescription, privacy: .public)")
             allowed = false
         }
-        authorization = await center.notificationSettings().authorizationStatus
+        await refreshAuthorization()
         guard allowed, Self.serverSendsPushes(model) else { return }
         await register(with: model)
     }
