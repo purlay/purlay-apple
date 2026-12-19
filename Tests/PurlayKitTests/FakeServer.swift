@@ -81,6 +81,8 @@ final class FakeServer: HTTPTransport {
         var projectsStatus = 200
         /// When set, a work item's PATCH is refused with this status and error body.
         var workItemRefusal: (status: Int, body: String)?
+        /// When set, a work item's POST is refused with this status and error body.
+        var workItemCreateRefusal: (status: Int, body: String)?
         /// When set, the work item list answers in pages of this many, with a cursor.
         var workItemsPageSize: Int?
         var workspaceTimeZone: String? = "UTC"
@@ -1134,6 +1136,7 @@ final class FakeServer: HTTPTransport {
                 }
                 return json(200, Self.encoded(WorkItemPage(data: list, nextCursor: nil)))
             case ("POST", nil):
+                if let refusal = snapshot.workItemCreateRefusal { return json(refusal.status, refusal.body) }
                 let wid = idAt(42_000 + snapshot.workItems.count)
                 let projectId = (body?["projectId"] as? String).flatMap(Uuid.init)
                 let assigneeId = (body?["assigneeId"] as? String).flatMap(Uuid.init)
