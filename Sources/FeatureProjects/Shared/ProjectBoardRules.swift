@@ -105,6 +105,14 @@ enum ProjectBoardRules {
         return .move(incoming)
     }
 
+    /// What is chosen on the Board is what it draws (D-416): the chosen items the view's filter keeps, outside folded
+    /// columns, in drawn order. A choice left from another screen, or a card filtered away or folded, is neither counted
+    /// nor acted on.
+    static func chosenOnBoard(chosen: Set<Uuid>, drawn: [WorkItem], isFolded: (Uuid?) -> Bool) -> [Uuid] {
+        guard !chosen.isEmpty else { return [] }
+        return drawn.filter { chosen.contains($0.id) && !isFolded($0.statusId) }.map(\.id)
+    }
+
     /// The cards a drag of `itemID` carries: every chosen card when it is one of several chosen, else itself (D-416). The
     /// chosen ones go in the order they are drawn.
     static func draggedIDs(for itemID: Uuid, chosen: Set<Uuid>, drawnOrder: [Uuid]) -> [Uuid] {

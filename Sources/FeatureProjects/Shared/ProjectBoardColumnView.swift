@@ -76,6 +76,17 @@ struct ProjectBoardColumnView: View {
         foldKey.map(viewModel.isGroupCollapsed) ?? false
     }
 
+    /// The chosen cards this Board draws, in drawn order (`ProjectBoardRules.chosenOnBoard`).
+    private var chosenHere: [Uuid] {
+        guard !viewModel.selectedItemIDs.isEmpty else { return [] }
+        let drawn = viewModel.filteredItems(
+            projectItems, projects: projects, currentUserID: model.me?.user.id, todayKey: model.projectsTodayKey)
+        return ProjectBoardRules.chosenOnBoard(chosen: viewModel.selectedItemIDs, drawn: drawn) { statusID in
+            guard let projectID else { return false }
+            return viewModel.isGroupCollapsed(ProjectBoardRules.foldKey(projectID: projectID, statusID: statusID))
+        }
+    }
+
     private var columnTone: PurlayTone {
         status.map { ProjectToneMapping.tone(for: $0.tone) } ?? .neutral
     }
@@ -189,8 +200,12 @@ struct ProjectBoardColumnView: View {
         }
         .task(id: flash) {
             guard flash != nil else { return }
-            // A pause the person reads the word in; cancelled with the view or by the next word, and nothing to report then.
-            try? await Task.sleep(for: .seconds(3))
+            // A pause the person reads the word in. Cancelled with the view or by the next word, which then stays.
+            do {
+                try await Task.sleep(for: .seconds(3))
+            } catch {
+                return
+            }
             flash = nil
         }
     }
@@ -203,9 +218,10 @@ struct ProjectBoardColumnView: View {
         VStack(alignment: .leading, spacing: Spacing.space2) {
             head
 
+            let chosen = chosenHere
             LazyVStack(spacing: viewModel.cardDensity == .compact ? Spacing.space1 : Spacing.space2) {
                 ForEach(items, id: \.id) { item in
-                    card(for: item)
+                    card(for: item, chosen: chosen)
                 }
             }
 
@@ -440,9 +456,9 @@ struct ProjectBoardColumnView: View {
     // MARK: - Cards
 
     @ViewBuilder
-    private func card(for item: WorkItem) -> some View {
+    private func card(for item: WorkItem, chosen: [Uuid]) -> some View {
         let assignee = ProjectPersonLookup.user(id: item.assigneeId, model: model, projectID: item.projectId)
-        let isChosen = viewModel.selectedItemIDs.contains(item.id)
+        let isChosen = chosen.contains(item.id)
         WorkItemCard(
             item: item,
             itemKey: viewModel.formattedKey(for: item, projects: projects),
@@ -456,25 +472,23 @@ struct ProjectBoardColumnView: View {
             density: viewModel.cardDensity,
             isOpen: model.selectedWorkItem?.id == item.id,
             isChosen: isChosen,
-            isChoosing: !viewModel.selectedItemIDs.isEmpty,
+            isChoosing: !chosen.isEmpty,
             onToggleComplete: { onToggleComplete(item) },
             onToggleChoice: { toggleChoice(item) },
             onTap: { tap(item) },
-            menuItems: { menuItems(for: item) }
+            menuItems: { menuItems(for: item, chosen: chosen) }
         )
         .modifier(
             BoardCardDrag(enabled: mayChangeItems) {
-                ProjectBoardRules.draggedIDs(
-                    for: item.id, chosen: viewModel.selectedItemIDs, drawnOrder: projectItems.map(\.id))
+                let chosenNow = chosenHere
+                return ProjectBoardRules.draggedIDs(for: item.id, chosen: Set(chosenNow), drawnOrder: chosenNow)
             } preview: {
-                dragPreview(for: item)
+                dragPreview(for: item, chosen: chosen)
             })
     }
 
-    private func dragPreview(for item: WorkItem) -> some View {
-        let carried = ProjectBoardRules.draggedIDs(
-            for: item.id, chosen: viewModel.selectedItemIDs, drawnOrder: projectItems.map(\.id)
-        ).count
+    private func dragPreview(for item: WorkItem, chosen: [Uuid]) -> some View {
+        let carried = ProjectBoardRules.draggedIDs(for: item.id, chosen: Set(chosen), drawnOrder: chosen).count
         return Text(verbatim: item.title)
             .font(.system(size: Typography.body.size, weight: .semibold))
             .foregroundStyle(Brand.ink)
@@ -497,11 +511,11 @@ struct ProjectBoardColumnView: View {
     }
 
     @ViewBuilder
-    private func menuItems(for item: WorkItem) -> some View {
-        let targetIDs = ProjectBoardRules.menuTargets(for: item.id, chosen: viewModel.selectedItemIDs)
+    private func menuItems(for item: WorkItem, chosen: [Uuid]) -> some View {
+        let targetIDs = ProjectBoardRules.menuTargets(for: item.id, chosen: Set(chosen))
         let targets = projectItems.filter { targetIDs.contains($0.id) }
         let isMany = targets.count > 1
-        let isChosen = viewModel.selectedItemIDs.contains(item.id)
+        let isChosen = chosen.contains(item.id)
         let keys = targets.compactMap { viewModel.formattedKey(for: $0, projects: projects) }
 
         if !isMany {
@@ -583,7 +597,7 @@ struct ProjectBoardColumnView: View {
                     Image(systemName: isChosen ? "circle" : "checkmark.circle")
                 }
             }
-            if !viewModel.selectedItemIDs.isEmpty {
+            if !chosen.isEmpty {
                 Button {
                     clearChoice()
                 } label: {
@@ -615,7 +629,7 @@ struct ProjectBoardColumnView: View {
             chooseRange(to: item)
         } else if mayChangeItems && held.contains(.command) {
             toggleChoice(item)
-        } else if tapChoosesWhileChoosing && !viewModel.selectedItemIDs.isEmpty {
+        } else if tapChoosesWhileChoosing && !chosenHere.isEmpty {
             toggleChoice(item)
         } else {
             onInspect(item)
@@ -624,10 +638,13 @@ struct ProjectBoardColumnView: View {
 
     private func toggleChoice(_ item: WorkItem) {
         guard mayChangeItems else { return }
-        if viewModel.selectedItemIDs.contains(item.id) {
+        let chosen = chosenHere
+        if chosen.contains(item.id) {
             viewModel.toggleSelection(for: item.id)
-            if viewModel.selectedItemIDs.isEmpty { viewModel.clearSelection() }
+            if chosen.count == 1 { clearChoice() }
         } else {
+            // A choice left from another screen, or of cards no longer drawn, does not join this one.
+            if chosen.isEmpty { viewModel.clearSelection() }
             viewModel.selectItems([item.id])
             choiceAnchor = item.id
         }
@@ -635,6 +652,7 @@ struct ProjectBoardColumnView: View {
 
     private func chooseRange(to item: WorkItem) {
         let range = ProjectBoardRules.range(in: items.map(\.id), anchor: choiceAnchor, to: item.id)
+        if chosenHere.isEmpty { viewModel.clearSelection() }
         viewModel.selectItems(range)
         if choiceAnchor == nil || !items.contains(where: { $0.id == choiceAnchor }) { choiceAnchor = item.id }
     }
@@ -649,20 +667,11 @@ struct ProjectBoardColumnView: View {
         viewModel.toggleGroupCollapsed(foldKey)
     }
 
+    /// A move from the menu goes to the server for each card not there yet; a refusal is said by the engine's notice, which
+    /// names the status (a drop is refused up front instead, by its target).
     private func move(_ targets: [WorkItem], to target: ProjectStatus) {
-        let ids = targets.map(\.id)
-        switch ProjectBoardRules.dropDecision(
-            draggedIDs: ids, into: target, projectItems: projectItems, types: detail?.types ?? [])
-        {
-        case .move(let moving):
-            for item in projectItems where moving.contains(item.id) {
-                onMoveStatus(item, target)
-            }
-        case .nothing:
-            break
-        case .refused(let placesLeft):
-            flash = .refused(placesLeft: placesLeft)
-            announce(placesLeft == 0 ? ProjectsWords.columnFull : ProjectsWords.columnRoomFor(placesLeft))
+        for item in targets where item.statusId != target.id {
+            onMoveStatus(item, target)
         }
     }
 

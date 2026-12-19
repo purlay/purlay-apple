@@ -185,6 +185,21 @@ struct ProjectBoardRulesTests {
         #expect(ProjectBoardRules.draggedIDs(for: b, chosen: [b], drawnOrder: [a, b, c]) == [b])
     }
 
+    @Test("what is chosen on the Board is what it draws: not filtered away, not folded, not from another screen")
+    func chosenOnBoard() {
+        let drawnTodo = item(in: todoID)
+        let drawnDoing = item(in: doingID)
+        let elsewhere = Uuid(UUID())
+        let chosen: Set<Uuid> = [drawnTodo.id, drawnDoing.id, elsewhere]
+        let all = ProjectBoardRules.chosenOnBoard(chosen: chosen, drawn: [drawnTodo, drawnDoing]) { _ in false }
+        #expect(all == [drawnTodo.id, drawnDoing.id])
+        let foldedDoing = ProjectBoardRules.chosenOnBoard(chosen: chosen, drawn: [drawnTodo, drawnDoing]) {
+            $0 == doingID
+        }
+        #expect(foldedDoing == [drawnTodo.id])
+        #expect(ProjectBoardRules.chosenOnBoard(chosen: [elsewhere], drawn: [drawnTodo]) { _ in false }.isEmpty)
+    }
+
     @Test("a card's menu acts on the choice only when the card is one of several chosen")
     func menuTargets() {
         let a = Uuid(UUID())
