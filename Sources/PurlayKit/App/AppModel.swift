@@ -1879,6 +1879,19 @@ struct SharedServer {
 /// The guarded changes of one item this app sent: every instant they were guarded by or left, and the last of them,
 /// which tells what it left once it lands (`nil` for one refused).
 struct OwnGuardedWrites {
-    var known: Set<Timestamp> = []
+    /// How many instants are kept: enough for a key held through a burst of moves, without growing for ever.
+    static let knownMax = 32
+
+    private(set) var recent: [Timestamp] = []
+    var known: Set<Timestamp> {
+        get { Set(recent) }
+        set { recent = Array(newValue) }
+    }
     var last: Task<Timestamp?, Never>?
+
+    mutating func remember(_ instant: Timestamp) {
+        recent.removeAll { $0 == instant }
+        recent.append(instant)
+        if recent.count > Self.knownMax { recent.removeFirst(recent.count - Self.knownMax) }
+    }
 }

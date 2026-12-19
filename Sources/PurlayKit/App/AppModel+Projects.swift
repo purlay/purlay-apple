@@ -440,16 +440,26 @@ extension AppModel {
             let (stream, continuation) = AsyncStream<Timestamp?>.makeStream()
             landed = continuation
             var chain = before ?? OwnGuardedWrites()
-            chain.known.insert(asked)
+            chain.remember(asked)
             chain.last = Task {
                 for await value in stream { return value }
                 return nil
             }
             ownGuardedWrites[item.id] = chain
-            if let previous = before?.last, let left = await previous.value,
-                before?.known.contains(asked) == true
-            {
-                guardedBy = left
+            let builtOnChain = before?.known.contains(asked) == true
+            if let previous = before?.last {
+                if let left = await previous.value {
+                    if builtOnChain { guardedBy = left }
+                } else if builtOnChain {
+                    // Somebody else's change broke the chain this was made on: it was said once, and the item read
+                    // again; this change of the old copy goes quietly.
+                    continuation.yield(nil)
+                    continuation.finish()
+                    var current = findCachedWorkItem(id: item.id) ?? optimistic
+                    for revert in reverts { revert(&current) }
+                    applyWorkItemUpdate(current)
+                    return nil
+                }
             }
             guard context == contextGeneration else {
                 continuation.finish()
@@ -476,29 +486,30 @@ extension AppModel {
                     status: statusID,
                     title: title))
             let saved = WorkItem(changed: changed)
-            if landed != nil { ownGuardedWrites[item.id]?.known.insert(saved.updatedAt) }
+            if landed != nil { ownGuardedWrites[item.id]?.remember(saved.updatedAt) }
             landed?.yield(saved.updatedAt)
             applyWorkItemUpdate(saved)
             return saved
         } catch {
-            landed?.yield(nil)
+            let changedElsewhere = (error as? APIError)?.code == .workItemChanged
+            // A refusal for any other reason left the item as it was: what comes next is guarded as this was. Somebody
+            // else's change breaks the chain: what was made on it gives way (`nil`).
+            landed?.yield(changedElsewhere ? nil : guardedBy)
             guard context == contextGeneration else { return nil }
-            if (error as? APIError)?.code == .workItemChanged {
-                // Somebody else's change came first: the cached copy is stale, so it and this app's chain of guarded
-                // changes give way to the item as the server has it now.
-                ownGuardedWrites[item.id] = nil
+            if changedElsewhere {
+                ownGuardedWrites[item.id]?.known = []
                 say(.workItemChangedElsewhere)
-                if let latest = try? await api.getWorkItem(workspaceId: workspace.id.value, itemId: item.id.value),
-                    context == contextGeneration
-                {
+                if let latest = try? await api.getWorkItem(workspaceId: workspace.id.value, itemId: item.id.value) {
+                    guard context == contextGeneration else { return nil }
                     applyWorkItemUpdate(latest)
+                    return nil
                 }
-                return nil
+                // The item could not be read again: at least what was refused does not stay on screen.
             }
             var current = findCachedWorkItem(id: item.id) ?? optimistic
             for revert in reverts { revert(&current) }
             applyWorkItemUpdate(current)
-            sayWorkItemRefusal(error, projectID: item.projectId)
+            if !changedElsewhere { sayWorkItemRefusal(error, projectID: item.projectId) }
             return nil
         }
     }
