@@ -76,9 +76,13 @@ struct ForwardSheet: View {
             }
             HStack(spacing: Spacing.space2) {
                 Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                    .purlayActionButton(.secondary)
+                Button(role: .cancel) {
+                    dismiss()
+                } label: {
+                    Text(SharedWords.cancel)
+                }
+                .keyboardShortcut(.cancelAction)
+                .purlayActionButton(.secondary)
                 Button("Forward", action: forward)
                     .keyboardShortcut(.defaultAction)
                     .purlayActionButton(.primary)

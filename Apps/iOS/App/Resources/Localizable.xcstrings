@@ -1349,16 +1349,6 @@
         }
       }
     },
-    "Mute non-urgent alerts during your rest hours.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dinlenme saatlerinizde acil olmayan bildirimleri sessize alın."
-          }
-        }
-      }
-    },
     "New Message": {
       "localizations": {
         "tr": {
@@ -1775,16 +1765,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sessiz Bitiş"
-          }
-        }
-      }
-    },
-    "Quiet Hours": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sessiz Saatler"
           }
         }
       }

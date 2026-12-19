@@ -84,6 +84,7 @@ final class FakeServer: HTTPTransport {
         /// When set, the work item list answers in pages of this many, with a cursor.
         var workItemsPageSize: Int?
         var workspaceTimeZone: String? = "UTC"
+        var quietHours: QuietHours?
         var findStatus = 200
         /// A link's preview as the server answers it, by URL; a link that is not here is answered `null`.
         var linkPreviews: [String: String] = [:]
@@ -502,6 +503,14 @@ final class FakeServer: HTTPTransport {
                     meExtraJSON: snapshot.meExtraJSON, profile: snapshot.profile,
                     username: snapshot.username, userID: cookie.flatMap { snapshot.userIDBySession[$0] } ?? Self.userID)
             )
+        case ("GET", "/api/me/quiet-hours"):
+            guard hasSession, snapshot.sessionValid else { return unauthenticated() }
+            return json(200, Self.encoded(QuietHoursSetting(quietHours: snapshot.quietHours, timeZone: "UTC")))
+        case ("PUT", "/api/me/quiet-hours"):
+            guard hasSession, snapshot.sessionValid else { return unauthenticated() }
+            let sent = request.body.flatMap { try? JSONDecoder().decode(SetQuietHoursRequest.self, from: $0) }
+            state.withLock { $0.quietHours = sent?.quietHours }
+            return json(200, Self.encoded(QuietHoursSetting(quietHours: sent?.quietHours, timeZone: "UTC")))
         case ("GET", "/api/workspaces/\(Self.workspaceID)/channels"):
             guard hasSession, snapshot.sessionValid else { return unauthenticated() }
             if snapshot.channelsStatus == 404 {

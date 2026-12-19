@@ -271,9 +271,13 @@ public struct PurlayCommands: Commands {
         Button("Next Unread Channel") { Task { await model.goToUnread(.next) } }
             .keyboardShortcut(.downArrow, modifiers: [.option, .shift])
             .disabled(!chatReady)
-        Button("Mark All as Read") { MarkAllReadButton.markAllRead(model) }
-            .keyboardShortcut(.escape, modifiers: .shift)
-            .disabled(!chatReady)
+        Button {
+            MarkAllReadButton.markAllRead(model)
+        } label: {
+            Text(SharedWords.markAllRead)
+        }
+        .keyboardShortcut(.escape, modifiers: .shift)
+        .disabled(!chatReady)
     }
 }
 #endif

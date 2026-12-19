@@ -260,6 +260,7 @@ public struct SettingsView: View {
                 )
                 .font(.caption).foregroundStyle(Brand.inkMuted)
             }
+            QuietHoursSection(model: model)
             Section("Time to Focus") {
                 Label("Deep Work keeps interruptions quiet", systemImage: "moon")
                 HStack(spacing: Spacing.space2) {

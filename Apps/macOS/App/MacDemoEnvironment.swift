@@ -209,6 +209,7 @@ private actor MacDemoBackend {
     private let deviceName: String
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
+    private var quietHours: QuietHours?
 
     private let coreWorkspaceID = MacDemoBackend.uuid(1)
     private let studioWorkspaceID = MacDemoBackend.uuid(2)
@@ -410,7 +411,14 @@ private actor MacDemoBackend {
         }
 
         if method == "GET" && path == "/api/me/quiet-hours" {
-            return jsonResponse(200, QuietHoursSetting(quietHours: nil, timeZone: profile.timeZone))
+            return jsonResponse(200, QuietHoursSetting(quietHours: quietHours, timeZone: profile.timeZone))
+        }
+
+        if method == "PUT" && path == "/api/me/quiet-hours" {
+            if let body = request.body, let req = try? decoder.decode(SetQuietHoursRequest.self, from: body) {
+                quietHours = req.quietHours
+            }
+            return jsonResponse(200, QuietHoursSetting(quietHours: quietHours, timeZone: profile.timeZone))
         }
 
         if method == "GET" && path == "/api/me/missed-mail" {

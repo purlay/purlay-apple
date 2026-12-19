@@ -381,11 +381,11 @@ enum Words {
     static let noDrafts = LocalizedStringResource("No Unsent Drafts")
     static let noDraftsDetail = LocalizedStringResource("Unfinished messages appear here so you can pick up anytime.")
     static let discardDraft = LocalizedStringResource("Discard Draft")
-    static let quietHoursSection = LocalizedStringResource("Quiet Hours")
+    static let quietHoursSection = SharedWords.quietHours
     static let quietHoursToggle = LocalizedStringResource("Enable Quiet Hours")
     static let quietHoursStart = LocalizedStringResource("Quiet Starts")
     static let quietHoursEnd = LocalizedStringResource("Quiet Ends")
-    static let quietHoursHint = LocalizedStringResource("Mute non-urgent alerts during your rest hours.")
+    static let quietHoursHint = SharedWords.quietHoursHint
     static let workspaceTimeZone = LocalizedStringResource("Workspace Time Zone")
     static let selectTimeZone = LocalizedStringResource("Choose Time Zone")
     static let searchTimeZones = LocalizedStringResource("Search time zones…")

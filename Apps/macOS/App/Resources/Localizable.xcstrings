@@ -2625,6 +2625,17 @@
         }
       }
     },
+    "Could not load image.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görsel yüklenemedi."
+          }
+        }
+      }
+    },
     "Could not load your devices.": {
       "localizations": {
         "tr": {
@@ -3651,6 +3662,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ek içerir"
+          }
+        }
+      }
+    },
+    "Hold notifications during quiet hours": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessiz saatlerde bildirimleri beklet"
           }
         }
       }
@@ -6253,6 +6275,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hızlı Bakış"
+          }
+        }
+      }
+    },
+    "Quiet from": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessizlik başlangıcı"
+          }
+        }
+      }
+    },
+    "Quiet until": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessizlik bitişi"
           }
         }
       }

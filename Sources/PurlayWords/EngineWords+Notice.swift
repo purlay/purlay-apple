@@ -116,6 +116,10 @@ extension EngineWords {
         case .deleteFailed:
             LocalizedStringResource(
                 "Could not delete the message. Check your connection and try again.", bundle: .module)
+        case .quietHoursFailed:
+            LocalizedStringResource(
+                "Could not save your quiet hours. Check that your profile has a time zone and the times differ.",
+                bundle: .module)
         case .profileFailed:
             LocalizedStringResource(
                 "Could not save your profile. Check your connection and try again.", bundle: .module)

@@ -940,6 +940,17 @@
         }
       }
     },
+    "Could not save your quiet hours. Check that your profile has a time zone and the times differ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessiz saatleriniz kaydedilemedi. Profilinizde bir saat dilimi olduğunu ve saatlerin farklı olduğunu kontrol edin."
+          }
+        }
+      }
+    },
     "Could not sign out everywhere. You are still signed in.": {
       "localizations": {
         "tr": {
@@ -1659,6 +1670,17 @@
         }
       }
     },
+    "Notifications wait during these hours on every device, by your profile’s time zone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu saatlerde bildirimler, profilinizin saat dilimine göre tüm cihazlarda bekletilir."
+          }
+        }
+      }
+    },
     "Off Track": {
       "extractionState": "manual",
       "localizations": {
@@ -1859,6 +1881,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hesabınızın silinip silinmediği anlaşılamadı: yanıt gelmedi. Bağlantınızı kontrol edip yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Quiet Hours": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessiz Saatler"
           }
         }
       }

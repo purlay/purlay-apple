@@ -67,6 +67,8 @@ public struct Notice: Equatable, Identifiable, Sendable {
         case editFailed
         case deleteFailed
         case profileFailed
+        /// Quiet hours could not be saved: no time zone on the profile, equal ends, or the server refused.
+        case quietHoursFailed
         case reactionFailed
         /// The person already has as many reactions on the message as one may (D-249).
         case reactionLimit
@@ -315,6 +317,10 @@ public final class AppModel {
     public internal(set) var myWorkPlacements: [String: MyWorkPlacement] = [:]
     public internal(set) var myWorkBlocked: [String: BlockedBy] = [:]
     /// What the person finished in the last seven days of the workspace's calendar, newest first (D-413).
+    /// The person's quiet hours as the server keeps them, and the profile time zone they are read in (D-234).
+    public internal(set) var quietHours: QuietHours?
+    public internal(set) var quietHoursZone: String?
+    public internal(set) var quietHoursLoaded = false
     public internal(set) var doneLatelyItems: [WorkItem] = []
     public internal(set) var doneLatelyStatus: InboxStatus = .idle
     /// A project's items reached the read limit (1 000): the screen says there are more (UX §Projects).

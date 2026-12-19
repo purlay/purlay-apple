@@ -11,9 +11,6 @@ struct AccountSheet: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage("app.appearance") private var appearance = "system"
-    @AppStorage("notifications.quietHours.enabled") private var quietHoursEnabled = false
-    @AppStorage("notifications.quietHours.startMinutes") private var quietStartMinutes = 22 * 60
-    @AppStorage("notifications.quietHours.endMinutes") private var quietEndMinutes = 8 * 60
 
     let sessions: WorkspaceSessions
     let onRequestSignOut: (SignOutScope) -> Void
@@ -82,9 +79,9 @@ struct AccountSheet: View {
                     await model.setWorkspaceTimeZone(chosen)
                 }
             }
-            .onAppear {
-                quietStartDate = dateFromMinutes(quietStartMinutes)
-                quietEndDate = dateFromMinutes(quietEndMinutes)
+            .task {
+                await model.loadQuietHours()
+                syncQuietDates()
             }
             .confirmationDialog(
                 Text(Words.signOutOfPurlay),
@@ -237,36 +234,69 @@ struct AccountSheet: View {
         }
     }
 
+    /// Quiet hours live on the server (D-234): they hold back push and mail on the profile's clock, as Deep Work does.
+    private var quietHoursEnabled: Binding<Bool> {
+        Binding {
+            model.quietHours != nil
+        } set: { on in
+            Task {
+                if on {
+                    await model.setQuietHours(from: minutes(of: quietStartDate), to: minutes(of: quietEndDate))
+                } else {
+                    await model.setQuietHours(from: nil, to: nil)
+                }
+                syncQuietDates()
+            }
+        }
+    }
+
     private var quietHoursSection: some View {
         Section {
-            Toggle(isOn: $quietHoursEnabled) {
+            Toggle(isOn: quietHoursEnabled) {
                 Label {
                     Text(Words.quietHoursToggle)
                 } icon: {
                     Image(systemName: "moon.zzz")
                 }
             }
-            if quietHoursEnabled {
+            .disabled(!model.quietHoursLoaded)
+            if model.quietHours != nil {
                 DatePicker(selection: $quietStartDate, displayedComponents: .hourAndMinute) {
                     Text(Words.quietHoursStart)
                 }
-                .onChange(of: quietStartDate) { _, next in
-                    let comps = Calendar.current.dateComponents([.hour, .minute], from: next)
-                    quietStartMinutes = (comps.hour ?? 22) * 60 + (comps.minute ?? 0)
-                }
-
                 DatePicker(selection: $quietEndDate, displayedComponents: .hourAndMinute) {
                     Text(Words.quietHoursEnd)
                 }
-                .onChange(of: quietEndDate) { _, next in
-                    let comps = Calendar.current.dateComponents([.hour, .minute], from: next)
-                    quietEndMinutes = (comps.hour ?? 8) * 60 + (comps.minute ?? 0)
-                }
+                .onChange(of: quietStartDate) { _, _ in saveQuietTimes() }
+                .onChange(of: quietEndDate) { _, _ in saveQuietTimes() }
             }
         } header: {
             Text(Words.quietHoursSection)
         } footer: {
             Text(Words.quietHoursHint)
+        }
+    }
+
+    private func minutes(of date: Date) -> Int {
+        let comps = Calendar.current.dateComponents([.hour, .minute], from: date)
+        return (comps.hour ?? 0) * 60 + (comps.minute ?? 0)
+    }
+
+    private func syncQuietDates() {
+        if let hours = model.quietHours {
+            quietStartDate = dateFromMinutes(hours.from)
+            quietEndDate = dateFromMinutes(hours.to)
+        }
+    }
+
+    /// A change to either time is saved once it differs from what the server holds; equal ends are refused in words.
+    private func saveQuietTimes() {
+        guard let hours = model.quietHours else { return }
+        let from = minutes(of: quietStartDate)
+        let to = minutes(of: quietEndDate)
+        guard from != hours.from || to != hours.to else { return }
+        Task {
+            if await !model.setQuietHours(from: from, to: to, days: hours.days) { syncQuietDates() }
         }
     }
 

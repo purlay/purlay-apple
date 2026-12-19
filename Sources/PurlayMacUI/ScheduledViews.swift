@@ -195,7 +195,11 @@ struct ScheduledSheet: View {
                     } description: {
                         Text("Check your connection and try again.")
                     } actions: {
-                        Button("Try Again") { Task { await model.loadScheduled() } }
+                        Button {
+                            Task { await model.loadScheduled() }
+                        } label: {
+                            Text(EngineWords.tryAgain)
+                        }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {

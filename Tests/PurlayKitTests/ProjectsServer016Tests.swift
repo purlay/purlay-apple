@@ -145,3 +145,22 @@ struct ProjectsServer016Tests {
         #expect(status.wipLimit == nil && status.wipMode == .soft && status.tone == .teal)
     }
 }
+
+/// Quiet hours live on the server (D-234): set, read back, removed; equal ends refused before they are sent.
+@MainActor
+@Suite("quiet hours")
+struct QuietHoursTests {
+    @Test("quiet hours are saved on the server and taken away with nil; equal ends are refused in words")
+    func quietHours() async throws {
+        let h = ModelHarness()
+        await h.signedIn()
+        #expect(await h.model.setQuietHours(from: 22 * 60, to: 7 * 60))
+        #expect(h.model.quietHours?.from == 22 * 60 && h.model.quietHours?.days == Array(0...6))
+        let put = try #require(h.server.requests.last { $0.method == "PUT" && $0.url.path == "/api/me/quiet-hours" })
+        #expect(put.body.map { String(decoding: $0, as: UTF8.self).contains("\"from\":1320") } == true)
+        #expect(await !h.model.setQuietHours(from: 60, to: 60))
+        #expect(h.model.notices.map(\.kind).contains(.quietHoursFailed))
+        #expect(await h.model.setQuietHours(from: nil, to: nil))
+        #expect(h.model.quietHours == nil)
+    }
+}

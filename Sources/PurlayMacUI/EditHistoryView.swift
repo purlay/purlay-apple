@@ -3,6 +3,7 @@ import PurlayContract
 import PurlayDesign
 import PurlayKit
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 
 /// What an edited message said before (server D-135), newest first: opened from its "edited" mark. Anybody who can read the
@@ -35,7 +36,11 @@ struct EditHistoryView: View {
             ContentUnavailableView {
                 Label("Could Not Load the History", systemImage: "wifi.exclamationmark")
             } actions: {
-                Button("Try Again") { Task { await load() } }
+                Button {
+                    Task { await load() }
+                } label: {
+                    Text(EngineWords.tryAgain)
+                }
             }
         } else if versions.isEmpty {
             ContentUnavailableView(
