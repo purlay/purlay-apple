@@ -265,10 +265,11 @@ public struct CreateWorkItemSheet: View {
                 }
             }
             .task(id: selectedProjectID) {
+                // The project chosen when the sheet opens needs its first status too, its detail loaded or not.
                 if let selectedProjectID, model.projectDetails[selectedProjectID] == nil {
                     await model.loadProjectDetail(selectedProjectID)
-                    syncStatusForSelectedProject(selectedProjectID)
                 }
+                syncStatusForSelectedProject(selectedProjectID)
             }
         }
         // A swipe down must not drop what was typed without the same question.

@@ -154,6 +154,7 @@ struct MyWorkView: View {
                 isFailedBannerDismissed = false
             }
         }
+        .task(id: projectsWithoutDetail) { await loadMissingDetails() }
     }
 
     @ViewBuilder
@@ -269,6 +270,18 @@ struct MyWorkView: View {
         .purlaySurface(.floatingControl, in: .rect(cornerRadius: Radius.radiusOverlay))
         .padding(.horizontal, Spacing.space4)
         .padding(.bottom, Spacing.space2)
+    }
+
+    /// The projects My Work's items belong to whose statuses are not read yet: their names fill the Work Status column.
+    private var projectsWithoutDetail: [Uuid] {
+        Array(Set(model.myWorkItems.compactMap(\.projectId))).filter { model.projectDetails[$0] == nil }
+            .sorted { $0.description < $1.description }
+    }
+
+    private func loadMissingDetails() async {
+        for projectID in projectsWithoutDetail {
+            await model.loadProjectDetail(projectID)
+        }
     }
 
     private func statusFor(item: WorkItem) -> ProjectStatus? {

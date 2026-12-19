@@ -123,11 +123,19 @@ struct ProjectBoardColumnView: View {
         return meter.placesLeft == 0
     }
 
+    #if !os(macOS)
+    @ScaledMetric(relativeTo: .body) private var textScale: Double = 1
+    #endif
+
     private var columnWidth: Double {
         #if os(macOS)
         return Size.sizeSwitcher
         #else
-        return horizontalSizeClass == .regular ? Size.sizeSwitcher : Size.sizeBoardColumnNarrow
+        let isRegular = horizontalSizeClass == .regular
+        let base = isRegular ? Size.sizeSwitcher : Size.sizeBoardColumnNarrow
+        // Cards' words grow with the person's text size and the column with them: on iPad up to twice its width, on a
+        // phone only as far as one column still fits the screen, so a card is never read through a scroll.
+        return min(base * textScale, base * (isRegular ? 2 : 1.2))
         #endif
     }
 

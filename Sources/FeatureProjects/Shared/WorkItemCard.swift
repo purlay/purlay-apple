@@ -188,10 +188,7 @@ struct WorkItemCard<MenuItems: View>: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: density == .compact ? Spacing.space1 : Spacing.space2) {
             Text(item.title)
-                .font(
-                    .system(
-                        size: density == .spacious ? Typography.heading.size : Typography.body.size, weight: .semibold)
-                )
+                .purlayFont(density == .spacious ? Typography.heading : Typography.body, weight: .semibold)
                 .foregroundStyle(isDone ? Brand.inkSubtle : Brand.ink)
                 .strikethrough(isDone)
                 .lineLimit(density == .compact ? 1 : 2)
