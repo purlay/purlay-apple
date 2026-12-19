@@ -11,6 +11,75 @@
         }
       }
     },
+    "%@ to %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ – %@"
+          }
+        }
+      }
+    },
+    "%@, %lld items": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@, %lld item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@, %lld items"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %lld iş"
+          }
+        }
+      }
+    },
+    "%@, today, %lld items": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@, today, %lld item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@, today, %lld items"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, bugün, %lld iş"
+          }
+        }
+      }
+    },
     "%lld commits": {
       "localizations": {
         "en": {
@@ -326,6 +395,35 @@
         }
       }
     },
+    "+%lld more items": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "+%lld more item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "+%lld more items"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld iş daha"
+          }
+        }
+      }
+    },
     "A message holds at most %lld files. The rest were not added.": {
       "localizations": {
         "en": {
@@ -389,6 +487,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bir iş kalemi ekleyin…"
+          }
+        }
+      }
+    },
+    "Add an item due %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son tarihi %@ olan iş ekleyin"
           }
         }
       }
@@ -541,6 +650,17 @@
         }
       }
     },
+    "Change Dates": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarihleri Değiştir"
+          }
+        }
+      }
+    },
     "Channels": {
       "localizations": {
         "tr": {
@@ -568,6 +688,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bağlantınızı kontrol edin, sonra yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Clear Dates": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarihleri Temizle"
           }
         }
       }
@@ -611,6 +742,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bağlanıyor…"
+          }
+        }
+      }
+    },
+    "Copy ID": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kimliği Kopyala"
           }
         }
       }
@@ -1035,6 +1177,17 @@
         }
       }
     },
+    "Drag an item from No Dates onto a day, or use + on a day to add one.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarihi olmayan bir işi bir güne sürükleyin ya da bir günün + düğmesiyle iş ekleyin."
+          }
+        }
+      }
+    },
     "Due Date": {
       "extractionState": "manual",
       "localizations": {
@@ -1057,6 +1210,17 @@
         }
       }
     },
+    "Due · started %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son tarih · başlangıç %@"
+          }
+        }
+      }
+    },
     "Estimate": {
       "extractionState": "manual",
       "localizations": {
@@ -1064,6 +1228,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tahmin"
+          }
+        }
+      }
+    },
+    "Everything has a date.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her işin bir tarihi var."
           }
         }
       }
@@ -1095,6 +1270,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yalnızca sunucu adresini yazın, yol eklemeden."
+          }
+        }
+      }
+    },
+    "Go to Today": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugüne Git"
           }
         }
       }
@@ -1151,6 +1337,17 @@
         }
       }
     },
+    "Items on %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ günündeki işler"
+          }
+        }
+      }
+    },
     "Items without a project, including quick tasks and triage notes, live here.": {
       "extractionState": "manual",
       "localizations": {
@@ -1158,6 +1355,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hızlı görevler ve ayrıştırma notları dahil bir projeye bağlı olmayan işler burada durur."
+          }
+        }
+      }
+    },
+    "Items without a start or a due date.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç ya da son tarihi olmayan işler."
+          }
+        }
+      }
+    },
+    "Items without a start or a due date. Drag one onto a day to make it due then.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç ya da son tarihi olmayan işler. Birini bir güne sürükleyerek son tarihini o gün yapabilirsiniz."
           }
         }
       }
@@ -1308,6 +1527,50 @@
         }
       }
     },
+    "Month": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ay"
+          }
+        }
+      }
+    },
+    "Move a Day Earlier": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir Gün Öne Al"
+          }
+        }
+      }
+    },
+    "Move a Day Later": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir Gün İleri Al"
+          }
+        }
+      }
+    },
+    "Move to Today": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugüne Taşı"
+          }
+        }
+      }
+    },
     "Muted": {
       "localizations": {
         "tr": {
@@ -1361,7 +1624,51 @@
         }
       }
     },
+    "New item due %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ için yeni iş"
+          }
+        }
+      }
+    },
+    "Next Month": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonraki Ay"
+          }
+        }
+      }
+    },
+    "Next Week": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonraki Hafta"
+          }
+        }
+      }
+    },
     "No Date": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarih Yok"
+          }
+        }
+      }
+    },
+    "No Dates": {
       "extractionState": "manual",
       "localizations": {
         "tr": {
@@ -1454,6 +1761,39 @@
         }
       }
     },
+    "Nothing due": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son tarihi gelen iş yok"
+          }
+        }
+      }
+    },
+    "Nothing is dated in %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ için tarihli iş yok"
+          }
+        }
+      }
+    },
+    "Nothing on this day.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu günde iş yok."
+          }
+        }
+      }
+    },
     "Off Track": {
       "extractionState": "manual",
       "localizations": {
@@ -1461,6 +1801,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gecikmede"
+          }
+        }
+      }
+    },
+    "On %@, %lld more items": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "On %@, %lld more item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "On %@, %lld more items"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ günü %lld iş daha"
           }
         }
       }
@@ -1482,6 +1851,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çevrimiçi"
+          }
+        }
+      }
+    },
+    "Open Item": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşi Aç"
           }
         }
       }
@@ -1572,6 +1952,28 @@
         }
       }
     },
+    "Previous Month": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki Ay"
+          }
+        }
+      }
+    },
+    "Previous Week": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki Hafta"
+          }
+        }
+      }
+    },
     "Priority": {
       "extractionState": "manual",
       "localizations": {
@@ -1643,6 +2045,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hesabınızın silinip silinmediği anlaşılamadı: yanıt gelmedi. Bağlantınızı kontrol edip yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Range": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görünüm"
           }
         }
       }
@@ -1786,6 +2199,17 @@
         }
       }
     },
+    "Show Spans": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Süreleri Göster"
+          }
+        }
+      }
+    },
     "Sign Out Everywhere": {
       "localizations": {
         "tr": {
@@ -1885,6 +2309,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Başlangıç Tarihi"
+          }
+        }
+      }
+    },
+    "Starts · due %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlıyor · son tarih %@"
           }
         }
       }
@@ -2254,6 +2689,17 @@
         }
       }
     },
+    "Today, %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugün, %@"
+          }
+        }
+      }
+    },
     "Too many attempts. Wait a moment and try again.": {
       "localizations": {
         "tr": {
@@ -2410,6 +2856,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tarayıcı bekleniyor…"
+          }
+        }
+      }
+    },
+    "Week": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hafta"
+          }
+        }
+      }
+    },
+    "Week of %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ haftası"
           }
         }
       }
@@ -2749,6 +3217,17 @@
         }
       }
     },
+    "due %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "son tarih %@"
+          }
+        }
+      }
+    },
     "edited": {
       "localizations": {
         "tr": {
@@ -2819,6 +3298,17 @@
         }
       }
     },
+    "starts %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "başlangıç %@"
+          }
+        }
+      }
+    },
     "“%@” is at its limit of %lld. Finish or move an item there first.": {
       "extractionState": "manual",
       "localizations": {
@@ -2844,6 +3334,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "“%@” sınırında (%lld). Önce oradaki bir işi bitirin ya da taşıyın."
+          }
+        }
+      }
+    },
+    "⌥← and ⌥→ move the chosen item a day.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌥← ve ⌥→ seçili işi bir gün kaydırır."
           }
         }
       }
