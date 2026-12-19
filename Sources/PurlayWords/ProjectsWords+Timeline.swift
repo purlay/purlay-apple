@@ -22,7 +22,7 @@ extension ProjectsWords {
         "Start assumed from the estimate", bundle: .module)
     public static let timelineOpenItem = LocalizedStringResource("Open Item", bundle: .module)
     public static let timelineCopyID = LocalizedStringResource("Copy ID", bundle: .module)
-    public static let timelineUndo = LocalizedStringResource("Undo", bundle: .module)
+    public static let timelineUndo = SharedWords.undo
     public static let timelineChangeDates = LocalizedStringResource("Change Dates", bundle: .module)
     public static let timelineMoveEarlier = LocalizedStringResource("Move One Day Earlier", bundle: .module)
     public static let timelineMoveLater = LocalizedStringResource("Move One Day Later", bundle: .module)

@@ -11,4 +11,5 @@ extension SharedWords {
 
     /// These verbs, so a test can look at each in every language.
     public static let fixedActions: [LocalizedStringResource] = [close, remove, archive, sendNow]
+    public static let undo = LocalizedStringResource("Undo", bundle: .module)
 }

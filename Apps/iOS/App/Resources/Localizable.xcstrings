@@ -2564,17 +2564,6 @@
         }
       }
     },
-    "Undo": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Geri Al"
-          }
-        }
-      }
-    },
     "Unfinished messages appear here so you can pick up anytime.": {
       "localizations": {
         "tr": {

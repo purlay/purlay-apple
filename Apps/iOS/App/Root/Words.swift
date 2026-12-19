@@ -397,7 +397,7 @@ enum Words {
     static let markSavedDone = ProjectsWords.markDone
     static let removeSaved = SharedWords.remove
     static let removedFromSaved = LocalizedStringResource("Removed from Saved")
-    static let undo = LocalizedStringResource("Undo")
+    static let undo = SharedWords.undo
     /// The card that asks, once and in context, before the system asks to send notifications.
     static let notificationsTitle = LocalizedStringResource("Never Miss a Mention")
     static let notificationsDetail = LocalizedStringResource(
