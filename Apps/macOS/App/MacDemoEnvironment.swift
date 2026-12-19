@@ -1316,13 +1316,17 @@ private actor MacDemoBackend {
     private static func defaultStatuses(seed: Int) -> [ProjectStatus] {
         [
             ProjectStatus(
-                category: .`open`, glyph: .dashed, id: uuid(seed + 1), name: "Backlog", position: 0, tone: .neutral),
+                category: .`open`, glyph: .dashed, id: uuid(seed + 1), name: "Backlog", position: 0, tone: .neutral,
+                wipLimit: nil, wipMode: .soft),
             ProjectStatus(
-                category: .`open`, glyph: .half, id: uuid(seed + 2), name: "In Progress", position: 1, tone: .blue),
+                category: .`open`, glyph: .half, id: uuid(seed + 2), name: "In Progress", position: 1, tone: .blue,
+                wipLimit: 3, wipMode: .soft),
             ProjectStatus(
-                category: .`open`, glyph: .threeQuarters, id: uuid(seed + 3), name: "Review", position: 2, tone: .violet
-            ),
-            ProjectStatus(category: .done, glyph: .check, id: uuid(seed + 4), name: "Done", position: 3, tone: .green),
+                category: .`open`, glyph: .threeQuarters, id: uuid(seed + 3), name: "Review", position: 2, tone: .teal,
+                wipLimit: 2, wipMode: .hard),
+            ProjectStatus(
+                category: .done, glyph: .check, id: uuid(seed + 4), name: "Done", position: 3, tone: .green,
+                wipLimit: nil, wipMode: .soft),
         ]
     }
 

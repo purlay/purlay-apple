@@ -53,6 +53,10 @@ public struct Notice: Equatable, Identifiable, Sendable {
         case awayFailed
         case groupFailed
         case projectFailed
+        /// A Board column held at its limit refused one more item (`WIP_LIMIT_REACHED`, D-396).
+        case wipLimitReached(status: String, limit: Int)
+        /// An item cannot be finished while what blocks it is open (`BLOCKED_BY_OPEN_ITEM`).
+        case blockedByOpenItem
         case joinFailed
         case leaveFailed
         case lastMember
@@ -310,6 +314,11 @@ public final class AppModel {
     public internal(set) var myWorkItems: [WorkItem] = []
     public internal(set) var myWorkPlacements: [String: MyWorkPlacement] = [:]
     public internal(set) var myWorkBlocked: [String: BlockedBy] = [:]
+    /// What the person finished in the last seven days of the workspace's calendar, newest first (D-413).
+    public internal(set) var doneLatelyItems: [WorkItem] = []
+    public internal(set) var doneLatelyStatus: InboxStatus = .idle
+    /// A project's items reached the read limit (1 000): the screen says there are more (UX §Projects).
+    public internal(set) var workItemsTruncated = false
     public internal(set) var workItemsStatus: InboxStatus = .idle
     public internal(set) var workItemsByProject: [Uuid: [WorkItem]] = [:]
     public internal(set) var noProjectItems: [WorkItem] = []
@@ -319,6 +328,7 @@ public final class AppModel {
     var linkPreviewFailures: [String: Date] = [:]
     var projectsGeneration = 0
     var myWorkGeneration = 0
+    var doneLatelyGeneration = 0
     var workItemsGeneration = 0
     public internal(set) var unresolvedChannelID: Uuid?
     public internal(set) var unresolvedItems: [Message] = []

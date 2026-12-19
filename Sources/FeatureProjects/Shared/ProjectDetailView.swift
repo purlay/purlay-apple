@@ -124,6 +124,29 @@ struct ProjectDetailView: View {
                         )
                     } else if viewModel.viewMode == .board && !sortedStatuses.isEmpty {
                         boardContent(availableWidth: contentWidth)
+                    } else if viewModel.viewMode == .timeline {
+                        ProjectTimelineView(
+                            model: model,
+                            projectID: projectID,
+                            items: filteredItems,
+                            statuses: sortedStatuses,
+                            viewModel: viewModel,
+                            availableWidth: contentWidth,
+                            isCompact: isCompact,
+                            onInspect: onInspect
+                        )
+                    } else if viewModel.viewMode == .calendar {
+                        ProjectCalendarView(
+                            model: model,
+                            projectID: projectID,
+                            items: filteredItems,
+                            statuses: sortedStatuses,
+                            viewModel: viewModel,
+                            availableWidth: contentWidth,
+                            isCompact: isCompact,
+                            onInspect: onInspect,
+                            onNewWorkItem: onNewWorkItem
+                        )
                     } else {
                         listContent(availableWidth: contentWidth)
                     }

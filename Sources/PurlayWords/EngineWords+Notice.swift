@@ -86,6 +86,12 @@ extension EngineWords {
         case .awayFailed: LocalizedStringResource("Could not change your away status. Try again.", bundle: .module)
         case .groupFailed: LocalizedStringResource("Could not change your groups. Try again.", bundle: .module)
         case .projectFailed: LocalizedStringResource("Could not update that project item. Try again.", bundle: .module)
+        case .wipLimitReached(let status, let limit):
+            LocalizedStringResource(
+                "“\(status)” is at its limit of \(limit). Finish or move an item there first.", bundle: .module)
+        case .blockedByOpenItem:
+            LocalizedStringResource(
+                "This item waits on open work. Finish what blocks it first.", bundle: .module)
         case .joinFailed:
             LocalizedStringResource("Could not open that. Check your connection and try again.", bundle: .module)
         case .leaveFailed:

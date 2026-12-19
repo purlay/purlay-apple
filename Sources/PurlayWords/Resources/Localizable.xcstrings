@@ -509,6 +509,17 @@
         }
       }
     },
+    "Calendar": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Takvim"
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "tr": {
@@ -2109,6 +2120,17 @@
         }
       }
     },
+    "This item waits on open work. Finish what blocks it first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iş açık işleri bekliyor. Önce onu engelleyeni bitirin."
+          }
+        }
+      }
+    },
     "This kind of file is not accepted.": {
       "localizations": {
         "tr": {
@@ -2196,6 +2218,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Konular"
+          }
+        }
+      }
+    },
+    "Timeline": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaman Çizelgesi"
           }
         }
       }
@@ -2782,6 +2815,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "yeniden açıldı"
+          }
+        }
+      }
+    },
+    "“%@” is at its limit of %lld. Finish or move an item there first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "“%@” is at its limit of %lld item. Finish or move it first."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "“%@” is at its limit of %lld items. Finish or move one first."
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” sınırında (%lld). Önce oradaki bir işi bitirin ya da taşıyın."
           }
         }
       }

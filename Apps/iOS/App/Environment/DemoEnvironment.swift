@@ -2140,14 +2140,17 @@ private actor DemoBackend {
     private static func defaultStatuses(seedBase: Int) -> [ProjectStatus] {
         [
             ProjectStatus(
-                category: .`open`, glyph: .dashed, id: uuid(seedBase + 1), name: "Backlog", position: 0, tone: .neutral),
+                category: .`open`, glyph: .dashed, id: uuid(seedBase + 1), name: "Backlog", position: 0, tone: .neutral,
+                wipLimit: nil, wipMode: .soft),
             ProjectStatus(
-                category: .`open`, glyph: .half, id: uuid(seedBase + 2), name: "In Progress", position: 1, tone: .blue),
+                category: .`open`, glyph: .half, id: uuid(seedBase + 2), name: "In Progress", position: 1, tone: .blue,
+                wipLimit: 3, wipMode: .soft),
             ProjectStatus(
                 category: .`open`, glyph: .threeQuarters, id: uuid(seedBase + 3), name: "Review", position: 2,
-                tone: .violet),
+                tone: .teal, wipLimit: 2, wipMode: .hard),
             ProjectStatus(
-                category: .done, glyph: .check, id: uuid(seedBase + 4), name: "Done", position: 3, tone: .green),
+                category: .done, glyph: .check, id: uuid(seedBase + 4), name: "Done", position: 3, tone: .green,
+                wipLimit: nil, wipMode: .soft),
         ]
     }
 

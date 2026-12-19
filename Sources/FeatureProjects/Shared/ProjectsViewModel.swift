@@ -11,6 +11,8 @@ public final class ProjectsViewModel {
     public enum ViewMode: String, CaseIterable, Identifiable, Hashable, Sendable {
         case list
         case board
+        case timeline
+        case calendar
 
         public var id: String { rawValue }
 
@@ -18,6 +20,8 @@ public final class ProjectsViewModel {
             switch self {
             case .list: ProjectsWords.listMode
             case .board: ProjectsWords.boardMode
+            case .timeline: ProjectsWords.timelineMode
+            case .calendar: ProjectsWords.calendarMode
             }
         }
 
@@ -25,8 +29,13 @@ public final class ProjectsViewModel {
             switch self {
             case .list: "list.bullet"
             case .board: "rectangle.split.3x1"
+            case .timeline: "chart.bar.xaxis"
+            case .calendar: "calendar"
             }
         }
+
+        /// The List and the Board read the density; the Timeline and the Calendar keep their own rows (D-436).
+        public var usesDensity: Bool { self == .list || self == .board }
     }
 
     public enum CardDensity: String, CaseIterable, Identifiable, Hashable, Sendable {

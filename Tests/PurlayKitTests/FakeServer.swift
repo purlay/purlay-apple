@@ -1588,12 +1588,17 @@ final class FakeServer: HTTPTransport {
     static func defaultProjectStatuses() -> [ProjectStatus] {
         [
             ProjectStatus(
-                category: .`open`, glyph: .dashed, id: idAt(43_001), name: "Backlog", position: 0, tone: .neutral),
+                category: .`open`, glyph: .dashed, id: idAt(43_001), name: "Backlog", position: 0, tone: .neutral,
+                wipLimit: nil, wipMode: .soft),
             ProjectStatus(
-                category: .`open`, glyph: .half, id: idAt(43_002), name: "In Progress", position: 1, tone: .blue),
+                category: .`open`, glyph: .half, id: idAt(43_002), name: "In Progress", position: 1, tone: .blue,
+                wipLimit: nil, wipMode: .soft),
             ProjectStatus(
-                category: .`open`, glyph: .threeQuarters, id: idAt(43_003), name: "Review", position: 2, tone: .violet),
-            ProjectStatus(category: .done, glyph: .check, id: idAt(43_004), name: "Done", position: 3, tone: .green),
+                category: .`open`, glyph: .threeQuarters, id: idAt(43_003), name: "Review", position: 2, tone: .violet,
+                wipLimit: nil, wipMode: .soft),
+            ProjectStatus(
+                category: .done, glyph: .check, id: idAt(43_004), name: "Done", position: 3, tone: .green,
+                wipLimit: nil, wipMode: .soft),
         ]
     }
 

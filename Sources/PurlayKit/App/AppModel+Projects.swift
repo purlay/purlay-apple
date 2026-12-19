@@ -2,7 +2,7 @@ import Foundation
 import PurlayContract
 
 extension AppModel {
-    // MARK: The projects module (0.10.2)
+    // MARK: The projects module (server 0.16.0)
 
     public var projectsAvailable: Bool { hasModule(.projects) }
 
@@ -49,7 +49,8 @@ extension AppModel {
             _ = await (projectsTask, overviewTask, dashboardTask)
         case .myWork:
             async let myWorkTask: Void = reloadMyWork()
-            _ = await (projectsTask, overviewTask, myWorkTask)
+            async let doneTask: Void = reloadDoneLately()
+            _ = await (projectsTask, overviewTask, myWorkTask, doneTask)
         case .noProject:
             async let itemsTask: Void = reloadWorkItems(projectID: nil)
             _ = await (projectsTask, overviewTask, itemsTask)
@@ -135,27 +136,113 @@ extension AppModel {
         }
     }
 
+    /// The most items a project's screen reads, page by page; past it the screen says there are more (UX §Projects).
+    public static let workItemsReadLimit = 1_000
+
     public func reloadWorkItems(projectID: Uuid?) async {
         guard let api, let workspace else { return }
         workItemsGeneration += 1
         let generation = workItemsGeneration
         workItemsStatus = .loading
         do {
-            let query = WorkItemQuery(
-                limit: ContractConstants.pageLimit.default,
-                project: projectID?.value ?? "none")
-            let page = try await api.listWorkItems(workspaceId: workspace.id.value, query: query)
-            guard generation == workItemsGeneration else { return }
+            var items: [WorkItem] = []
+            var blocked: [String: BlockedBy] = [:]
+            var cursor: String?
+            var truncated = false
+            repeat {
+                let query = WorkItemQuery(
+                    after: cursor,
+                    limit: ContractConstants.pageLimit.max,
+                    project: projectID?.value ?? "none")
+                let page = try await api.listWorkItems(workspaceId: workspace.id.value, query: query)
+                guard generation == workItemsGeneration else { return }
+                items += page.data
+                if let pageBlocked = page.blocked { blocked.merge(pageBlocked) { _, new in new } }
+                cursor = page.nextCursor
+                if items.count >= Self.workItemsReadLimit {
+                    truncated = cursor != nil || items.count > Self.workItemsReadLimit
+                    items = Array(items.prefix(Self.workItemsReadLimit))
+                    break
+                }
+            } while cursor != nil
             if let projectID {
-                workItemsByProject[projectID] = page.data
+                workItemsByProject[projectID] = items
             } else {
-                noProjectItems = page.data
+                noProjectItems = items
             }
-            if let blocked = page.blocked { myWorkBlocked.merge(blocked) { _, new in new } }
+            workItemsTruncated = truncated
+            myWorkBlocked.merge(blocked) { _, new in new }
             workItemsStatus = .loaded
         } catch {
             guard generation == workItemsGeneration else { return }
             workItemsStatus = .failed
+        }
+    }
+
+    /// What the person finished in the last seven days by the workspace's calendar, newest first (D-413).
+    public func reloadDoneLately() async {
+        guard let api, let workspace else { return }
+        doneLatelyGeneration += 1
+        let generation = doneLatelyGeneration
+        doneLatelyStatus = .loading
+        let from = ProjectDateKey.startOfDay(daysBefore: 6, today: projectsTodayKey, timeZoneIdentifier: workspaceTimeZone)
+        do {
+            let page = try await api.listMyWork(
+                workspaceId: workspace.id.value,
+                query: MyWorkQuery(
+                    completedFrom: Timestamp(from), limit: ContractConstants.pageLimit.max, state: .done))
+            guard generation == doneLatelyGeneration else { return }
+            doneLatelyItems = page.data.sorted {
+                ($0.completedAt?.date ?? $0.updatedAt.date) > ($1.completedAt?.date ?? $1.updatedAt.date)
+            }
+            if let blocked = page.blocked { myWorkBlocked.merge(blocked) { _, new in new } }
+            doneLatelyStatus = .loaded
+        } catch {
+            guard generation == doneLatelyGeneration else { return }
+            doneLatelyStatus = .failed
+        }
+    }
+
+    /// Sets a Board column's work-in-progress limit: `nil` takes it away; `hard` lets the server refuse one more (D-396).
+    /// The project's statuses are sent whole, as the server takes them.
+    @discardableResult
+    public func setWipLimit(projectID: Uuid, statusID: Uuid, limit: Int?, mode: WipMode) async -> Bool {
+        guard let api, let workspace, let detail = projectDetails[projectID] else { return false }
+        if let limit, !(1...99).contains(limit) { return false }
+        let statuses = detail.statuses.sorted { $0.position < $1.position }.map { status in
+            let changed = status.id == statusID
+            return PutProjectStatusesRequest.StatusesItem(
+                category: status.category,
+                glyph: PutProjectStatusesRequest.StatusesItem.Glyph(rawValue: status.glyph.rawValue),
+                id: status.id,
+                name: status.name,
+                tone: PutProjectStatusesRequest.StatusesItem.Tone(rawValue: status.tone.rawValue),
+                wipLimit: changed ? limit : status.wipLimit,
+                wipMode: PutProjectStatusesRequest.StatusesItem.WipMode(
+                    rawValue: (changed ? mode : status.wipMode).rawValue))
+        }
+        do {
+            projectDetails[projectID] = try await api.putProjectStatuses(
+                workspaceId: workspace.id.value, projectId: projectID.value,
+                body: PutProjectStatusesRequest(statuses: statuses))
+            return true
+        } catch {
+            say(.projectFailed)
+            return false
+        }
+    }
+
+    /// The words for a refused change to an item: the server's reason when the person can act on it.
+    func sayWorkItemRefusal(_ error: any Error, projectID: Uuid?) {
+        guard let api = error as? APIError else { return say(.projectFailed) }
+        if api.code == .wipLimitReached, let refusal = api.wipLimitReached {
+            let statuses = projectID.flatMap { projectDetails[$0] }?.statuses ?? []
+            let name = statuses.first { $0.id == refusal.statusId }?.name ?? ""
+            say(.wipLimitReached(status: name, limit: refusal.limit))
+        } else if api.code == .blockedByOpenItem {
+            say(.blockedByOpenItem)
+        } else {
+            say(.projectFailed)
         }
     }
 
@@ -255,6 +342,7 @@ extension AppModel {
         typeID: Uuid? = nil,
         assigneeID: Uuid? = nil,
         priority: WorkItemPriority = .none,
+        startsOn: String? = nil,
         dueOn: String? = nil,
         parentID: Uuid? = nil
     ) async -> WorkItem? {
@@ -272,6 +360,7 @@ extension AppModel {
                     parentId: parentID,
                     priority: CreateWorkItemRequest.Priority(rawValue: priority.rawValue),
                     projectId: projectID,
+                    startsOn: startsOn.map { .some($0) },
                     statusId: statusID,
                     title: trimmed,
                     typeId: typeID))
@@ -334,7 +423,7 @@ extension AppModel {
         } catch {
             guard context == contextGeneration else { return nil }
             applyWorkItemUpdate(item)
-            say(.projectFailed)
+            sayWorkItemRefusal(error, projectID: item.projectId)
             return nil
         }
     }
@@ -570,6 +659,10 @@ extension AppModel {
         myWorkPlacements = [:]
         myWorkBlocked = [:]
         myWorkStatus = .idle
+        doneLatelyGeneration += 1
+        doneLatelyItems = []
+        doneLatelyStatus = .idle
+        workItemsTruncated = false
         workItemsByProject = [:]
         noProjectItems = []
         workItemsStatus = .idle

@@ -52,7 +52,8 @@ struct GeneratorTests {
                 + #""wipMode":{"anyOf":[{"const":"soft","type":"string"},{"const":"hard","type":"string"}]}}}"#)
         #expect(
             text.contains(
-                "self.wipLimit = container.contains(.wipLimit) ? try container.decode(Int?.self, forKey: .wipLimit) : nil"))
+                "self.wipLimit = container.contains(.wipLimit) ? try container.decode(Int?.self, forKey: .wipLimit) : nil"
+            ))
         #expect(text.contains("container.contains(.wipMode) ?"))
         #expect(text.contains(": .soft"))
         #expect(text.contains("self.id = try container.decode(String.self, forKey: .id)"))

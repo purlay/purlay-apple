@@ -3,7 +3,7 @@ import PurlayTokens
 import PurlayWords
 import SwiftUI
 
-/// Underline view-mode switcher (`Board` | `List`) paired with a right-aligned Card Density menu.
+/// Underline view-mode switcher (`List` | `Board` | `Timeline` | `Calendar`) paired with a right-aligned Card Density menu.
 struct ProjectViewModeTabBar: View {
     @Binding var viewMode: ProjectsViewModel.ViewMode
     @Binding var cardDensity: ProjectsViewModel.CardDensity
@@ -14,7 +14,7 @@ struct ProjectViewModeTabBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var modes: [ProjectsViewModel.ViewMode] {
-        [.board, .list]
+        ProjectsViewModel.ViewMode.allCases
     }
 
     private var isCompactWidth: Bool {
@@ -51,37 +51,43 @@ struct ProjectViewModeTabBar: View {
 
             Spacer(minLength: Spacing.space2)
 
-            PurlayDropdownMenu(arrowEdge: .bottom, minWidth: 176) { isOpen in
-                ProjectsMenuChipLabel(isActive: isOpen, compact: true, minHeight: densityMinHeight) {
-                    HStack(spacing: Spacing.space1_5) {
-                        Image(systemName: "rectangle.grid.1x2")
-                        if !isCompactWidth {
-                            Text(ProjectsWords.density)
-                            Image(systemName: "chevron.down")
-                                .font(.caption2)
-                                .rotationEffect(.degrees(isOpen ? 180 : 0))
-                                .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isOpen)
-                        }
-                    }
-                }
-            } content: { dismiss in
-                ForEach(ProjectsViewModel.CardDensity.allCases) { density in
-                    PurlayDropdownItem(isSelected: cardDensity == density) {
-                        cardDensity = density
-                        dismiss()
-                    } label: {
-                        Text(density.title)
-                    }
-                }
+            if viewMode.usesDensity {
+                densityMenu
             }
-            .accessibilityLabel(ProjectsWords.density)
-            .padding(.bottom, Spacing.space1_5)
         }
         .background(alignment: .bottom) {
             Rectangle()
                 .fill(Brand.workDivider)
                 .frame(height: Stroke.strokeHairline)
         }
+    }
+
+    private var densityMenu: some View {
+        PurlayDropdownMenu(arrowEdge: .bottom, minWidth: 176) { isOpen in
+            ProjectsMenuChipLabel(isActive: isOpen, compact: true, minHeight: densityMinHeight) {
+                HStack(spacing: Spacing.space1_5) {
+                    Image(systemName: "rectangle.grid.1x2")
+                    if !isCompactWidth {
+                        Text(ProjectsWords.density)
+                        Image(systemName: "chevron.down")
+                            .font(.caption2)
+                            .rotationEffect(.degrees(isOpen ? 180 : 0))
+                            .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isOpen)
+                    }
+                }
+            }
+        } content: { dismiss in
+            ForEach(ProjectsViewModel.CardDensity.allCases) { density in
+                PurlayDropdownItem(isSelected: cardDensity == density) {
+                    cardDensity = density
+                    dismiss()
+                } label: {
+                    Text(density.title)
+                }
+            }
+        }
+        .accessibilityLabel(ProjectsWords.density)
+        .padding(.bottom, Spacing.space1_5)
     }
 
     private func tabButton(for mode: ProjectsViewModel.ViewMode) -> some View {
