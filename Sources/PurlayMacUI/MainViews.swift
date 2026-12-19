@@ -21,8 +21,10 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
     @State private var forward = true
     @State private var columns = NavigationSplitViewVisibility.automatic
     @State private var widths = WindowLayout.Widths()
-    /// Kept with the window, so a sidebar the window folded comes back after a relaunch, as the split view restores the fold.
-    @SceneStorage("sidebar.foldedForRoom") private var sidebarFoldedForRoom = false
+    /// Kept with the window, so a sidebar folded for room comes back after a relaunch, as the split view restores the fold:
+    /// the window's width when it folded (none below zero), and whether an inspector was open then.
+    @SceneStorage("sidebar.foldedAtWidth") private var sidebarFoldedAtWidth = -1.0
+    @SceneStorage("sidebar.foldedWithInspector") private var sidebarFoldedWithInspector = false
     /// The window is being resized by the person: a sidebar hidden meanwhile is the split view's doing.
     @State private var liveResizing = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -91,13 +93,26 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
                 foldSidebarIfNeeded(fold)
             }
             .onChange(of: columns) { previous, visibility in
-                var decision = WindowLayout.SidebarFold(foldedForRoom: sidebarFoldedForRoom)
+                var decision = sidebarFold
                 decision.columnsChanged(from: previous, to: visibility, fold: fold, resizing: liveResizing)
-                sidebarFoldedForRoom = decision.foldedForRoom
+                sidebarFold = decision
             }
     }
 
     private var fold: WindowLayout.Fold { WindowLayout.Fold(widths: widths, inspector: inspectorPresented) }
+
+    /// The fold decision, as the scene keeps it.
+    private var sidebarFold: WindowLayout.SidebarFold {
+        get {
+            WindowLayout.SidebarFold(
+                foldedAt: sidebarFoldedAtWidth >= 0 ? sidebarFoldedAtWidth : nil,
+                withInspector: sidebarFoldedWithInspector)
+        }
+        nonmutating set {
+            sidebarFoldedAtWidth = newValue.foldedAt ?? -1
+            sidebarFoldedWithInspector = newValue.withInspector
+        }
+    }
 
     private var columnsView: some View {
         NavigationSplitView(columnVisibility: $columns) {
@@ -138,9 +153,9 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
     /// inspector is open, and brings it back after, rather than clipping one column under the next; a sidebar the split view
     /// folded itself comes back with the room too. One the person hid stays hidden (`WindowLayout.SidebarFold`).
     private func foldSidebarIfNeeded(_ fold: WindowLayout.Fold) {
-        var decision = WindowLayout.SidebarFold(foldedForRoom: sidebarFoldedForRoom)
+        var decision = sidebarFold
         let next = decision.roomChanged(fold, visibility: columns)
-        sidebarFoldedForRoom = decision.foldedForRoom
+        sidebarFold = decision
         if let next { columns = next }
     }
 
@@ -427,9 +442,17 @@ enum WindowLayout {
     /// Who hid the sidebar, so the window brings back only a sidebar hidden for want of room: one this window folded for an
     /// inspector, or one the split view folded itself as the window narrowed. A sidebar the person hid stays hidden.
     struct SidebarFold: Equatable {
-        private(set) var foldedForRoom = false
+        /// The window's width when the sidebar was folded for room; nil when it was not (shown, or hidden by the person).
+        private(set) var foldedAt: Double?
+        /// The inspector was open when it was folded: closing it gives the room back.
+        private(set) var withInspector = false
 
-        init(foldedForRoom: Bool = false) { self.foldedForRoom = foldedForRoom }
+        init(foldedAt: Double? = nil, withInspector: Bool = false) {
+            self.foldedAt = foldedAt
+            self.withInspector = withInspector
+        }
+
+        var foldedForRoom: Bool { foldedAt != nil }
 
         /// The split view's columns changed. Hidden while there is no room for it, or while the window is being resized
         /// (when no one can press the sidebar button), the sidebar was folded for room; hidden while it fits, the person
@@ -440,24 +463,36 @@ enum WindowLayout {
         ) {
             guard visibility != previous else { return }
             if visibility == .detailOnly {
-                if !foldedForRoom { foldedForRoom = fold.crowded || resizing }
+                if foldedAt == nil, fold.crowded || resizing { mark(fold) }
             } else {
-                foldedForRoom = false
+                foldedAt = nil
+                withInspector = false
             }
         }
 
-        /// The room changed: the columns the window should now show, or nil to leave them.
+        /// The room changed: the columns the window should now show, or nil to leave them. A sidebar folded for room comes
+        /// back once the columns fit and the window is wider than where it folded (the split view's own fold happens at a
+        /// width of its choosing, so a width merely not crowded by this reckoning is not yet room), or once the inspector
+        /// it was folded for has closed.
         mutating func roomChanged(
             _ fold: Fold, visibility: NavigationSplitViewVisibility
         ) -> NavigationSplitViewVisibility? {
             if fold.foldsSidebar {
                 guard visibility != .detailOnly else { return nil }
-                foldedForRoom = true
+                mark(fold)
                 return .detailOnly
             }
-            guard foldedForRoom, fold.unfolds else { return nil }
-            foldedForRoom = false
+            guard let width = foldedAt, fold.unfolds,
+                fold.widths.window > width || (withInspector && !fold.inspector)
+            else { return nil }
+            foldedAt = nil
+            withInspector = false
             return .all
+        }
+
+        private mutating func mark(_ fold: Fold) {
+            foldedAt = fold.widths.window
+            withInspector = fold.inspector
         }
     }
 }

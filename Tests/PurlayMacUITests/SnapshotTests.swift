@@ -381,6 +381,15 @@ extension SnapshotTests {
         _ = try draw(UnresolvedPageView(model: m), width: 760, height: 560, named: "open-topics-markdown")
     }
 
+    @Test("the message the keyboard chose shows its actions, More among them, without a pointer")
+    func keyboardRowActions() throws {
+        let m = workspaceWindow()
+        _ = try draw(
+            MessageRow(message: message(1, "Klavyeyle seçilen mesaj", at: 5), model: m, keyboard: true)
+                .frame(width: 640),
+            width: 640, height: 120, named: "keyboard-row")
+    }
+
     @Test("the thread's message box keeps every control whole at the inspector's widths")
     func threadComposerWidths() throws {
         let m = workspaceWindow()

@@ -52,6 +52,16 @@ struct UXFixMacTests {
         #expect(late.roomChanged(fold(window: 1_180), visibility: .detailOnly) == .all)
     }
 
+    @Test("a sidebar the split view folded where this window saw room waits for a wider window, not the next resize")
+    func splitViewFoldWaitsForRoom() {
+        var decision = WindowLayout.SidebarFold()
+        decision.columnsChanged(from: .all, to: .detailOnly, fold: fold(window: 1_060), resizing: true)
+        #expect(decision.foldedForRoom)
+        #expect(decision.roomChanged(fold(window: 1_050), visibility: .detailOnly) == nil)
+        #expect(decision.roomChanged(fold(window: 1_060), visibility: .detailOnly) == nil)
+        #expect(decision.roomChanged(fold(window: 1_120), visibility: .detailOnly) == .all)
+    }
+
     @Test("a sidebar the person hid stays hidden through a narrower and a wider window")
     func personHiddenStaysHidden() {
         var decision = WindowLayout.SidebarFold()

@@ -21,7 +21,7 @@ public enum MessagePreview {
         var code: [String]?
         for raw in content.split(whereSeparator: \.isNewline) {
             let trimmed = raw.trimmingCharacters(in: .whitespaces)
-            if trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~") {
+            if isFence(trimmed) {
                 if let block = code {
                     words.append(inlineCode(block))
                     code = nil
@@ -37,6 +37,14 @@ public enum MessagePreview {
         // A fence never closed still ends with the message.
         if let block = code { words.append(inlineCode(block)) }
         return words.filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    /// A line that opens or closes a code block: three backticks or tildes, then at most the language. Backticks after the
+    /// opening ones (```` ```let x``` ````) make a line of inline code instead, read as any other line.
+    private static func isFence(_ line: String) -> Bool {
+        guard let mark = line.first, mark == "`" || mark == "~" else { return false }
+        guard line.hasPrefix(String(repeating: mark, count: 3)) else { return false }
+        return !line.drop { $0 == mark }.contains("`")
     }
 
     /// Code as one inline run; code that holds a backtick itself is left as its words, since a run could not hold it.

@@ -29,5 +29,7 @@ struct MessagePreviewTests {
         #expect(MessagePreview.flattened(content) == "Try this: `let x = 1 print(x)` Thanks")
         #expect(MessagePreview.flattened("```\nunclosed") == "`unclosed`")
         #expect(MessagePreview.flattened("```\n```").isEmpty)
+        #expect(MessagePreview.flattened("Run ```make test``` first") == "Run ```make test``` first")
+        #expect(MessagePreview.flattened("```let x = 1```") == "```let x = 1```")
     }
 }
