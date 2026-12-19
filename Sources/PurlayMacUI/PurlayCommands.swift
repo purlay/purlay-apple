@@ -109,14 +109,7 @@ public struct PurlayCommands: Commands {
             CommandMenu("Message") { messageItems }
             CommandMenu("Channel") { channelItems }
             CommandMenu(SharedWords.deepWork) {
-                Button(model.deepWorkEnds == nil ? "Start Deep Work for an Hour" : "End Deep Work") {
-                    Task { await model.toggleDeepWork() }
-                }
-                .keyboardShortcut("d", modifiers: [.command, .shift])
-                .disabled(!ready)
-                Divider()
-                DeepWorkItems(model: model)
-                    .disabled(!ready)
+                DeepWorkItems(model: model, showsShortcut: true)
             }
         }
         if model.chatAvailable || model.projectsAvailable || (model.me?.memberships.count ?? 0) > 1 {

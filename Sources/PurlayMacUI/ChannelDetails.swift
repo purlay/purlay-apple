@@ -363,7 +363,7 @@ struct ChannelDetails: View {
                     VStack(alignment: .leading, spacing: Spacing.space2) {
                         AttachmentList(model: model, attachments: [file.attachment])
                         Text(
-                            "\(file.sender.displayName) · \(file.sentAt.date.formatted(date: .abbreviated, time: .omitted))"
+                            "\(file.sender.displayName) · \(DateText.listed(file.sentAt.date))"
                         )
                         .font(.caption).foregroundStyle(Brand.inkMuted)
                     }

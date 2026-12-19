@@ -50,7 +50,7 @@ struct EditHistoryView: View {
             List {
                 ForEach(versions, id: \.id) { version in
                     VStack(alignment: .leading, spacing: Spacing.space1) {
-                        Text("Replaced \(version.replacedAt.date.formatted(date: .abbreviated, time: .shortened))")
+                        Text("Replaced \(DateText.moment(version.replacedAt.date))")
                             .typeStyle(Typography.caption)
                             .foregroundStyle(Brand.inkMuted)
                         MessageBody(text: version.content)

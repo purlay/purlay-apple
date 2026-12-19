@@ -40,10 +40,10 @@ extension Words {
         }
         if let repository = filters.repository { parts.append(repository) }
         if let since = filters.since {
-            parts.append(String(localized: "From \(since.date.formatted(date: .abbreviated, time: .omitted))"))
+            parts.append(String(localized: "From \(DateText.day(since.date))"))
         }
         if let until = filters.until {
-            parts.append(String(localized: "Before \(until.date.formatted(date: .abbreviated, time: .omitted))"))
+            parts.append(String(localized: "Before \(DateText.day(until.date))"))
         }
         return parts
     }

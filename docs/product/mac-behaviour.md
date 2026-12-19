@@ -32,6 +32,11 @@ Saved messages can be completed, archived or moved back to In Progress from thei
 supports pagination, loading and retry. State changes use the existing saved-message API and refresh across
 devices; an in-flight operation cannot restore another session's data after sign-out.
 
+## Pinned messages
+
+A channel's pinned messages are a page in the channel's place, as Saved Messages and Reminders are, opened from the channel's
+toolbar or menu. Escape, the sidebar or opening a pin goes back to the channel; choosing another page leaves it.
+
 ## Open Topics
 
 Open Topics (Option-Command-U) collects unresolved conversations across the workspace, with channel filtering,
@@ -42,7 +47,7 @@ refresh the page while it is open. Viewing Inbox or Open Topics does not mark th
 
 Open a conversation in its own window from the channel menu or Option-Command-N. Each window has independent
 navigation, thread, search and presentation state; the session shares one socket and durable send queue, saved
-markers, people and drafts. Menu commands target the focused window. Closing a conversation window leaves the
+markers, people, drafts and the Inbox count (the Dock badge's). Menu commands target the focused window. Closing a conversation window leaves the
 session running; signing out clears all its windows. Restored windows validate the server, user and workspace.
 
 ## Workspaces and sessions

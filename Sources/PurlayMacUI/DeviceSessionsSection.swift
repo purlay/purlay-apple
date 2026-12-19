@@ -3,6 +3,7 @@ import PurlayContract
 import PurlayDesign
 import PurlayKit
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 
 /// Where the account is signed in: this Mac first, then the most recently used, each other one with a way to sign it out.
@@ -22,7 +23,7 @@ struct DeviceSessionsSection: View {
                 HStack {
                     Text("Could not load your devices.").foregroundStyle(Brand.inkMuted)
                     Spacer()
-                    Button("Try Again") { Task { await load() } }
+                    Button(EngineWords.tryAgain) { Task { await load() } }
                 }
             } else {
                 ProgressView().controlSize(.small).frame(maxWidth: .infinity)

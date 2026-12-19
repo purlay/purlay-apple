@@ -652,12 +652,12 @@ private struct ResultRow: View {
             HStack(spacing: 6) {
                 Text(model.chat.channels[message.channelId].map(Words.channelLabel) ?? "").font(.caption.bold())
                 Text(message.sender?.displayName ?? "Purlay").font(.caption).foregroundStyle(Brand.inkMuted)
-                Text(message.createdAt.date, style: .date).font(.caption).foregroundStyle(Brand.inkMuted)
+                Text(DateText.listed(message.createdAt.date)).font(.caption).foregroundStyle(Brand.inkMuted)
                 if message.parentId != nil {
                     Text("reply").font(.caption).foregroundStyle(Brand.inkMuted)
                 }
             }
-            Text(message.content).lineLimit(3)
+            MessagePreview.text(message.content).lineLimit(3)
         }
         .padding(.vertical, 3)
     }

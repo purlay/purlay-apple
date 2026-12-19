@@ -152,11 +152,11 @@ private struct UnresolvedRow: View {
                             .font(.caption)
                             .foregroundStyle(Brand.inkMuted)
                         Spacer()
-                        Text(message.createdAt.date, style: .date)
+                        Text(DateText.listed(message.createdAt.date))
                             .font(.caption)
                             .foregroundStyle(Brand.inkSubtle)
                     }
-                    Text(message.content)
+                    MessagePreview.text(message.content)
                         .typeStyle(Typography.body)
                         .foregroundStyle(Brand.ink)
                         .lineLimit(4)

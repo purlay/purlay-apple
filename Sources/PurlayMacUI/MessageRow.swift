@@ -58,13 +58,16 @@ struct MessageRow: View {
             if keyboard { Rectangle().fill(Brand.focusRing).frame(width: Stroke.strokeMarker * 1.5) }
         }
         .overlay(alignment: .topTrailing) {
-            if (hovering || picking) && !deleted && !editing {
+            // Under the pointer, or on the row the keyboard chose (↑ ↓): what can be done is shown either way.
+            if (hovering || picking || keyboard) && !deleted && !editing {
                 ActionBar(
                     message: message, model: model, mine: mine, canReply: !inThread && message.parentId == nil,
                     picking: $picking,
                     edit: { model.beginEdit(message.id) },
                     delete: { model.deletionTarget = message }
-                )
+                ) {
+                    menu
+                }
                 .padding(.trailing, Spacing.space3)
                 .padding(.top, runGap > 0 ? max(0, runGap - Spacing.space2) : 0)
                 .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .topTrailing)))
@@ -429,7 +432,7 @@ private struct ActionBarButton: View {
     }
 }
 
-private struct ActionBar: View {
+private struct ActionBar<More: View>: View {
     let message: Message
     let model: AppModel
     let mine: Bool
@@ -437,6 +440,8 @@ private struct ActionBar: View {
     @Binding var picking: Bool
     let edit: () -> Void
     let delete: () -> Void
+    /// Everything else the message offers: the same items as its context menu.
+    @ViewBuilder let more: () -> More
 
     var body: some View {
         GlassEffectContainer(spacing: Spacing.space2) {
@@ -506,6 +511,16 @@ private struct ActionBar: View {
                             action: delete
                         )
                     }
+                    Menu(content: more) {
+                        Image(systemName: "ellipsis")
+                            .frame(width: Size.sizeIconLg + Spacing.space1, height: Size.sizeIconLg + Spacing.space1)
+                            .contentShape(.rect(cornerRadius: Radius.radiusMd))
+                    }
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
+                    .help("More actions")
+                    .accessibilityLabel("More actions")
                 }
                 .padding(Spacing.space1)
                 .modifier(ControlSurface(radius: Radius.radiusXl, interactive: true))

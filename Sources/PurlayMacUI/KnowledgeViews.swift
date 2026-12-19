@@ -39,7 +39,8 @@ struct KnowledgeHeader: View {
                             Label("Accepted Answer", systemImage: "checkmark.seal.fill")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(Colors.successText.style)
-                            Text(answer.content.isEmpty ? String(localized: "An answer with files") : answer.content)
+                            (answer.content.isEmpty
+                                ? Text("An answer with files") : MessagePreview.text(answer.content))
                                 .font(.callout)
                                 .foregroundStyle(Brand.ink)
                                 .lineLimit(3)

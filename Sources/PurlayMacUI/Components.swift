@@ -6,6 +6,15 @@ import PurlayTokens
 import PurlayWords
 import SwiftUI
 
+/// A message in a list where it may have only files: its words as a preview, or that it is a message of attachments.
+struct MessageSummary: View {
+    let content: String
+
+    var body: some View {
+        if content.isEmpty { Text("Attachment message") } else { MessagePreview.text(content) }
+    }
+}
+
 struct SheetHeading: View {
     let title: LocalizedStringResource
     let subtitle: LocalizedStringKey

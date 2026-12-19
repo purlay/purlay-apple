@@ -23,7 +23,7 @@ struct ReminderSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Remind Me").font(.title2.bold())
-            Text(message.content.isEmpty ? "Attachment message" : message.content).lineLimit(4)
+            MessageSummary(content: message.content).lineLimit(4)
             FutureTimePicker(date: $date)
             Text("Only you will be reminded. Allow Purlay notifications to receive a reminder while the app is closed.")
                 .font(.caption).foregroundStyle(Brand.inkMuted)
@@ -91,7 +91,7 @@ struct RemindersSheet: View {
                     } description: {
                         Text("Check your connection and try again.")
                     } actions: {
-                        Button("Try Again") { Task { await model.loadReminders() } }
+                        Button(EngineWords.tryAgain) { Task { await model.loadReminders() } }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
@@ -157,11 +157,11 @@ private struct ReminderRow: View {
                     )
                     .font(.headline)
                     .foregroundStyle(Brand.ink)
-                    Text(reminder.message.content.isEmpty ? "Attachment message" : reminder.message.content)
+                    MessageSummary(content: reminder.message.content)
                         .foregroundStyle(Brand.ink)
                         .lineLimit(3)
                     Label(
-                        reminder.remindAt.date.formatted(date: .abbreviated, time: .shortened),
+                        DateText.moment(reminder.remindAt.date),
                         systemImage: "bell"
                     )
                     .font(.caption).foregroundStyle(Brand.inkMuted)
