@@ -22,4 +22,12 @@ struct MessagePreviewTests {
         #expect(MessagePreview.flattened("-5 degrees") == "-5 degrees")
         #expect(MessagePreview.flattened("").isEmpty)
     }
+
+    @Test("a fenced code block is its code as one inline run, without fences or the language")
+    func fencedCode() {
+        let content = "Try this:\n```swift\nlet x = 1\nprint(x)\n```\nThanks"
+        #expect(MessagePreview.flattened(content) == "Try this: `let x = 1 print(x)` Thanks")
+        #expect(MessagePreview.flattened("```\nunclosed") == "`unclosed`")
+        #expect(MessagePreview.flattened("```\n```").isEmpty)
+    }
 }

@@ -23,6 +23,8 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
     @State private var widths = WindowLayout.Widths()
     /// Kept with the window, so a sidebar the window folded comes back after a relaunch, as the split view restores the fold.
     @SceneStorage("sidebar.foldedForRoom") private var sidebarFoldedForRoom = false
+    /// The window is being resized by the person: a sidebar hidden meanwhile is the split view's doing.
+    @State private var liveResizing = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.requestCreateProject) private var requestCreateProject
     @Environment(\.requestCreateWorkItem) private var requestCreateWorkItem
@@ -81,12 +83,21 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
             .background {
                 WindowWidthReader { width in
                     if widths.window != width { widths.window = width }
+                } onLiveResize: { resizing in
+                    liveResizing = resizing
                 }
             }
             .onChange(of: WindowLayout.Fold(widths: widths, inspector: inspectorPresented), initial: true) { _, fold in
                 foldSidebarIfNeeded(fold)
             }
+            .onChange(of: columns) { previous, visibility in
+                var decision = WindowLayout.SidebarFold(foldedForRoom: sidebarFoldedForRoom)
+                decision.columnsChanged(from: previous, to: visibility, fold: fold, resizing: liveResizing)
+                sidebarFoldedForRoom = decision.foldedForRoom
+            }
     }
+
+    private var fold: WindowLayout.Fold { WindowLayout.Fold(widths: widths, inspector: inspectorPresented) }
 
     private var columnsView: some View {
         NavigationSplitView(columnVisibility: $columns) {
@@ -124,18 +135,13 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
     }
 
     /// A window too narrow for the sidebar, the conversation and the inspector together folds the sidebar away while the
-    /// inspector is open, and brings it back after, rather than clipping one column under the next. A sidebar already hidden
-    /// (by the person, or by the split view) is left as it is.
+    /// inspector is open, and brings it back after, rather than clipping one column under the next; a sidebar the split view
+    /// folded itself comes back with the room too. One the person hid stays hidden (`WindowLayout.SidebarFold`).
     private func foldSidebarIfNeeded(_ fold: WindowLayout.Fold) {
-        if fold.foldsSidebar {
-            // A sidebar the person hid stays theirs: only one this window folds is marked to come back.
-            guard columns != .detailOnly else { return }
-            columns = .detailOnly
-            sidebarFoldedForRoom = true
-        } else if sidebarFoldedForRoom, fold.unfolds {
-            columns = .all
-            sidebarFoldedForRoom = false
-        }
+        var decision = WindowLayout.SidebarFold(foldedForRoom: sidebarFoldedForRoom)
+        let next = decision.roomChanged(fold, visibility: columns)
+        sidebarFoldedForRoom = decision.foldedForRoom
+        if let next { columns = next }
     }
 
     private var newMenu: some View {
@@ -257,6 +263,9 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
             model.selectedWorkItem = nil
         } else if detailsOpen {
             detailsOpen = false
+        } else if model.pinsOpen {
+            // The pinned page is the channel's: Escape goes back to the channel.
+            model.pinsOpen = false
         } else {
             model.dismissTopmost()
         }
@@ -277,7 +286,9 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
         if model.projectsOpen { return nil }
         if model.inboxOpen { return .inbox }
         if model.unresolvedOpen { return .unresolved }
-        if model.remindersOpen || model.scheduledOpen || model.savedOpen || model.draftsOpen { return nil }
+        if model.remindersOpen || model.scheduledOpen || model.savedOpen || model.draftsOpen || model.pinsOpen {
+            return nil
+        }
         return model.selectedChannel.map(SidebarSelection.channel)
     }
 
@@ -310,6 +321,10 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
                 SavedSheet(model: model).environment(\.isPage, true).navigationTitle("Saved Messages")
             } else if model.draftsOpen {
                 DraftsSheet(model: model).environment(\.isPage, true).navigationTitle("Drafts")
+            } else if model.pinsOpen, let id = model.selectedChannel, let channel = model.chat.channels[id] {
+                PinsSheet(model: model).environment(\.isPage, true)
+                    .navigationTitle("Pinned Messages")
+                    .navigationSubtitle(Words.channelLabel(channel))
             } else if let id = model.selectedChannel, let channel = model.chat.channels[id] {
                 ChannelView(model: model, channel: channel)
                     .id(id)
@@ -348,7 +363,7 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
                 ConnectionBar(status: model.connection, degradedCount: model.degraded.count) { model.retryDegraded() }
                 DeepWorkBar(model: model)
                 if let id = model.selectedChannel, !showingProjects, !model.inboxOpen, !model.unresolvedOpen,
-                    !model.remindersOpen, !model.scheduledOpen, !model.savedOpen, !model.draftsOpen,
+                    !model.remindersOpen, !model.scheduledOpen, !model.savedOpen, !model.draftsOpen, !model.pinsOpen,
                     let channel = model.chat.channels[id]
                 {
                     IncidentBar(model: model, channel: channel)
@@ -397,43 +412,101 @@ enum WindowLayout {
 
         /// Each column at least at its minimum: the split view squeezes an inspector under its own rather than clip it.
         private var needed: Double {
-            max(widths.sidebar, sidebarMinimum) + detailMinimum + max(widths.inspector, inspectorMinimum)
+            max(widths.sidebar, sidebarMinimum) + detailMinimum
+                + (inspector ? max(widths.inspector, inspectorMinimum) : 0)
         }
 
+        /// The columns shown do not fit beside the sidebar.
+        var crowded: Bool { widths.window > 0 && widths.window < needed }
         /// The inspector is open and the three do not fit: the sidebar folds.
-        var foldsSidebar: Bool { inspector && widths.window > 0 && widths.window < needed }
-        /// The inspector closed, or the window grew wide enough for all three: a sidebar folded for room comes back.
-        var unfolds: Bool { !inspector || widths.window >= needed }
+        var foldsSidebar: Bool { inspector && crowded }
+        /// The inspector closed, or the window grew wide enough: a sidebar folded for room comes back.
+        var unfolds: Bool { !crowded }
+    }
+
+    /// Who hid the sidebar, so the window brings back only a sidebar hidden for want of room: one this window folded for an
+    /// inspector, or one the split view folded itself as the window narrowed. A sidebar the person hid stays hidden.
+    struct SidebarFold: Equatable {
+        private(set) var foldedForRoom = false
+
+        init(foldedForRoom: Bool = false) { self.foldedForRoom = foldedForRoom }
+
+        /// The split view's columns changed. Hidden while there is no room for it, or while the window is being resized
+        /// (when no one can press the sidebar button), the sidebar was folded for room; hidden while it fits, the person
+        /// hid it. Shown, by anyone, nothing is waiting to come back.
+        mutating func columnsChanged(
+            from previous: NavigationSplitViewVisibility, to visibility: NavigationSplitViewVisibility, fold: Fold,
+            resizing: Bool
+        ) {
+            guard visibility != previous else { return }
+            if visibility == .detailOnly {
+                if !foldedForRoom { foldedForRoom = fold.crowded || resizing }
+            } else {
+                foldedForRoom = false
+            }
+        }
+
+        /// The room changed: the columns the window should now show, or nil to leave them.
+        mutating func roomChanged(
+            _ fold: Fold, visibility: NavigationSplitViewVisibility
+        ) -> NavigationSplitViewVisibility? {
+            if fold.foldsSidebar {
+                guard visibility != .detailOnly else { return nil }
+                foldedForRoom = true
+                return .detailOnly
+            }
+            guard foldedForRoom, fold.unfolds else { return nil }
+            foldedForRoom = false
+            return .all
+        }
     }
 }
 
-/// Tells the width of the window it is in, as the window has it, when it opens and at each resize.
+/// Tells the width of the window it is in, as the window has it, when it opens and at each resize, and when the person starts
+/// and ends resizing it.
 private struct WindowWidthReader: NSViewRepresentable {
     let onChange: (Double) -> Void
+    let onLiveResize: (Bool) -> Void
 
     func makeNSView(context: Context) -> WidthView {
         let view = WidthView()
         view.onChange = onChange
+        view.onLiveResize = onLiveResize
         return view
     }
 
-    func updateNSView(_ view: WidthView, context: Context) { view.onChange = onChange }
+    func updateNSView(_ view: WidthView, context: Context) {
+        view.onChange = onChange
+        view.onLiveResize = onLiveResize
+    }
 
     final class WidthView: NSView {
         var onChange: ((Double) -> Void)?
-        private var observer: (any NSObjectProtocol)?
+        var onLiveResize: ((Bool) -> Void)?
+        private var observers: [any NSObjectProtocol] = []
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            if let observer { NotificationCenter.default.removeObserver(observer) }
-            observer = nil
+            observers.forEach(NotificationCenter.default.removeObserver)
+            observers = []
             guard let window else { return }
             onChange?(window.contentLayoutRect.width)
-            observer = NotificationCenter.default.addObserver(
-                forName: NSWindow.didResizeNotification, object: window, queue: .main
-            ) { [weak self, weak window] _ in
+            observers = [
+                listen(NSWindow.didResizeNotification, of: window) { view, window in
+                    view.onChange?(window.contentLayoutRect.width)
+                },
+                listen(NSWindow.willStartLiveResizeNotification, of: window) { view, _ in view.onLiveResize?(true) },
+                listen(NSWindow.didEndLiveResizeNotification, of: window) { view, _ in view.onLiveResize?(false) },
+            ]
+        }
+
+        private func listen(
+            _ name: NSNotification.Name, of window: NSWindow, _ act: @escaping @MainActor (WidthView, NSWindow) -> Void
+        ) -> any NSObjectProtocol {
+            NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) {
+                [weak self, weak window] _ in
                 MainActor.assumeIsolated {
-                    if let window { self?.onChange?(window.contentLayoutRect.width) }
+                    if let self, let window { act(self, window) }
                 }
             }
         }
@@ -524,50 +597,22 @@ private struct ChannelToolbar: ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
             PurlayDropdownMenu(arrowEdge: .bottom, minWidth: 230) { isOpen in
                 // One name for one thing: the menu bar and the bar under the toolbar call it Deep Work too; the filled moon is on.
+                // The moon alone, as the toolbar's other buttons are icons: with a thread open beside the conversation the
+                // toolbar is narrow, and a word here would take the room the channel's title needs.
                 Label {
                     Text(SharedWords.deepWork)
                 } icon: {
                     Image(systemName: model.deepWorkEnds == nil ? "moon" : "moon.fill")
                 }
+                .labelStyle(.iconOnly)
                 .padding(.horizontal, Spacing.space1_5)
                 .padding(.vertical, Spacing.space1)
                 .background(isOpen ? Brand.navSelected : .clear, in: .capsule)
             } content: { dismiss in
-                if model.deepWorkEnds != nil {
-                    PurlayDropdownItem(systemImage: "moon.zzz") {
-                        Task { await model.endDeepWork() }
-                        dismiss()
-                    } label: {
-                        Text("End Deep Work (\(model.deepWorkMinutesLeft) min left)")
-                    }
-                } else {
-                    PurlayDropdownItem(systemImage: "moon") {
-                        Task { await model.startDeepWork(.halfHour) }
-                        dismiss()
-                    } label: {
-                        Text("Deep Work for 30 Minutes")
-                    }
-                    PurlayDropdownItem(systemImage: "moon") {
-                        Task { await model.startDeepWork(.hour) }
-                        dismiss()
-                    } label: {
-                        Text("Deep Work for an Hour")
-                    }
-                    PurlayDropdownItem(systemImage: "moon") {
-                        Task { await model.startDeepWork(.twoHours) }
-                        dismiss()
-                    } label: {
-                        Text("Deep Work for 2 Hours")
-                    }
-                    PurlayDropdownItem(systemImage: "moon") {
-                        Task { await model.startDeepWork(.untilTomorrow) }
-                        dismiss()
-                    } label: {
-                        Text("Deep Work Until Tomorrow")
-                    }
-                }
+                DeepWorkDropdownItems(model: model, dismiss: dismiss)
             }
             .help("Deep Work  ⇧⌘D")
+            .accessibilityLabel(Text(SharedWords.deepWork))
             .accessibilityValue(model.deepWorkEnds == nil ? Text("") : Text("\(model.deepWorkMinutesLeft) min left"))
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
@@ -656,10 +701,6 @@ private struct MainSheets: ViewModifier {
             }
             .floatingPanel(isPresented: Binding(get: { model.searchOpen }, set: { model.searchOpen = $0 })) {
                 SearchSheet(model: model)
-            }
-            .sheet(isPresented: Binding(get: { model.pinsOpen }, set: { model.pinsOpen = $0 })) {
-                PinsSheet(model: model)
-                    .dismissOnOutsidePress { model.pinsOpen = false }
             }
             .sheet(
                 isPresented: Binding(

@@ -227,6 +227,19 @@ struct SavedPinnedTests {
         #expect(h.model.isPinned(them(1_000, "rule one")))
     }
 
+    @Test("the pinned messages are a page in the channel's place: one page at a time, and choosing a channel leaves it")
+    func pinsPage() async {
+        let h = await opened([them(1_000, "kept")], pins: [idAt(1_000).value])
+        h.model.savedOpen = true
+        h.model.pinsOpen = true
+        #expect(h.model.pinsOpen && !h.model.savedOpen)
+        h.model.savedOpen = true
+        #expect(!h.model.pinsOpen)
+        h.model.pinsOpen = true
+        await h.model.showChannel(Uuid(channel(1))!)
+        #expect(!h.model.pinsOpen)
+    }
+
     @Test("a closed Chat pins route dismisses the sheet and keeps known pins for a healthy reopen")
     func closedPinsRead() async {
         let h = await opened([them(1_000, "kept"), them(2_000, "new")], pins: [idAt(1_000).value])

@@ -114,7 +114,7 @@ struct ProfileForm: View {
                     }
                     .disabled(binding.wrappedValue.status.isEmpty && binding.wrappedValue.statusEmoji.isEmpty)
                     if duration == .keep, let until = binding.wrappedValue.statusUntil {
-                        Text("Clears \(until.formatted(date: .abbreviated, time: .shortened)).")
+                        Text("Clears \(DateText.moment(until)).")
                             .font(.caption).foregroundStyle(Brand.inkMuted)
                     }
                 }

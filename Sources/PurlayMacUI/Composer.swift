@@ -378,8 +378,9 @@ private struct FormatRow: View {
 
     var body: some View {
         HStack(spacing: Spacing.space1) {
-            // Every button where they fit; in a narrow box (the thread panel) the inline ones stay and the blocks go in a menu,
-            // so no button is cut in half under Preview.
+            // Every button where they fit; in a narrow box (the thread panel) the inline ones stay and the blocks go in a menu;
+            // narrower still (an inspector the split view squeezed, or larger text) all of them go in one menu, so no button is
+            // ever cut in half under Preview.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: Spacing.space0_5) {
                     inline
@@ -388,20 +389,16 @@ private struct FormatRow: View {
                 }
                 HStack(spacing: Spacing.space0_5) {
                     inline
-                    Menu {
-                        menuItem("Bulleted list  ⇧⌘8", .bullets)
-                        menuItem("Numbered list  ⇧⌘7", .numbers)
-                        menuItem("Quote  ⇧⌘9", .quote)
-                        menuItem("Code block", .code)
-                    } label: {
-                        Image(systemName: "ellipsis")
-                    }
-                    .menuStyle(.button)
-                    .menuIndicator(.hidden)
-                    .purlayActionButton(.ghost, compact: true, shape: .circle)
-                    .help("More formatting")
-                    .accessibilityLabel("More formatting")
-                    .disabled(previewing)
+                    formatMenu("ellipsis", "More formatting") { blockItems }
+                }
+                formatMenu("textformat", "Formatting") {
+                    menuItem("Bold  ⌘B", .bold)
+                    menuItem("Italic  ⌘I", .italic)
+                    menuItem("Strikethrough  ⇧⌘X", .strike)
+                    menuItem("Code  ⌘E", .inlineCode)
+                    menuItem("Link  ⇧⌘U", .link)
+                    Divider()
+                    blockItems
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -429,6 +426,29 @@ private struct FormatRow: View {
         button("list.number", "Numbered list  ⇧⌘7", .numbers)
         button("text.quote", "Quote  ⇧⌘9", .quote)
         button("curlybraces", "Code block", .code)
+    }
+
+    @ViewBuilder private var blockItems: some View {
+        menuItem("Bulleted list  ⇧⌘8", .bullets)
+        menuItem("Numbered list  ⇧⌘7", .numbers)
+        menuItem("Quote  ⇧⌘9", .quote)
+        menuItem("Code block", .code)
+    }
+
+    private func formatMenu(
+        _ symbol: String, _ title: LocalizedStringKey, @ViewBuilder items: () -> some View
+    ) -> some View {
+        Menu {
+            items()
+        } label: {
+            Image(systemName: symbol)
+        }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .purlayActionButton(.ghost, compact: true, shape: .circle)
+        .help(title)
+        .accessibilityLabel(title)
+        .disabled(previewing)
     }
 
     private func menuItem(_ title: LocalizedStringKey, _ kind: MarkdownKind) -> some View {

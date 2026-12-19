@@ -106,7 +106,7 @@ struct ScheduleMessageSheet: View {
                     }
                     .accessibilityLabel("Message")
             } else {
-                Text(text.isEmpty ? "Attachment message" : text).lineLimit(5)
+                MessageSummary(content: text).lineLimit(5)
             }
             if !files.isEmpty {
                 ForEach(files, id: \.id) { file in
@@ -328,7 +328,7 @@ private struct ScheduledRow: View {
                 .accessibilityLabel("Scheduled message actions")
                 .disabled(busy)
             }
-            Text(message.content.isEmpty ? "Attachment message" : message.content)
+            MessageSummary(content: message.content)
                 .foregroundStyle(Brand.ink)
                 .lineLimit(3)
             if !message.attachments.isEmpty {
@@ -352,7 +352,7 @@ private struct ScheduledRow: View {
                 .font(.caption).foregroundStyle(Brand.dangerText)
             } else {
                 Label(
-                    message.sendAt.date.formatted(date: .abbreviated, time: .shortened),
+                    DateText.moment(message.sendAt.date),
                     systemImage: "clock"
                 )
                 .font(.caption).foregroundStyle(Brand.inkMuted)

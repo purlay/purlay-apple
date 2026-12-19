@@ -349,6 +349,52 @@ extension SnapshotTests {
     }
 }
 
+/// The Mac's UX fixes, drawn: lists that preview Markdown as words, the pinned page, and the thread's message box at the
+/// widths the inspector takes.
+extension SnapshotTests {
+    private var markdown: [String] {
+        [
+            "Try this:\\n```swift\\nlet answer = 42\\n```",
+            "## Release\\n- [x] Bump the **version**\\n- [ ] Tag `v1.2`",
+            "> Üretim planı hazır\\nTeşekkürler",
+        ]
+    }
+
+    @Test("saved, pinned and open topics show a message's words, not its Markdown")
+    func listPreviews() throws {
+        let m = workspaceWindow()
+        let messages = markdown.enumerated().map { message($0.offset + 1, $0.element, at: 5 + $0.offset) }
+        m.savedItems = messages.enumerated().map {
+            SavedItem(
+                id: Uuid("00000000-0000-4000-8000-0000000050\(String(format: "%02d", $0.offset))")!,
+                message: $0.element,
+                savedAt: $0.element.createdAt, state: .inProgress)
+        }
+        m.savedStatus = .loaded
+        _ = try draw(SavedSheet(model: m).environment(\.isPage, true), width: 760, height: 560, named: "saved-markdown")
+        m.pins[Uuid("00000000-0000-4000-8000-0000000000c1")!] = messages.map {
+            PinnedMessage(message: $0, pinnedAt: $0.createdAt, pinnedBy: $0.sender)
+        }
+        m.pinsOpen = true
+        _ = try draw(PinsSheet(model: m).environment(\.isPage, true), width: 760, height: 560, named: "pins-page")
+        m.unresolvedItems = messages
+        _ = try draw(UnresolvedPageView(model: m), width: 760, height: 560, named: "open-topics-markdown")
+    }
+
+    @Test("the thread's message box keeps every control whole at the inspector's widths")
+    func threadComposerWidths() throws {
+        let m = workspaceWindow()
+        let general = Uuid("00000000-0000-4000-8000-0000000000c1")!
+        let root = Uuid("01a1c5cf-f764-7293-a490-6822745a0001")!
+        for width in [WindowLayout.inspectorIdeal, WindowLayout.inspectorMinimum, 270, 220] {
+            _ = try draw(
+                ComposerView(model: m, channel: general, parent: root, placeholder: "Reply…", compact: true)
+                    .frame(width: width),
+                width: width, height: 160, named: "thread-composer-\(Int(width))")
+        }
+    }
+}
+
 extension JSONDecoder {
     static func snapshot<T: Decodable>(_ type: T.Type, _ json: String) -> T {
         do { return try JSONDecoder().decode(T.self, from: Data(json.utf8)) } catch { preconditionFailure("\(error)") }

@@ -3428,6 +3428,17 @@
         }
       }
     },
+    "Formatting": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biçimlendirme"
+          }
+        }
+      }
+    },
     "Forward": {
       "localizations": {
         "tr": {
@@ -4639,6 +4650,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Daha fazla"
+          }
+        }
+      }
+    },
+    "More actions": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diğer İşlemler"
           }
         }
       }
@@ -7756,22 +7778,23 @@
         }
       }
     },
+    "Start Deep Work from the toolbar or press Shift-Command-D. Your messages will be waiting when you're ready.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odak Modunu araç çubuğundan başlatın veya Shift-Command-D tuşlarına basın. Hazır olduğunuzda mesajlarınız sizi bekliyor olacak."
+          }
+        }
+      }
+    },
     "Start Deep Work, or end it with off": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Odak Modunu başlat, off ile bitir"
-          }
-        }
-      }
-    },
-    "Start a focus session from the toolbar or press Shift-Command-D. Your messages will be waiting when you're ready.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Araç çubuğundan bir odak oturumu başlatın veya Shift-Command-D tuşlarına basın. Hazır olduğunuzda mesajlarınız sizi bekliyor olacak."
           }
         }
       }
@@ -8250,16 +8273,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saat Dilimi"
-          }
-        }
-      }
-    },
-    "Time to Focus": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Odaklanma Zamanı"
           }
         }
       }

@@ -217,7 +217,7 @@ private struct InboxRowView: View {
                             .padding(.vertical, Stroke.strokeFocus)
                             .background(Brand.surface200, in: Capsule())
                         Spacer(minLength: Spacing.space2)
-                        Text(row.at.date, style: Calendar.current.isDateInToday(row.at.date) ? .time : .date)
+                        Text(DateText.listed(row.at.date))
                             .typeStyle(Typography.caption)
                             .foregroundStyle(Brand.inkMuted)
                             .opacity(row.isUnread && hovering ? 0 : 1)
@@ -226,10 +226,13 @@ private struct InboxRowView: View {
                         Text(subject).typeStyle(Typography.caption).foregroundStyle(Brand.inkMuted)
                             .lineLimit(1)
                     }
-                    Text(
-                        row.message.deletedAt == nil
-                            ? row.message.content : String(localized: "This message was deleted.")
-                    )
+                    Group {
+                        if row.message.deletedAt == nil {
+                            MessagePreview.text(row.message.content)
+                        } else {
+                            Text("This message was deleted.")
+                        }
+                    }
                     .typeStyle(Typography.body)
                     .foregroundStyle(row.isUnread ? Brand.ink : Brand.inkMuted)
                     .lineLimit(2)
@@ -425,7 +428,7 @@ private struct UpdateRowView: View {
                             .foregroundStyle(row.isUnread ? Brand.ink : Brand.inkMuted)
                             .lineLimit(1)
                         Spacer(minLength: Spacing.space2)
-                        Text(row.at.date, style: Calendar.current.isDateInToday(row.at.date) ? .time : .date)
+                        Text(DateText.listed(row.at.date))
                             .typeStyle(Typography.caption)
                             .foregroundStyle(Brand.inkMuted)
                     }

@@ -457,8 +457,12 @@ public final class AppModel {
     /// The palette (`⌘K`) and the search sheet are open. A command of the menu asks for them; the window shows them.
     public var paletteOpen = false
     public var searchOpen = false
+    /// The open channel's pinned messages, as a page in the channel's place, as Saved and Reminders are.
     public var pinsOpen = false {
-        didSet { if pinsOpen != oldValue { pinsPresentationGeneration += 1 } }
+        didSet {
+            if pinsOpen != oldValue { pinsPresentationGeneration += 1 }
+            if pinsOpen { closePages(except: .pins) }
+        }
     }
     @ObservationIgnored private(set) var pinsPresentationGeneration = 0
     public var remindersOpen = false { didSet { if remindersOpen { closePages(except: .reminders) } } }
@@ -478,7 +482,7 @@ public final class AppModel {
     public var shortcutsOpen = false
 
     /// The pages that stand in the place of a channel: one at a time, and none once a channel is chosen.
-    enum Page { case inbox, unresolved, projects, reminders, scheduled, saved, drafts }
+    enum Page { case inbox, unresolved, projects, reminders, scheduled, saved, drafts, pins }
 
     func closePages(except page: Page? = nil) {
         if page != .inbox { inboxOpen = false }
@@ -488,6 +492,7 @@ public final class AppModel {
         if page != .scheduled { scheduledOpen = false }
         if page != .saved { savedOpen = false }
         if page != .drafts { draftsOpen = false }
+        if page != .pins { pinsOpen = false }
     }
     public var draftsOpen = false { didSet { if draftsOpen { closePages(except: .drafts) } } }
     public private(set) var draftRevision = 0
