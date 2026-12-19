@@ -166,29 +166,7 @@ struct ProjectDetailView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .scrollIndicators(.automatic)
-            .overlay(alignment: .bottom) {
-                if let notice = undoNotice {
-                    ProjectsUndoBanner(
-                        message: notice.message,
-                        onUndo: notice.undo.map { undo in
-                            {
-                                undoNotice = nil
-                                undo()
-                            }
-                        },
-                        onDismiss: { undoNotice = nil }
-                    )
-                    .padding(Spacing.space3)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-            }
-            .purlayAnimation(.smooth, value: undoNotice?.id)
-        }
-        .task(id: undoNotice?.id) {
-            guard let id = undoNotice?.id else { return }
-            // A cancelled sleep only means the notice changed or the screen left; either way nothing is owed.
-            try? await Task.sleep(for: .seconds(6))
-            if undoNotice?.id == id { undoNotice = nil }
+            .projectsUndoNotice($undoNotice)
         }
         .onChange(of: viewModel.viewMode) { _, _ in
             undoNotice = nil
@@ -262,7 +240,7 @@ struct ProjectDetailView: View {
                     .foregroundStyle(Brand.ink)
 
                 if !projectDescription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Text(projectDescription)
+                    MessagePreview.text(projectDescription)
                         .font(.callout)
                         .foregroundStyle(Brand.inkMuted)
                         .lineLimit(2)
@@ -429,6 +407,7 @@ struct ProjectDetailView: View {
                 isSelecting: viewModel.isSelecting,
                 isSelected: isChosen(item),
                 onMoveStatus: { target in moveStatus(item, to: target) },
+                isStatusRefused: { target in refusesMove(item, to: target) },
                 onToggleComplete: { handlePrimaryControl(item) },
                 onTap: { handleRowTap(item) },
                 onChoose: isPhone ? { viewModel.selectItems([item.id]) } : nil
@@ -441,6 +420,11 @@ struct ProjectDetailView: View {
                 onOpen: { onInspect(item) }
             )
         }
+    }
+
+    private func refusesMove(_ item: WorkItem, to target: ProjectStatus) -> Bool {
+        ProjectBoardRules.refuses(
+            [item.id], into: target, projectItems: allItems, types: detail?.types ?? [])
     }
 
     private func isChosen(_ item: WorkItem) -> Bool {

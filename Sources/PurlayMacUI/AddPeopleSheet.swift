@@ -3,6 +3,7 @@ import PurlayContract
 import PurlayDesign
 import PurlayKit
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 
 /// People of the workspace added to a channel the person is in. The server decides who may add whom; a refusal is said here and
@@ -56,7 +57,7 @@ struct AddPeopleSheet: View {
                 Text(chosen.isEmpty ? "" : String(localized: "\(chosen.count) selected"))
                     .foregroundStyle(Brand.inkMuted)
                 Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }
+                Button(SharedWords.cancel, role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
                     .purlayActionButton(.secondary)
                 Button("Add") { Task { await add() } }

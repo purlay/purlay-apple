@@ -153,6 +153,7 @@ extension AppModel {
 }
 
 extension AppModel {
-    /// What the Dock badge says, for the sidebar's Inbox row: the mentions waiting, and none while Deep Work lasts.
-    public var attentionCount: Int { lastBadge ?? 0 }
+    /// What the Dock badge says, for the sidebar's Inbox row: the mentions waiting, and none while Deep Work lasts. The session
+    /// counts it (`tellAttention` runs on the owner only), so a conversation window reads its owner's.
+    public var attentionCount: Int { (sessionOwner ?? self).lastBadge ?? 0 }
 }

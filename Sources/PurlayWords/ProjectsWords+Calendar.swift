@@ -104,4 +104,7 @@ extension ProjectsWords {
     public static func calendarAgendaStarts(_ due: String) -> LocalizedStringResource {
         LocalizedStringResource("Starts · due \(due)", bundle: .module)
     }
+
+    /// A day of the phone's month with an open item past its due day, for VoiceOver (A11Y-11).
+    public static let calendarDayHasLate = LocalizedStringResource("Has late work", bundle: .module)
 }

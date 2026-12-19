@@ -16,7 +16,7 @@ struct TimelineBarView: View {
     let rowHeight: CGFloat
     /// A pointer may drag it and its edges: never on a phone, never a stage.
     let canDrag: Bool
-    /// The arrow keys may move it: never a stage.
+    /// The arrow keys may move it: never a stage, never for a guest, whose arrows walk the outline instead (D-407).
     let canMove: Bool
     let sentence: String
     let speech: TimelineSpeech
@@ -89,7 +89,8 @@ struct TimelineBarView: View {
             .overlay(alignment: .trailing) { edge(.end) }
             .frame(height: rowHeight)
             .contentShape(.rect)
-            .focusable(canMove, interactions: .edit)
+            // The bar is its row's focus, so the outline is walked through it; it moves only for who may (D-398, D-407).
+            .focusable(true, interactions: .edit)
             .focused(focus, equals: item.id)
             .focusEffectDisabled()
             .onKeyPress(keys: [.leftArrow, .rightArrow], phases: [.down, .repeat]) { press in
@@ -109,14 +110,11 @@ struct TimelineBarView: View {
                 isCancelled = true
                 return .handled
             }
-            .onKeyPress(.return) {
+            .onTapGesture {
+                // A click or a tap opens the item, as the web's does (D-398); the bar keeps the focus for the keys after.
+                focus.wrappedValue = item.id
                 onOpen()
-                return .handled
             }
-            .timelineBarTaps(
-                choose: { focus.wrappedValue = item.id },
-                open: onOpen
-            )
             .gesture(moveGesture, isEnabled: pointerDragEnabled)
             .onHover { isHovering = $0 }
             .help(Text(sentence))
@@ -320,20 +318,5 @@ struct TimelineHatch: Shape {
             x += step
         }
         return path
-    }
-}
-
-extension View {
-    /// On the Mac a click chooses a bar, so its keys work, and a double click opens it, as Calendar does; a touch opens it.
-    fileprivate func timelineBarTaps(choose: @escaping () -> Void, open: @escaping () -> Void) -> some View {
-        #if os(macOS)
-        onTapGesture(count: 2, perform: open)
-            .onTapGesture(perform: choose)
-        #else
-        onTapGesture {
-            choose()
-            open()
-        }
-        #endif
     }
 }

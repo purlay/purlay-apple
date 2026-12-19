@@ -700,7 +700,7 @@
         }
       }
     },
-    "%lld open topics": {
+    "%lld open questions": {
       "localizations": {
         "en": {
           "variations": {
@@ -708,13 +708,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld open topic"
+                  "value": "%lld open question"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld open topics"
+                  "value": "%lld open questions"
                 }
               }
             }
@@ -723,7 +723,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld açık konu"
+            "value": "%lld açık soru"
           }
         }
       }
@@ -2497,12 +2497,12 @@
         }
       }
     },
-    "Could Not Load Open Topics": {
+    "Could Not Load Open Questions": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Açık Konular Yüklenemedi"
+            "value": "Açık Sorular Yüklenemedi"
           }
         }
       }
@@ -3428,6 +3428,17 @@
         }
       }
     },
+    "Formatting": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biçimlendirme"
+          }
+        }
+      }
+    },
     "Forward": {
       "localizations": {
         "tr": {
@@ -4182,12 +4193,12 @@
         }
       }
     },
-    "Loading open topics…": {
+    "Loading open questions…": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Açık konular yükleniyor…"
+            "value": "Açık sorular yükleniyor…"
           }
         }
       }
@@ -4639,6 +4650,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Daha fazla"
+          }
+        }
+      }
+    },
+    "More actions": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diğer İşlemler"
           }
         }
       }
@@ -5095,12 +5117,12 @@
         }
       }
     },
-    "No Open Topics": {
+    "No Open Questions": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Açık Konu Yok"
+            "value": "Açık Soru Yok"
           }
         }
       }
@@ -5731,16 +5753,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Konuyu Tarayıcıda Aç"
-          }
-        }
-      }
-    },
-    "Open Topics": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Açık Konular"
           }
         }
       }
@@ -7485,13 +7497,13 @@
         }
       }
     },
-    "Show this channel's open topics": {
+    "Show this channel's open questions": {
       "extractionState": "manual",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu kanalın açık konularını göster"
+            "value": "Bu kanalın açık sorularını göster"
           }
         }
       }
@@ -7756,22 +7768,23 @@
         }
       }
     },
+    "Start Deep Work from the toolbar or press Shift-Command-D. Your messages will be waiting when you're ready.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odak Modunu araç çubuğundan başlatın veya Shift-Command-D tuşlarına basın. Hazır olduğunuzda mesajlarınız sizi bekliyor olacak."
+          }
+        }
+      }
+    },
     "Start Deep Work, or end it with off": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Odak Modunu başlat, off ile bitir"
-          }
-        }
-      }
-    },
-    "Start a focus session from the toolbar or press Shift-Command-D. Your messages will be waiting when you're ready.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Araç çubuğundan bir odak oturumu başlatın veya Shift-Command-D tuşlarına basın. Hazır olduğunuzda mesajlarınız sizi bekliyor olacak."
           }
         }
       }
@@ -8250,16 +8263,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saat Dilimi"
-          }
-        }
-      }
-    },
-    "Time to Focus": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Odaklanma Zamanı"
           }
         }
       }

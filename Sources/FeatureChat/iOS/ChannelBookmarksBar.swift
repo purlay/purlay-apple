@@ -204,7 +204,7 @@ struct AddBookmarkSheet: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    PurlayCloseButton(Text(words.cancel)) { dismiss() }
+                    PurlayCloseButton(Text(words.close)) { dismiss() }
                         .disabled(busy)
                 }
                 ToolbarItem(placement: .confirmationAction) {

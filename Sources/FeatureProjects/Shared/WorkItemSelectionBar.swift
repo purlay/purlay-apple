@@ -3,7 +3,7 @@ import PurlayTokens
 import PurlayWords
 import SwiftUI
 
-/// The bulk bar along the foot of a List while rows are chosen (D-415): the count, Mark Complete, Assign to Me, Cancel.
+/// The bulk bar along the foot of a List while rows are chosen (D-415): the count, Mark Done, Assign to Me, Cancel.
 struct WorkItemSelectionBar: View {
     let count: Int
     let onMarkComplete: () -> Void
@@ -50,7 +50,7 @@ struct WorkItemSelectionBar: View {
     private func actions(iconsOnly: Bool) -> some View {
         Button(action: onMarkComplete) {
             Label {
-                Text(ProjectsWords.markComplete)
+                Text(ProjectsWords.markDone)
             } icon: {
                 Image(systemName: "checkmark.circle")
             }

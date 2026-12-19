@@ -1085,6 +1085,17 @@
         }
       }
     },
+    "Copied the link to %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bağlantısı kopyalandı"
+          }
+        }
+      }
+    },
     "Copy ID": {
       "extractionState": "manual",
       "localizations": {
@@ -1103,6 +1114,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kimlikleri Kopyala"
+          }
+        }
+      }
+    },
+    "Copy Item Link": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş Bağlantısını Kopyala"
           }
         }
       }
@@ -1591,6 +1613,17 @@
         }
       }
     },
+    "Discard Date Changes?": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarih Değişikliklerinden Vazgeçilsin mi?"
+          }
+        }
+      }
+    },
     "Discard This Work Item?": {
       "extractionState": "manual",
       "localizations": {
@@ -1869,6 +1902,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bugüne Git"
+          }
+        }
+      }
+    },
+    "Has late work": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geciken iş var"
           }
         }
       }
@@ -2287,6 +2331,17 @@
         }
       }
     },
+    "Moved to %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taşındı: %@"
+          }
+        }
+      }
+    },
     "Muted": {
       "localizations": {
         "tr": {
@@ -2631,6 +2686,17 @@
         }
       }
     },
+    "Only members change dates.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarihleri yalnızca üyeler değiştirir."
+          }
+        }
+      }
+    },
     "Open Item": {
       "extractionState": "manual",
       "localizations": {
@@ -2649,6 +2715,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Açık"
+          }
+        }
+      }
+    },
+    "Open Questions": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık Sorular"
           }
         }
       }
@@ -3514,6 +3591,17 @@
         }
       }
     },
+    "The dates you chose will not be saved.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçtiğiniz tarihler kaydedilmeyecek."
+          }
+        }
+      }
+    },
     "The file could not be sent.": {
       "localizations": {
         "tr": {
@@ -3732,17 +3820,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu işlem %lld işi kalıcı olarak siler ve geri alınamaz."
-          }
-        }
-      }
-    },
-    "This permanently removes the work item and cannot be undone.": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu işlem işi kalıcı olarak siler ve geri alınamaz."
           }
         }
       }

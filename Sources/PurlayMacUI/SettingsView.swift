@@ -261,15 +261,17 @@ public struct SettingsView: View {
                 .font(.caption).foregroundStyle(Brand.inkMuted)
             }
             QuietHoursSection(model: model)
-            Section("Time to Focus") {
+            Section {
                 Label("Deep Work keeps interruptions quiet", systemImage: "moon")
                 HStack(spacing: Spacing.space2) {
                     Text(
-                        "Start a focus session from the toolbar or press Shift-Command-D. Your messages will be waiting when you're ready."
+                        "Start Deep Work from the toolbar or press Shift-Command-D. Your messages will be waiting when you're ready."
                     )
                     .font(.callout).foregroundStyle(Brand.inkMuted)
                     KeycapPill("⇧⌘D")
                 }
+            } header: {
+                Text(SharedWords.deepWork)
             }
             Section("Per Channel") {
                 Text("Open Channel Details to choose all messages, mentions and replies, or mute a channel.")
@@ -288,7 +290,8 @@ public struct SettingsView: View {
                 }
                 DeviceSessionsSection(model: model).id(model.me?.user.id)
             }
-            if page.group == .workspace, let workspace = model.workspace {
+            // Who the workspace is, once, on its own page: the pages beside it in the sidebar are already its.
+            if page == .workspace, let workspace = model.workspace {
                 Section {
                     LabeledContent("Name", value: workspace.name)
                     LabeledContent("Address", value: workspace.slug)
@@ -296,9 +299,7 @@ public struct SettingsView: View {
                 } header: {
                     Text(SharedWords.workspace)
                 }
-                if page == .workspace {
-                    WorkspaceTimeZoneSection(model: model)
-                }
+                WorkspaceTimeZoneSection(model: model)
             }
             if page == .members {
                 SettingsMembersSection(model: model)

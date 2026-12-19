@@ -6,9 +6,11 @@ import PurlayTokens
 import PurlayWords
 import SwiftUI
 
+/// The open channel's pinned messages, as a page in the channel's place (Saved and Reminders are pages too). Leaving it, by
+/// Escape, the sidebar or a pin, goes back to the channel.
 struct PinsSheet: View {
     let model: AppModel
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPage) private var isPage
     @State private var loading = true
     @State private var failed = false
     @State private var revision = 0
@@ -18,13 +20,13 @@ struct PinsSheet: View {
             SheetHeader(
                 title: "Pinned Messages", subtitle: "Important messages, kept with the conversation.", image: "pin"
             ) {
-                dismiss()
+                model.pinsOpen = false
             }
             Divider()
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(width: Size.sizePalette, height: Size.sizeDialog - Spacing.space10)
         .background(Brand.surface100)
+        .modifier(ModalFrame(width: Size.sizePalette, height: Size.sizeDialog - Spacing.space10))
         .task(id: revision) {
             loading = true
             let success = await model.refreshPins()
@@ -57,9 +59,11 @@ struct PinsSheet: View {
         } else {
             List(model.pinnedMessages, id: \.message.id) { pin in
                 PinRow(model: model, pin: pin) {
-                    dismiss()
+                    model.pinsOpen = false
                     Task { await model.openMessage(pin.message) }
                 }
+                .frame(maxWidth: isPage ? 880 : .infinity)
+                .frame(maxWidth: .infinity)
                 .listRowBackground(Color.clear)
             }
             .listStyle(.inset).scrollContentBackground(.hidden)
@@ -304,7 +308,7 @@ private struct CollectionMessagePreview: View {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.space2) {
                     Text(message.sender?.displayName ?? "Purlay").font(.callout.weight(.semibold)).lineLimit(1)
                     Spacer(minLength: Spacing.space1)
-                    Text(message.createdAt.date, style: .date).font(.caption).foregroundStyle(Brand.inkMuted)
+                    Text(DateText.listed(message.createdAt.date)).font(.caption).foregroundStyle(Brand.inkMuted)
                         .fixedSize()
                 }
                 if let detail, !detail.isEmpty {
@@ -313,7 +317,7 @@ private struct CollectionMessagePreview: View {
                 if message.deletedAt != nil {
                     Text("This message was deleted.").font(.callout).foregroundStyle(Brand.inkMuted)
                 } else if !message.content.isEmpty {
-                    Text(message.content).font(.callout).lineLimit(3)
+                    MessagePreview.text(message.content).font(.callout).lineLimit(3)
                 } else if let file = message.attachments.first {
                     Label(file.fileName, systemImage: "paperclip").font(.callout).lineLimit(1)
                 }

@@ -22,6 +22,7 @@ struct ProjectDetailListRow: View {
     var isSelecting: Bool = false
     var isSelected: Bool = false
     var onMoveStatus: ((ProjectStatus) -> Void)?
+    var isStatusRefused: ((ProjectStatus) -> Bool)?
     let onToggleComplete: () -> Void
     let onTap: () -> Void
     var onChoose: (() -> Void)?
@@ -44,6 +45,7 @@ struct ProjectDetailListRow: View {
             visibleColumns: visibleColumns,
             onToggleComplete: onToggleComplete,
             onMoveStatus: onMoveStatus,
+            isStatusRefused: isStatusRefused,
             onTap: onTap,
             onChoose: onChoose
         )

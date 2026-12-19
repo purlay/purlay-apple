@@ -49,21 +49,72 @@ struct DeepWorkBarSchedule: TimelineSchedule {
     }
 }
 
-/// What the person can do about Deep Work, as menu items: off, each while to start it for; on, the end and what is left. The same items
-/// serve the account menu and the menu bar.
+/// The whiles Deep Work can be started for, each named once for every menu that offers them.
+extension DeepWork.Length {
+    var title: LocalizedStringKey {
+        switch self {
+        case .halfHour: "Deep Work for 30 Minutes"
+        case .hour: "Deep Work for an Hour"
+        case .twoHours: "Deep Work for 2 Hours"
+        case .untilTomorrow: "Deep Work Until Tomorrow"
+        }
+    }
+}
+
+/// What the person can do about Deep Work, as menu items: off, each while to start it for; on, the end and what is left. The
+/// menu bar's carry ⇧⌘D on the item the shortcut does (an hour, or the end), so no item is offered twice. Nothing is offered
+/// to a window that is not signed in.
 public struct DeepWorkItems: View {
     let model: AppModel
+    let showsShortcut: Bool
 
-    public init(model: AppModel) { self.model = model }
+    public init(model: AppModel, showsShortcut: Bool = false) {
+        self.model = model
+        self.showsShortcut = showsShortcut
+    }
 
     public var body: some View {
         if model.deepWorkEnds != nil {
             Button("End Deep Work (\(model.deepWorkMinutesLeft) min left)") { Task { await model.endDeepWork() } }
+                .keyboardShortcut(showsShortcut ? DeepWorkShortcut.key : nil)
+                .disabled(model.phase != .ready)
         } else {
-            Button("Deep Work for 30 Minutes") { Task { await model.startDeepWork(.halfHour) } }
-            Button("Deep Work for an Hour") { Task { await model.startDeepWork(.hour) } }
-            Button("Deep Work for 2 Hours") { Task { await model.startDeepWork(.twoHours) } }
-            Button("Deep Work Until Tomorrow") { Task { await model.startDeepWork(.untilTomorrow) } }
+            ForEach(DeepWork.Length.allCases, id: \.self) { length in
+                Button(length.title) { Task { await model.startDeepWork(length) } }
+                    .keyboardShortcut(showsShortcut && length == DeepWork.shortcut ? DeepWorkShortcut.key : nil)
+                    .disabled(model.phase != .ready)
+            }
         }
     }
+}
+
+/// The same choices in the app's own dropdowns (the toolbar's and the account menu's), each closing the dropdown it is in.
+struct DeepWorkDropdownItems: View {
+    let model: AppModel
+    let dismiss: () -> Void
+
+    var body: some View {
+        if model.deepWorkEnds != nil {
+            PurlayDropdownItem(systemImage: "moon.zzz") {
+                Task { await model.endDeepWork() }
+                dismiss()
+            } label: {
+                Text("End Deep Work (\(model.deepWorkMinutesLeft) min left)")
+            }
+        } else {
+            ForEach(DeepWork.Length.allCases, id: \.self) { length in
+                PurlayDropdownItem(systemImage: "moon") {
+                    Task { await model.startDeepWork(length) }
+                    dismiss()
+                } label: {
+                    Text(length.title)
+                }
+            }
+        }
+    }
+}
+
+/// ⇧⌘D: Deep Work for an hour, or its end.
+enum DeepWorkShortcut {
+    static let key = KeyboardShortcut("d", modifiers: [.command, .shift])
 }

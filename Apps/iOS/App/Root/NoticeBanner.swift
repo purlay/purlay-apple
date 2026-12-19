@@ -43,7 +43,7 @@ struct NoticeBanner: View {
                     .frame(minWidth: Self.minimumTarget, minHeight: Self.minimumTarget)
                     .contentShape(.rect)
             }
-            .accessibilityLabel(Text(EngineWords.dismiss))
+            .accessibilityLabel(Text(SharedWords.close))
             .accessibilityIdentifier("notice.dismiss")
             // Clear of the corner's curve, which is wide at a large text size.
             .padding(.top, 4)

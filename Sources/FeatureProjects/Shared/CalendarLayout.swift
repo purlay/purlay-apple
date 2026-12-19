@@ -119,8 +119,14 @@ struct CalendarEntry: Hashable, Sendable, Identifiable {
     var order: Int { item.number ?? Int.max }
 }
 
-/// One part of an item in one week: the columns it covers (0 at the week's first day), what it goes on past, its lane.
+/// One part of an item in one week: the columns it covers (0 at the week's first day), what it goes on past, its lane. An
+/// item a full day interrupts has more than one part in a week, so a part is known by its item and its first column.
 struct CalendarSegment: Hashable, Sendable, Identifiable {
+    struct ID: Hashable, Sendable {
+        let item: Uuid
+        let from: Int
+    }
+
     let entry: CalendarEntry
     let from: Int
     let to: Int
@@ -129,10 +135,110 @@ struct CalendarSegment: Hashable, Sendable, Identifiable {
     /// The lane from the top; -1 for one that is not drawn.
     let lane: Int
 
-    var id: Uuid { entry.id }
+    var id: ID { ID(item: entry.id, from: from) }
     /// Not drawn: the day's "+n more" counts it.
     var hidden: Bool { lane < 0 }
     var span: Int { to - from + 1 }
+
+    /// This part without the days `dropped` says, which are not drawn: the runs between them keep its lane and say they go
+    /// on where a dropped day is beside them.
+    func split(dropping dropped: (Int) -> Bool) -> [CalendarSegment] {
+        var parts: [CalendarSegment] = []
+        var column = from
+        while column <= to {
+            let drop = dropped(column)
+            var end = column
+            while end < to && dropped(end + 1) == drop { end += 1 }
+            parts.append(
+                CalendarSegment(
+                    entry: entry, from: column, to: end, continuesBefore: column > from || continuesBefore,
+                    continuesAfter: end < to || continuesAfter, lane: drop ? -1 : lane))
+            column = end + 1
+        }
+        return parts
+    }
+}
+
+/// An item cut to one week, before it has a lane.
+struct CalendarCut {
+    let entry: CalendarEntry
+    let from: Int
+    let to: Int
+    let continuesBefore: Bool
+    let continuesAfter: Bool
+
+    var columns: ClosedRange<Int> { from...to }
+
+    /// The part of it over `columns` in `lane` (-1 for not drawn), going on past whichever of its ends it does not reach.
+    func part(_ columns: ClosedRange<Int>, lane: Int) -> CalendarSegment {
+        CalendarSegment(
+            entry: entry, from: columns.lowerBound, to: columns.upperBound,
+            continuesBefore: columns.lowerBound > from || continuesBefore,
+            continuesAfter: columns.upperBound < to || continuesAfter, lane: lane)
+    }
+
+    /// What ends in the week takes the first lanes, so a long span never hides a due day (D-406); what goes on past it, the
+    /// longer first. Ties by number.
+    static func precedes(_ left: CalendarCut, _ right: CalendarCut) -> Bool {
+        if left.continuesAfter != right.continuesAfter { return !left.continuesAfter }
+        if left.continuesAfter {
+            if left.from != right.from { return left.from < right.from }
+            if left.entry.last != right.entry.last { return left.entry.last > right.entry.last }
+        } else {
+            if left.to != right.to { return left.to < right.to }
+            if left.from != right.from { return left.from < right.from }
+        }
+        return left.entry.order < right.entry.order
+    }
+}
+
+/// Which of a week's days each lane holds something on, up to `capacity` lanes (`nil` for no cap).
+struct CalendarLanes {
+    let capacity: Int?
+    private var taken: [[Bool]] = []
+
+    init(capacity: Int?) {
+        self.capacity = capacity
+    }
+
+    private func isFree(_ lane: Int, _ column: Int) -> Bool {
+        lane >= taken.count || !taken[lane][column]
+    }
+
+    private func allows(_ lane: Int) -> Bool {
+        capacity.map { lane < $0 } ?? true
+    }
+
+    /// The first lane free on every one of `columns`; with no cap there always is one.
+    func firstFree(_ columns: ClosedRange<Int>) -> Int? {
+        var lane = 0
+        while allows(lane) {
+            if columns.allSatisfy({ isFree(lane, $0) }) { return lane }
+            lane += 1
+        }
+        return nil
+    }
+
+    /// The lane free from `from` for the most days up to `to`, the top one of equals, and the last of those days; nil when
+    /// every lane holds something on `from`.
+    func longestFree(from: Int, to: Int) -> (lane: Int, end: Int)? {
+        var best: (lane: Int, end: Int)?
+        var lane = 0
+        while allows(lane) && lane <= taken.count {
+            if isFree(lane, from) {
+                var end = from
+                while end < to && isFree(lane, end + 1) { end += 1 }
+                if best.map({ end > $0.end }) ?? true { best = (lane, end) }
+            }
+            lane += 1
+        }
+        return best
+    }
+
+    mutating func take(_ columns: ClosedRange<Int>, lane: Int) {
+        while taken.count <= lane { taken.append(Array(repeating: false, count: CivilDay.week)) }
+        for column in columns { taken[lane][column] = true }
+    }
 }
 
 /// One week's chips in lanes, and what each day holds and cannot show.
@@ -181,7 +287,8 @@ enum CalendarDayKey: Sendable {
 ///   else on its start. A container (a type that `contains`) is never drawn; an item with neither day is in No dates.
 /// - A week's lanes: each item that touches the week is cut to it, laid in the first lane free for all its days, what falls
 ///   due in the week first so a long span never hides a due day. A month's week holds as many lanes as its height does, the
-///   last one kept for "+n more" on a day that has more than it can show.
+///   last one kept for "+n more" on a day that has more than it can show. One that finds no lane free over all its days is
+///   drawn over the days that have room and counted in "+n more" on the others; the web hides it from the whole week.
 /// - A move shifts both days by the same number of days, so an item keeps its length.
 enum CalendarLayout {
     /// A month is drawn as six weeks, so switching months never changes the grid's height.
@@ -251,82 +358,73 @@ enum CalendarLayout {
 
     /// One week's chips in lanes. `maxLanes` is how many lanes the week's height holds (the last kept for "+n more" where a
     /// day has more than that), or `nil` for as many as it takes (the week view).
+    ///
+    /// A cut that finds no lane free over all its days is not dropped whole: it is drawn over the days where a lane is free
+    /// and counted in "+n more" on the others, so a span is never hidden from a day that has room for it (REG-04). One day
+    /// full of due chips used to hide every span across it from the whole week, leaving its other days empty under
+    /// "+n more".
     static func layoutWeek(weekStart: Int, entries: [CalendarEntry], maxLanes: Int?) -> CalendarWeekLayout {
-        let week = CivilDay.week
-        let weekEnd = weekStart + week - 1
-        var counts = Array(repeating: 0, count: week)
-        struct Cut {
-            let entry: CalendarEntry
-            let from: Int
-            let to: Int
-            let continuesBefore: Bool
-            let continuesAfter: Bool
-        }
-        var cuts: [Cut] = []
+        var counts = Array(repeating: 0, count: CivilDay.week)
+        var cuts: [CalendarCut] = []
+        let weekEnd = weekStart + CivilDay.week - 1
         for entry in entries where entry.last >= weekStart && entry.first <= weekEnd {
-            let from = max(entry.first, weekStart) - weekStart
-            let to = min(entry.last, weekEnd) - weekStart
-            for column in from...to { counts[column] += 1 }
-            cuts.append(
-                Cut(
-                    entry: entry, from: from, to: to, continuesBefore: entry.first < weekStart,
-                    continuesAfter: entry.last > weekEnd))
+            let cut = CalendarCut(
+                entry: entry, from: max(entry.first, weekStart) - weekStart, to: min(entry.last, weekEnd) - weekStart,
+                continuesBefore: entry.first < weekStart, continuesAfter: entry.last > weekEnd)
+            for column in cut.columns { counts[column] += 1 }
+            cuts.append(cut)
         }
-        // What ends in the week takes the first lanes; what goes on past it, the longer first. Ties by number.
-        cuts.sort { left, right in
-            if left.continuesAfter != right.continuesAfter { return !left.continuesAfter }
-            if left.continuesAfter {
-                if left.from != right.from { return left.from < right.from }
-                if left.entry.last != right.entry.last { return left.entry.last > right.entry.last }
+        cuts.sort(by: CalendarCut.precedes)
+
+        var lanes = CalendarLanes(capacity: maxLanes)
+        var parts: [CalendarSegment] = []
+        var leftover: [CalendarCut] = []
+        // Whole first: every cut that fits a lane over all its days takes it, so a chip is cut no more than it must be.
+        for cut in cuts {
+            if let lane = lanes.firstFree(cut.columns) {
+                lanes.take(cut.columns, lane: lane)
+                parts.append(cut.part(cut.columns, lane: lane))
             } else {
-                if left.to != right.to { return left.to < right.to }
-                if left.from != right.from { return left.from < right.from }
+                leftover.append(cut)
             }
-            return left.entry.order < right.entry.order
         }
-        var taken: [[Bool]] = []
-        var segments: [CalendarSegment] = cuts.map { cut in
-            var lane = 0
-            func free(_ at: Int) -> Bool {
-                guard at < taken.count else { return true }
-                return !(cut.from...cut.to).contains { taken[at][$0] }
+        // Then what did not fit, a run of days at a time, in the lane that stays free longest.
+        for cut in leftover {
+            var column = cut.from
+            while column <= cut.to {
+                if let free = lanes.longestFree(from: column, to: cut.to) {
+                    lanes.take(column...free.end, lane: free.lane)
+                    parts.append(cut.part(column...free.end, lane: free.lane))
+                    column = free.end + 1
+                } else {
+                    var end = column
+                    while end < cut.to && lanes.longestFree(from: end + 1, to: end + 1) == nil { end += 1 }
+                    parts.append(cut.part(column...end, lane: -1))
+                    column = end + 1
+                }
             }
-            while (maxLanes.map { lane < $0 } ?? true) && !free(lane) { lane += 1 }
-            if let maxLanes, lane >= maxLanes {
-                return segment(cut.entry, cut.from, cut.to, cut.continuesBefore, cut.continuesAfter, lane: -1)
-            }
-            while taken.count <= lane { taken.append(Array(repeating: false, count: week)) }
-            for column in cut.from...cut.to { taken[lane][column] = true }
-            return segment(cut.entry, cut.from, cut.to, cut.continuesBefore, cut.continuesAfter, lane: lane)
         }
-        // A day with something not drawn gives its last lane to "+n more": what stood there over that day is not drawn
-        // either, which can leave another day with something not drawn, so this repeats until no chip stands over one.
+        // A day with something not drawn gives its last lane to "+n more": a part there gives up that day and keeps the
+        // rest. A day it gives up already has something not drawn, so no other day is changed and one pass is enough.
         if let maxLanes {
-            var changed = true
-            while changed {
-                changed = false
-                var hiddenOn = Array(repeating: 0, count: week)
-                for part in segments where part.hidden {
-                    for column in part.from...part.to { hiddenOn[column] += 1 }
-                }
-                segments = segments.map { part in
-                    guard !part.hidden, part.lane == maxLanes - 1,
-                        (part.from...part.to).contains(where: { hiddenOn[$0] > 0 })
-                    else { return part }
-                    changed = true
-                    return segment(
-                        part.entry, part.from, part.to, part.continuesBefore, part.continuesAfter, lane: -1)
-                }
+            var hiddenOn = Array(repeating: false, count: CivilDay.week)
+            for part in parts where part.hidden {
+                for column in part.from...part.to { hiddenOn[column] = true }
+            }
+            parts = parts.flatMap { part -> [CalendarSegment] in
+                guard !part.hidden, part.lane == maxLanes - 1 else { return [part] }
+                return part.split { hiddenOn[$0] }
             }
         }
-        var shown = Array(repeating: 0, count: week)
-        var lanes = 0
-        for part in segments where !part.hidden {
-            lanes = max(lanes, part.lane + 1)
+
+        var shown = Array(repeating: 0, count: CivilDay.week)
+        var used = 0
+        for part in parts where !part.hidden {
+            used = max(used, part.lane + 1)
             for column in part.from...part.to { shown[column] += 1 }
         }
         let more = zip(counts, shown).map { $0 - $1 }
-        return CalendarWeekLayout(segments: segments, counts: counts, more: more, lanes: lanes)
+        return CalendarWeekLayout(segments: parts, counts: counts, more: more, lanes: used)
     }
 
     /// How many lanes a month's week holds: its height under the day's number, over a lane's height, at least two.
@@ -446,12 +544,6 @@ enum CalendarLayout {
             if left.dueOn != right.dueOn { return (left.dueOn ?? "") < (right.dueOn ?? "") }
             return (left.number ?? Int.max) < (right.number ?? Int.max)
         }
-    }
-
-    private static func segment(
-        _ entry: CalendarEntry, _ from: Int, _ to: Int, _ before: Bool, _ after: Bool, lane: Int
-    ) -> CalendarSegment {
-        CalendarSegment(entry: entry, from: from, to: to, continuesBefore: before, continuesAfter: after, lane: lane)
     }
 
     private static func floorDivide(_ value: Int, _ divisor: Int) -> Int {

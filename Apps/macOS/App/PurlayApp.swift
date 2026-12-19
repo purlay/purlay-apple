@@ -111,7 +111,10 @@ private struct DesktopMainScene: View {
             CreateWorkItemSheet(model: model, defaultProjectID: request.projectID)
         }
         .toolbar {
-            ToolbarItem(placement: .navigation) { DesktopSwitcher(sessions: sessions) }
+            // Signed out, there is no workspace to be in, let alone to switch between.
+            if model.me != nil {
+                ToolbarItem(placement: .navigation) { DesktopSwitcher(sessions: sessions) }
+            }
         }
         .modifier(DesktopLinkPresentation(sessions: sessions))
         .task {

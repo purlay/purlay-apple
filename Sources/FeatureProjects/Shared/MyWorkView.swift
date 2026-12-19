@@ -14,6 +14,20 @@ struct MyWorkView: View {
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var isFailedBannerDismissed = false
+    /// The word after a move, with the way back to the bucket it left (IPD-05).
+    @State private var undoNotice: ProjectsUndoNotice?
+    /// The bucket a dragged row is over, so its group shows where the row goes.
+    @State private var targetedBucket: MyWorkBucket?
+
+    /// Rows are dragged where a drag starts with a pointer or a touch at once: on a Mac and an iPad. On a phone a press
+    /// opens the menu, which keeps the bucket move ("Plan For…").
+    private var acceptsRowDrag: Bool {
+        #if os(macOS)
+        return true
+        #else
+        return horizontalSizeClass == .regular
+        #endif
+    }
 
     private var filteredItems: [WorkItem] {
         viewModel.filteredItems(
@@ -128,6 +142,18 @@ struct MyWorkView: View {
                                             bucketRows(items, in: bucket, availableWidth: tableWidth)
                                         }
                                     )
+                                    .overlay {
+                                        if targetedBucket == bucket {
+                                            RoundedRectangle(cornerRadius: Radius.radiusCard)
+                                                .strokeBorder(Brand.boardDropRing, lineWidth: Stroke.strokeFocus)
+                                                .allowsHitTesting(false)
+                                        }
+                                    }
+                                    .dropDestination(for: String.self) { payloads, _ in
+                                        drop(payloads, into: bucket)
+                                    } isTargeted: { isTargeted in
+                                        targetedBucket = isTargeted ? bucket : nil
+                                    }
                                 }
                             }
                         }
@@ -143,6 +169,7 @@ struct MyWorkView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .scrollIndicators(.automatic)
+            .projectsUndoNotice($undoNotice)
         }
         .purlayBottomBar {
             if viewModel.isSelecting && !viewModel.selectedItemIDs.isEmpty {
@@ -176,7 +203,7 @@ struct MyWorkView: View {
                     .frame(height: Stroke.strokeHairline)
             }
 
-            WorkItemRow(
+            let row = WorkItemRow(
                 item: item,
                 itemKey: viewModel.formattedKey(for: item, projects: model.projects),
                 status: statusFor(item: item),
@@ -199,6 +226,13 @@ struct MyWorkView: View {
                     }
                 }
             )
+            Group {
+                if acceptsRowDrag {
+                    row.draggable(BoardDragPayload.encode([item.id]))
+                } else {
+                    row
+                }
+            }
             .workItemActions(
                 model: model,
                 item: item,
@@ -208,7 +242,7 @@ struct MyWorkView: View {
                 Menu {
                     ForEach(MyWorkBucket.allCases) { target in
                         Button {
-                            place(item, in: target)
+                            move(item, from: bucket, to: target)
                         } label: {
                             Label {
                                 Text(ProjectToneMapping.title(for: target))
@@ -312,9 +346,39 @@ struct MyWorkView: View {
         }
     }
 
-    private func place(_ item: WorkItem, in bucket: MyWorkBucket) {
+    /// Plans a dragged row for the bucket it is dropped on. Rows already there are left as they are.
+    private func drop(_ payloads: [String], into bucket: MyWorkBucket) -> Bool {
+        let ids = Set(payloads.flatMap(BoardDragPayload.decode))
+        var moved = false
+        for item in model.myWorkItems where ids.contains(item.id) {
+            guard let source = currentBucket(of: item), source != bucket else { continue }
+            move(item, from: source, to: bucket)
+            moved = true
+        }
+        return moved
+    }
+
+    private func currentBucket(of item: WorkItem) -> MyWorkBucket? {
+        MyWorkBucket.allCases.first { bucket in
+            groupedBuckets[bucket]?.contains { $0.id == item.id } == true
+        }
+    }
+
+    /// Plans an item for a bucket through the engine, the one call the menu's "Plan For…" makes too. Once the server has
+    /// taken it, the word after it offers the way back to the bucket it left, and is the only way back: My work keeps no
+    /// entry on the system's undo stack, so a banner's Undo can never leave one behind that Cmd+Z would run later. A
+    /// refused move shows the engine's error alone, never "Moved" beside it.
+    private func move(_ item: WorkItem, from source: MyWorkBucket, to target: MyWorkBucket) {
+        guard source != target else { return }
         Task {
-            await model.placeMyWorkItem(item, in: bucket)
+            guard await model.placeMyWorkItem(item, in: target) else { return }
+            let next = ProjectsUndoNotice(
+                message: ProjectsWords.myWorkMoved(String(localized: ProjectToneMapping.title(for: target))),
+                undo: {
+                    Task { await model.placeMyWorkItem(item, in: source) }
+                })
+            undoNotice = next
+            AccessibilityNotification.Announcement(String(localized: next.message)).post()
         }
     }
 

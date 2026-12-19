@@ -106,6 +106,17 @@ enum ProjectBoardRules {
         return .move(incoming)
     }
 
+    /// Whether a column under a refusing limit turns `ids` away: the one rule a drop, the Board's status menu and the
+    /// List's status menu all follow (D-396, IPD-10).
+    static func refuses(
+        _ ids: [Uuid], into status: ProjectStatus, projectItems: [WorkItem], types: [ProjectType]
+    ) -> Bool {
+        if case .refused = dropDecision(draggedIDs: ids, into: status, projectItems: projectItems, types: types) {
+            return true
+        }
+        return false
+    }
+
     /// What is chosen on the Board is what it draws (D-416): the chosen items the view's filter keeps, outside folded
     /// columns, in drawn order. A choice left from another screen, or a card filtered away or folded, is neither counted
     /// nor acted on.

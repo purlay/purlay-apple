@@ -24,6 +24,11 @@ extension ProjectsWords {
 
     /// The view-mode menu that stands in for the tabs where they do not fit (a phone, a large text size).
     public static let viewModeMenu = LocalizedStringResource("View", bundle: .module)
+
+    /// Asked before the Set Dates sheet closes with changes not saved.
+    public static let datesDiscardTitle = LocalizedStringResource("Discard Date Changes?", bundle: .module)
+    public static let datesDiscardMessage = LocalizedStringResource(
+        "The dates you chose will not be saved.", bundle: .module)
 }
 
 /// A fold's state has one home, shared by the iPhone's sidebar sections and the Projects folds.

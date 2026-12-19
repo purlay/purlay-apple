@@ -72,6 +72,8 @@ struct WorkspaceShell: View {
     @State private var showingCreateWorkspace = false
     @State private var showingCreateProject = false
     @State private var utilitySheet: WorkspaceUtilityPage?
+    @State private var showingNewMessage = false
+    @State private var newWorkItem: NewWorkItemRequest?
     let sessions: WorkspaceSessions
 
     var body: some View {
@@ -100,11 +102,6 @@ struct WorkspaceShell: View {
                         Task { await model.reloadChannels() }
                     }
                 )
-            }
-            .background {
-                if sizeClass == .regular {
-                    keyboardShortcuts(model: model)
-                }
             }
             .simultaneousGesture(
                 DragGesture(minimumDistance: 20)
@@ -138,6 +135,12 @@ struct WorkspaceShell: View {
                 )
                 .zIndex(20)
             }
+        }
+        .focusedSceneValue(\.workspaceCommands, commandActions(features, model: model))
+        // The iPad's sidebar lists the projects from the start, not once a Projects screen has asked for them.
+        .task(id: SidebarProjectsLoad(model: ObjectIdentifier(model), lists: listsProjectsInSidebar(model))) {
+            guard listsProjectsInSidebar(model) else { return }
+            await model.reloadProjects()
         }
         .onChange(of: ObjectIdentifier(model)) { _, _ in
             // Reset navigation before the workspace's tabs change (iOS 27 TabView stability).
@@ -204,6 +207,12 @@ struct WorkspaceShell: View {
             CreateProjectSheet(model: model) { created in
                 openProjectSection(.project(created.id))
             }
+        }
+        .sheet(isPresented: $showingNewMessage) {
+            features.lazy.compactMap { $0 as? ChatFeature }.first?.makeNewMessageSheet()
+        }
+        .sheet(item: $newWorkItem) { request in
+            CreateWorkItemSheet(model: model, defaultProjectID: request.project)
         }
         .sheet(item: $utilitySheet) { page in
             utilitySheetView(page, chat: features.lazy.compactMap { $0 as? ChatFeature }.first, model: model)
@@ -361,6 +370,69 @@ struct WorkspaceShell: View {
         }
         if chat { return regular ? .inbox : .feature(.chat) }
         return ids.first.map { .feature($0) }
+    }
+
+    /// What ⌘N makes in the tab in front: in Projects an item, in the project on screen if one is; elsewhere a message.
+    nonisolated static func newCommand(
+        in tab: ShellTab?, projectSection: ProjectSection, chat: Bool, projects: Bool
+    ) -> NewCommand? {
+        let inProjects: ProjectSection? =
+            switch tab {
+            case .project(let section)?: section
+            case .feature(.projects)?: projectSection
+            default: nil
+            }
+        if projects, let inProjects {
+            if case .project(let id) = inProjects { return .workItem(project: id) }
+            return .workItem(project: nil)
+        }
+        if chat { return .message }
+        return projects ? .workItem(project: nil) : nil
+    }
+
+    /// Whether the projects are loaded for the sidebar: only an iPad's has a row for each.
+    nonisolated static func listsProjectsInSidebar(regular: Bool, projectsAvailable: Bool) -> Bool {
+        regular && projectsAvailable
+    }
+
+    private func listsProjectsInSidebar(_ model: AppModel) -> Bool {
+        Self.listsProjectsInSidebar(regular: sizeClass == .regular, projectsAvailable: model.projectsAvailable)
+    }
+
+    /// The keyboard's commands for this workspace, read by the scene's menus (`WorkspaceCommands`).
+    private func commandActions(_ features: [any FeatureModule], model: AppModel) -> WorkspaceCommandActions {
+        let chat = features.contains { $0.id == .chat }
+        let projects = model.projectsAvailable
+        let places = WorkspacePlace.allCases.filter { $0 == .projects ? projects : chat }
+        return WorkspaceCommandActions(
+            newCommand: Self.newCommand(
+                in: selectedTab, projectSection: projectSection, chat: chat, projects: projects),
+            canCreateProject: projects,
+            places: places,
+            makeNew: { command in
+                switch command {
+                case .message: showingNewMessage = true
+                case .workItem(let project):
+                    // A new request has a new id and would replace the open sheet, dropping what was typed in it.
+                    if newWorkItem == nil { newWorkItem = NewWorkItemRequest(project: project) }
+                }
+            },
+            createProject: { showingCreateProject = true },
+            open: { place in open(place) }
+        )
+    }
+
+    private func open(_ place: WorkspacePlace) {
+        showingDrawer = false
+        switch place {
+        case .inbox: selectedTab = .inbox
+        case .openQuestions:
+            // A page of the sidebar on iPad; on a phone, whose tab bar has no room for it, the drawer's sheet.
+            if sizeClass == .regular { selectedTab = .topics } else { utilitySheet = .topics }
+        case .projects: openProjectSection(.overview)
+        case .saved: selectedTab = .saved
+        case .search: selectedTab = .search
+        }
     }
 
     /// Whether a sign-out must first say that unsent messages will be deleted.
@@ -606,7 +678,7 @@ struct WorkspaceShell: View {
             }
         } label: {
             Label {
-                Text(Words.topics)
+                Text(Words.openQuestions)
             } icon: {
                 Image(systemName: "text.bubble")
                     .environment(\.symbolVariants, .none)
@@ -735,70 +807,6 @@ struct WorkspaceShell: View {
             }
         }
         .presentationDetents([.large])
-    }
-
-    /// Hidden command-key shortcuts for hardware keyboards on iPadOS.
-    private func keyboardShortcuts(model: AppModel) -> some View {
-        Group {
-            Button {
-                selectedTab = .search
-            } label: {
-                Text(SharedWords.search)
-            }
-            .keyboardShortcut("k", modifiers: .command)
-
-            Button {
-                selectedTab = .inbox
-            } label: {
-                Text(SharedWords.inbox)
-            }
-            .keyboardShortcut("1", modifiers: .command)
-
-            Button {
-                selectedTab = .topics
-            } label: {
-                Text(Words.topics)
-            }
-            .keyboardShortcut("2", modifiers: .command)
-
-            Button {
-                if model.projectsAvailable {
-                    openProjectSection(.overview)
-                } else {
-                    selectedTab = .saved
-                }
-            } label: {
-                Text(ProjectsWords.projects)
-            }
-            .keyboardShortcut("3", modifiers: .command)
-
-            Button {
-                selectedTab = .saved
-            } label: {
-                Text(SharedWords.saved)
-            }
-            .keyboardShortcut("4", modifiers: .command)
-
-            Button {
-                selectedTab = .search
-            } label: {
-                Text(SharedWords.search)
-            }
-            .keyboardShortcut("5", modifiers: .command)
-
-            if model.projectsAvailable {
-                Button {
-                    showingCreateProject = true
-                } label: {
-                    Text(ProjectsWords.newProject)
-                }
-                .keyboardShortcut("n", modifiers: .command)
-            }
-        }
-        .frame(width: 0, height: 0)
-        .clipped()
-        .opacity(0)
-        .accessibilityHidden(true)
     }
 
     /// The sidebar's head: the workspace switcher with full breathing room, plus a single compact create menu.
@@ -1090,4 +1098,16 @@ struct WorkspaceShell: View {
                 .foregroundStyle(resolvedMuted)
         }
     }
+}
+
+/// The item ⌘N asked for, and the project it is made in (none outside one).
+private struct NewWorkItemRequest: Identifiable {
+    let id = UUID()
+    let project: Uuid?
+}
+
+/// When the sidebar's projects are loaded again: for another workspace, or once the sidebar comes to list them.
+private struct SidebarProjectsLoad: Hashable {
+    let model: ObjectIdentifier
+    let lists: Bool
 }

@@ -35,6 +35,20 @@ struct ProjectBoardColumnView: View {
     private enum Flash: Equatable {
         case refused(placesLeft: Int)
         case copied(String)
+
+        var fill: Color {
+            switch self {
+            case .refused: Brand.wipRefuseFill
+            case .copied: Brand.workSurface
+            }
+        }
+
+        var ink: Color {
+            switch self {
+            case .refused: Brand.wipRefuseInk
+            case .copied: Brand.ink
+            }
+        }
     }
 
     // MARK: - What the column is
@@ -99,20 +113,8 @@ struct ProjectBoardColumnView: View {
         status.map { ProjectToneMapping.systemImage(for: $0.glyph) } ?? "circle"
     }
 
-    private var myMembership: Membership? {
-        guard let workspace = model.workspace else { return nil }
-        return model.me?.memberships.first { $0.workspace.id == workspace.id }
-    }
-
-    /// A guest sees the Board and changes nothing on it (the server's `requireWriter`).
-    private var mayChangeItems: Bool {
-        guard model.me != nil else { return false }
-        if case .guest? = myMembership?.access { return false }
-        return true
-    }
-
     private var maySetLimit: Bool {
-        status != nil && mayChangeItems
+        status != nil && model.mayChangeWorkItems
             && ProjectBoardRules.maySetWipLimit(
                 userID: model.me?.user.id, leadID: detail?.leadId, role: model.workspaceRole)
     }
@@ -242,7 +244,7 @@ struct ProjectBoardColumnView: View {
                 BoardEmptyPlace(glyph: statusGlyph, statusName: statusName)
             }
 
-            if mayChangeItems {
+            if model.mayChangeWorkItems {
                 addButton
             }
         }
@@ -264,7 +266,9 @@ struct ProjectBoardColumnView: View {
         }
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isDropTargeted)
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: flash)
-        .modifier(BoardColumnDrop(enabled: status != nil && mayChangeItems, onDrop: drop, isTargeted: $isDropTargeted))
+        .modifier(
+            BoardColumnDrop(
+                enabled: status != nil && model.mayChangeWorkItems, onDrop: drop, isTargeted: $isDropTargeted))
     }
 
     private var wellFill: Color {
@@ -299,7 +303,7 @@ struct ProjectBoardColumnView: View {
 
                 Spacer(minLength: 0)
 
-                if mayChangeItems {
+                if model.mayChangeWorkItems {
                     Button(action: onAddItem) {
                         Label {
                             Text(ProjectsWords.createItem)
@@ -379,7 +383,7 @@ struct ProjectBoardColumnView: View {
 
     private var columnMenu: some View {
         Menu {
-            if mayChangeItems {
+            if model.mayChangeWorkItems {
                 Button(action: onAddItem) {
                     Label {
                         Text(ProjectsWords.createItem)
@@ -443,6 +447,8 @@ struct ProjectBoardColumnView: View {
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isAddHovered)
     }
 
+    /// The word a column says for a moment: a refusal in the refusal red the Board's head uses (with its lock), a copy in
+    /// the neutral card style. Its words and mark say what it is, so it is not told by colour alone.
     private func flashView(_ flash: Flash) -> some View {
         HStack(spacing: Spacing.space1_5) {
             switch flash {
@@ -455,12 +461,14 @@ struct ProjectBoardColumnView: View {
             }
         }
         .purlayFont(Typography.fine, weight: .semibold)
-        .foregroundStyle(Brand.ink)
+        .foregroundStyle(flash.ink)
         .padding(.horizontal, Spacing.space3)
         .padding(.vertical, Spacing.space1_5)
-        .background(Brand.workSurface, in: .capsule)
+        .background(flash.fill, in: .capsule)
         .overlay {
-            Capsule().strokeBorder(Brand.workBorder, lineWidth: Stroke.strokeHairline)
+            if case .copied = flash {
+                Capsule().strokeBorder(Brand.workBorder, lineWidth: Stroke.strokeHairline)
+            }
         }
         .purlayTokenShadow(Shadows.shadowWorkCard, intensity: 0.12)
         .accessibilityElement(children: .combine)
@@ -492,7 +500,7 @@ struct ProjectBoardColumnView: View {
             menuItems: { menuItems(for: item, chosen: chosen) }
         )
         .modifier(
-            BoardCardDrag(enabled: mayChangeItems) {
+            BoardCardDrag(enabled: model.mayChangeWorkItems) {
                 let chosenNow = chosenHere
                 return ProjectBoardRules.draggedIDs(for: item.id, chosen: Set(chosenNow), drawnOrder: chosenNow)
             } preview: {
@@ -541,7 +549,7 @@ struct ProjectBoardColumnView: View {
                     Image(systemName: "arrow.up.forward.square")
                 }
             }
-            if mayChangeItems {
+            if model.mayChangeWorkItems {
                 Button {
                     onToggleComplete(item)
                 } label: {
@@ -553,7 +561,7 @@ struct ProjectBoardColumnView: View {
                 }
             }
         }
-        if mayChangeItems, let meID = model.me?.user.id, targets.contains(where: { $0.assigneeId != meID }) {
+        if model.mayChangeWorkItems, let meID = model.me?.user.id, targets.contains(where: { $0.assigneeId != meID }) {
             Button {
                 assign(targets, to: meID)
             } label: {
@@ -575,7 +583,7 @@ struct ProjectBoardColumnView: View {
                 }
             }
         }
-        if mayChangeItems && !allStatuses.isEmpty {
+        if model.mayChangeWorkItems && !allStatuses.isEmpty {
             Divider()
             Menu {
                 ForEach(allStatuses, id: \.id) { target in
@@ -601,7 +609,7 @@ struct ProjectBoardColumnView: View {
                 }
             }
         }
-        if mayChangeItems {
+        if model.mayChangeWorkItems {
             Divider()
             Button {
                 toggleChoice(item)
@@ -640,9 +648,9 @@ struct ProjectBoardColumnView: View {
 
     private func tap(_ item: WorkItem) {
         let held = PurlayPointer.heldModifiers
-        if mayChangeItems && held.contains(.shift) {
+        if model.mayChangeWorkItems && held.contains(.shift) {
             chooseRange(to: item)
-        } else if mayChangeItems && held.contains(.command) {
+        } else if model.mayChangeWorkItems && held.contains(.command) {
             toggleChoice(item)
         } else if tapChoosesWhileChoosing && !chosenHere.isEmpty {
             toggleChoice(item)
@@ -652,7 +660,7 @@ struct ProjectBoardColumnView: View {
     }
 
     private func toggleChoice(_ item: WorkItem) {
-        guard mayChangeItems else { return }
+        guard model.mayChangeWorkItems else { return }
         let chosen = chosenHere
         if chosen.contains(item.id) {
             viewModel.toggleSelection(for: item.id)
@@ -692,10 +700,8 @@ struct ProjectBoardColumnView: View {
 
     /// Whether `target`'s refusing limit turns these cards away: the drop target's rule, so the menu and a drag agree.
     private func refuses(_ target: ProjectStatus, taking targets: [WorkItem]) -> Bool {
-        let decision = ProjectBoardRules.dropDecision(
-            draggedIDs: targets.map(\.id), into: target, projectItems: projectItems, types: detail?.types ?? [])
-        if case .refused = decision { return true }
-        return false
+        ProjectBoardRules.refuses(
+            targets.map(\.id), into: target, projectItems: projectItems, types: detail?.types ?? [])
     }
 
     private func drop(_ payloads: [String]) -> Bool {

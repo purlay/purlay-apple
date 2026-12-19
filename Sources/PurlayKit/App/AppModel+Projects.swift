@@ -531,8 +531,10 @@ extension AppModel {
         }
     }
 
-    public func placeMyWorkItem(_ item: WorkItem, in bucket: MyWorkBucket) async {
-        guard let api, let workspace else { return }
+    /// Plans an item for a bucket. Reports whether the server took it, so a caller says so only then.
+    @discardableResult
+    public func placeMyWorkItem(_ item: WorkItem, in bucket: MyWorkBucket) async -> Bool {
+        guard let api, let workspace else { return false }
         let previous = myWorkPlacements[item.id.value]
         let context = contextGeneration
         if let key = bucket.sectionKey {
@@ -545,20 +547,23 @@ extension AppModel {
                     body: PlaceMyWorkRequest(section: key))
                 myWorkPlacements[item.id.value] = result.placement
             } catch {
-                guard context == contextGeneration else { return }
+                guard context == contextGeneration else { return false }
                 myWorkPlacements[item.id.value] = previous
                 say(.projectFailed)
+                return false
             }
         } else {
             myWorkPlacements.removeValue(forKey: item.id.value)
             do {
                 try await api.unplaceMyWorkItem(workspaceId: workspace.id.value, itemId: item.id.value)
             } catch {
-                guard context == contextGeneration else { return }
+                guard context == contextGeneration else { return false }
                 if let previous { myWorkPlacements[item.id.value] = previous }
                 say(.projectFailed)
+                return false
             }
         }
+        return true
     }
 
     public func placeMyWorkItems(_ items: [WorkItem], in bucket: MyWorkBucket) async {

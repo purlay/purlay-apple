@@ -12,6 +12,8 @@ public enum SharedWords {
     public static let deepWork = LocalizedStringResource("Deep Work", bundle: .module)
     public static let starred = LocalizedStringResource("Starred", bundle: .module)
     public static let chat = LocalizedStringResource("Chat", bundle: .module)
+    /// The page of conversations still waiting for an answer, as the web names it; the inbox's Threads is another place.
+    public static let openQuestions = LocalizedStringResource("Open Questions", bundle: .module)
     public static let channels = LocalizedStringResource("Channels", bundle: .module)
     public static let jumpToLatest = LocalizedStringResource("Jump to Latest", bundle: .module)
     public static let loadEarlier = LocalizedStringResource("Load Earlier Messages", bundle: .module)

@@ -103,7 +103,7 @@ struct AddPeopleSheet: View {
             .searchable(text: $query, prompt: Text(words.searchPeople))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    PurlayCloseButton(Text(words.cancel)) { dismiss() }
+                    PurlayCloseButton(Text(words.close)) { dismiss() }
                         .disabled(busy)
                 }
                 ToolbarItem(placement: .confirmationAction) {

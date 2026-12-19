@@ -27,7 +27,7 @@ extension AppModel {
     }
 }
 
-/// What the sidebar has chosen in Chat mode: Inbox, Open Topics, or a channel/DM.
+/// What the sidebar has chosen in Chat mode: Inbox, Open Questions, or a channel/DM.
 enum SidebarSelection: Hashable {
     case inbox
     case unresolved
@@ -313,7 +313,7 @@ struct SidebarView: View {
                     activeNamespace: activeRowNamespace
                 ) { model.savedOpen = true }
                 DestinationRow(
-                    title: "Open Topics",
+                    title: SharedWords.openQuestions,
                     systemImage: "bubble.left.and.text.bubble.right",
                     selected: model.unresolvedOpen,
                     shortcut: "⌥⌘U",
@@ -1000,39 +1000,7 @@ private struct AccountFooter: View {
                     Text(model.isAway ? "I'm Back" : "Set Yourself Away")
                 }
                 PurlayDropdownDivider()
-                if model.deepWorkEnds != nil {
-                    PurlayDropdownItem(systemImage: "moon.zzz") {
-                        Task { await model.endDeepWork() }
-                        dismiss()
-                    } label: {
-                        Text("End Deep Work (\(model.deepWorkMinutesLeft) min left)")
-                    }
-                } else {
-                    PurlayDropdownItem(systemImage: "moon") {
-                        Task { await model.startDeepWork(.halfHour) }
-                        dismiss()
-                    } label: {
-                        Text("Deep Work for 30 Minutes")
-                    }
-                    PurlayDropdownItem(systemImage: "moon") {
-                        Task { await model.startDeepWork(.hour) }
-                        dismiss()
-                    } label: {
-                        Text("Deep Work for an Hour")
-                    }
-                    PurlayDropdownItem(systemImage: "moon") {
-                        Task { await model.startDeepWork(.twoHours) }
-                        dismiss()
-                    } label: {
-                        Text("Deep Work for 2 Hours")
-                    }
-                    PurlayDropdownItem(systemImage: "moon") {
-                        Task { await model.startDeepWork(.untilTomorrow) }
-                        dismiss()
-                    } label: {
-                        Text("Deep Work Until Tomorrow")
-                    }
-                }
+                DeepWorkDropdownItems(model: model, dismiss: dismiss)
                 PurlayDropdownDivider()
                 PurlayDropdownItem(systemImage: "gearshape") {
                     settings(.general)

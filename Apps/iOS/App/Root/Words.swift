@@ -162,7 +162,8 @@ enum Words {
         openInApp: SharedWords.openInApp, close: SharedWords.close)
 
     // Shell tabs & screens
-    static let topics = LocalizedStringResource("Topics")
+    /// The drawer's page of threads still waiting for an answer, as the web names it; the inbox's Threads is another place.
+    static let openQuestions = SharedWords.openQuestions
     static let jumpToPlaceholder = LocalizedStringResource("Jump to channel or person…")
     static let noMatchingChannels = LocalizedStringResource("No Matching Channels")
     /// What VoiceOver says of a section of the channel list, after its name.
@@ -192,11 +193,11 @@ enum Words {
     static let unreadOnly = LocalizedStringResource("Unread Only")
     static let allCaughtUp = LocalizedStringResource("You’re All Caught Up")
     static let inboxLoadFailed = LocalizedStringResource("Couldn’t Load Inbox")
-    static let topicsLoadFailed = LocalizedStringResource("Couldn’t Load Open Topics")
-    static let noUnresolvedTopics = LocalizedStringResource("No Unresolved Topics")
+    static let openQuestionsLoadFailed = LocalizedStringResource("Couldn’t Load Open Questions")
+    static let noOpenQuestions = LocalizedStringResource("Every Thread Is Resolved")
     static let noSavedItems = LocalizedStringResource("No Saved Items")
     static let savedLoadFailed = LocalizedStringResource("Couldn’t Load Saved Items")
-    static let searchMessagesPlaceholder = LocalizedStringResource("Search messages and topics…")
+    static let searchMessagesPlaceholder = LocalizedStringResource("Search messages and threads…")
     static let recentQueries = LocalizedStringResource("Recent Queries")
     static let clearRecentQueries = LocalizedStringResource("Clear Recent Queries")
     static let noMatchingResults = LocalizedStringResource("No Matching Results")
@@ -239,8 +240,10 @@ enum Words {
     static let signedInDevices = LocalizedStringResource("Signed-In Devices")
     static let thisDevice = LocalizedStringResource("This Device")
     static let signOutDevice = LocalizedStringResource("Sign Out Device")
-    static let workspaceAndAdmin = LocalizedStringResource("Workspace & Admin")
-    static let workspaceRole = LocalizedStringResource("Workspace Role")
+    /// What the person is in the workspace, under its name in the account sheet.
+    static let youAreOwner = LocalizedStringResource("You’re the owner")
+    static let youAreAdmin = LocalizedStringResource("You’re an admin")
+    static let youAreMember = LocalizedStringResource("You’re a member")
     static let manageOnWeb = LocalizedStringResource("Manage on Web")
     static let deleteYourAccount = LocalizedStringResource("Delete Your Account")
     static let workspaceOwner = LocalizedStringResource("Workspace Owner")
@@ -427,18 +430,19 @@ enum Words {
         pinMessage, unpinMessage, copyMessage, deleteMessage, channelPins, noPinsYet,
         newMessagesDivider, todayMessages, yesterdayMessages, writeThreadReply, sendThreadReply,
         loadingThreadReplies, threadLoadFailed, noThreadRepliesYet, activeIncident,
-        topics, jumpToPlaceholder, noMatchingChannels, sectionCollapsed, sectionExpanded, quickActions, openProfile,
+        openQuestions, jumpToPlaceholder, noMatchingChannels, sectionCollapsed, sectionExpanded, quickActions,
+        openProfile,
         filter, active, createNew, newMessage, newWorkspace, createWorkspace,
         workspaceName, workspaceSlug, channelName, privateChannel, privateChannelHint,
         channelNameTaken, channelNameInvalid, channelCreateFailed, searchPeople, startChat,
-        noPublicChannels, create, turnOff, unreadOnly, allCaughtUp, inboxLoadFailed, topicsLoadFailed,
-        noUnresolvedTopics, noSavedItems, savedLoadFailed, searchMessagesPlaceholder, recentQueries,
+        noPublicChannels, create, turnOff, unreadOnly, allCaughtUp, inboxLoadFailed, openQuestionsLoadFailed,
+        noOpenQuestions, noSavedItems, savedLoadFailed, searchMessagesPlaceholder, recentQueries,
         clearRecentQueries, noMatchingResults, searchLoadFailed, searchHint, anyChannel, fromAnyone, anyTime,
         pastDay, pastWeek, pastMonth, resetFilters, markAsRead,
         deepWorkFocus, focusOff, focus30Min, focus1Hour, focus2Hours, focusUntilTomorrow, turnOffDeepWork,
         themeAppearance, matchSystem, lightAppearance, darkAppearance, yourProfile, displayName,
         jobTitle, statusMessage, saveProfile, savingChanges, signedInDevices, thisDevice, signOutDevice,
-        workspaceAndAdmin, workspaceRole, manageOnWeb, deleteYourAccount, workspaceOwner,
+        youAreOwner, youAreAdmin, youAreMember, manageOnWeb, deleteYourAccount, workspaceOwner,
         workspaceAdmin, workspaceMember, devicePreferences, accountAndSecurity, aboutThisApp,
         connectedServer, appVersion, deleteAccountMenu, typeUsernameToConfirm, eraseAccountButton,
         signOutOfPurlay, openDeviceSettings, appLanguage, noActiveDevices, devicesLoadFailed,

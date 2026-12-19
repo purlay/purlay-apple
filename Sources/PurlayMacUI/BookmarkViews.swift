@@ -15,13 +15,13 @@ struct ChannelBar: View {
 
     private var bookmarks: [ChannelBookmark] { model.bookmarks(in: channel.id) }
     private var canChange: Bool { model.canChangeBookmarks(in: channel.id) }
-    private var openTopics: Int {
+    private var openQuestions: Int {
         model.window?.messages.filter { $0.thread != nil && $0.thread?.resolvedAt == nil }.count ?? 0
     }
 
     var body: some View {
-        let openTopics = openTopics
-        if channel.onlyAdminsPost || openTopics > 0 || !bookmarks.isEmpty {
+        let openQuestions = openQuestions
+        if channel.onlyAdminsPost || openQuestions > 0 || !bookmarks.isEmpty {
             ScrollView(.horizontal) {
                 HStack(spacing: Spacing.space2) {
                     if channel.onlyAdminsPost {
@@ -31,19 +31,19 @@ struct ChannelBar: View {
                             .help("Only owners and admins post here")
                             .accessibilityLabel("Announcement channel: only owners and admins post here")
                     }
-                    if openTopics > 0 {
+                    if openQuestions > 0 {
                         Button {
                             Task {
                                 await model.setUnresolvedChannel(channel.id)
                                 await model.openUnresolved()
                             }
                         } label: {
-                            PurlayStatusPill(Text("\(openTopics) open topics"), tone: .blue)
+                            PurlayStatusPill(Text("\(openQuestions) open questions"), tone: .blue)
                         }
                         .buttonStyle(.plain)
-                        .help("Show this channel's open topics")
+                        .help("Show this channel's open questions")
                     }
-                    if (channel.onlyAdminsPost || openTopics > 0) && !bookmarks.isEmpty {
+                    if (channel.onlyAdminsPost || openQuestions > 0) && !bookmarks.isEmpty {
                         Divider().frame(height: Size.sizeIconMd)
                     }
                     ForEach(bookmarks, id: \.id) { bookmark in

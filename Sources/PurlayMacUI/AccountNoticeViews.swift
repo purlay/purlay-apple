@@ -34,7 +34,7 @@ struct AccountNoticeBars: View {
             ForEach(model.scheduledDeletions, id: \.workspace.id) { deletion in
                 bar(
                     Text(
-                        "\(deletion.workspace.name) is being deleted. Everything in it will be erased on \(deletion.purgeAt.date.formatted(date: .long, time: .shortened))."
+                        "\(deletion.workspace.name) is being deleted. Everything in it will be erased on \(DateText.moment(deletion.purgeAt.date))."
                     ),
                     symbol: "trash", tint: Colors.dangerText.style
                 ) {

@@ -63,6 +63,17 @@ struct ConversationWindowTests {
         #expect(window.thread?.replies.contains { $0.id == reply.id } == true)
     }
 
+    @Test("a conversation window's Inbox counts what the session's does, since the badge is the session's")
+    func sharedAttentionCount() async throws {
+        let h = ModelHarness()
+        h.server.edit { $0.chans = [.init(n: 1, name: "api", mentions: 2), .init(n: 2, name: "design")] }
+        await h.signedIn()
+        #expect(h.model.attentionCount == 2)
+        let request = try #require(h.model.conversationWindowRequest(for: Uuid(channel(2))!))
+        let window = try #require(await h.model.makeConversationWindow(request))
+        #expect(window.attentionCount == h.model.attentionCount)
+    }
+
     @Test("signing out from any window clears every window in that session")
     func signOut() async throws {
         let h = ModelHarness()
