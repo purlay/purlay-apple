@@ -15,11 +15,15 @@ struct TimelineRowView: View {
     let rowHeight: CGFloat
     let barHeight: CGFloat
     let canDrag: Bool
+    /// The person may change dates: never a guest, who reads the Timeline (D-398).
+    let mayChange: Bool
     let speech: TimelineSpeech
     let focus: FocusState<Uuid?>.Binding
     let onOpen: () -> Void
     let onToggle: () -> Void
     let onCopyID: () -> Void
+    /// Copies the item's address on the web; nil while the app does not know it.
+    let onCopyLink: (() -> Void)?
     let onCommit: (WorkItemDays) -> Void
     /// Moves the item so it starts today (or is due today, with no start): a drag's alternative (A11Y-10, IPD-04).
     let onMoveToToday: () -> Void
@@ -29,8 +33,13 @@ struct TimelineRowView: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    /// A row whose days can be moved: a leaf on the grid. A stage spans its work and moves with it.
-    private var isMovable: Bool { !row.isParent && row.span != nil }
+    /// A row with a bar: a leaf on the grid. The bar is the row's focus; a stage spans its work and moves with it.
+    private var hasBar: Bool { !row.isParent && row.span != nil }
+
+    /// A row whose days this person can move from here.
+    private var isMovable: Bool { hasBar && mayChange }
+
+    private var isFocused: Bool { focus.wrappedValue == row.id }
 
     /// The chevron's hit area on a touch screen reaches the touch target (A11Y-13) without widening the outline.
     private var chevronHitWidth: CGFloat {
@@ -128,8 +137,20 @@ struct TimelineRowView: View {
                 .fill(contrast == .increased ? Brand.borderStrong : Brand.workDivider)
                 .frame(width: Stroke.strokeHairline)
         }
+        .overlay {
+            if isFocused && !hasBar {
+                RoundedRectangle(cornerRadius: Radius.radius1)
+                    .strokeBorder(Brand.focusRing, lineWidth: Stroke.strokeFocus)
+                    .padding(Stroke.strokeFocus)
+                    .allowsHitTesting(false)
+            }
+        }
         .contentShape(.rect)
-        .onTapGesture(perform: onOpen)
+        .modifier(OutlineFocus(takesFocus: !hasBar, focus: focus, id: row.id))
+        .onTapGesture {
+            if !hasBar { focus.wrappedValue = row.id }
+            onOpen()
+        }
         .help(Text(sentence))
     }
 
@@ -147,8 +168,8 @@ struct TimelineRowView: View {
                 tone: tone,
                 barHeight: barHeight,
                 rowHeight: rowHeight,
-                canDrag: canDrag,
-                canMove: true,
+                canDrag: canDrag && mayChange,
+                canMove: mayChange,
                 sentence: sentence,
                 speech: speech,
                 focus: focus,
@@ -211,6 +232,15 @@ struct TimelineRowView: View {
                     Text(ProjectsWords.timelineCopyID)
                 } icon: {
                     Image(systemName: "number")
+                }
+            }
+        }
+        if let onCopyLink {
+            Button(action: onCopyLink) {
+                Label {
+                    Text(ProjectsWords.timelineCopyLink)
+                } icon: {
+                    Image(systemName: "link")
                 }
             }
         }
@@ -283,7 +313,7 @@ struct TimelineRowView: View {
             Button(action: onToggle) {
                 Text(row.isOpen ? ProjectsWords.timelineHideSubItems : ProjectsWords.timelineShowSubItems)
             }
-        } else if row.span != nil {
+        } else if isMovable {
             Button {
                 commitMove(by: -1)
             } label: {
@@ -305,6 +335,30 @@ struct TimelineRowView: View {
             Button(action: onCopyID) {
                 Text(ProjectsWords.timelineCopyID)
             }
+        }
+        if let onCopyLink {
+            Button(action: onCopyLink) {
+                Text(ProjectsWords.timelineCopyLink)
+            }
+        }
+    }
+}
+
+/// A row with no bar (a stage, an item with no days) takes the focus on its outline cell, so every row can be walked to
+/// (D-398). A row with a bar is focused on the bar alone: one view per row is bound to its focus.
+private struct OutlineFocus: ViewModifier {
+    let takesFocus: Bool
+    let focus: FocusState<Uuid?>.Binding
+    let id: Uuid
+
+    func body(content: Content) -> some View {
+        if takesFocus {
+            content
+                .focusable(true, interactions: .edit)
+                .focused(focus, equals: id)
+                .focusEffectDisabled()
+        } else {
+            content
         }
     }
 }

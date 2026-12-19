@@ -1085,6 +1085,17 @@
         }
       }
     },
+    "Copied the link to %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bağlantısı kopyalandı"
+          }
+        }
+      }
+    },
     "Copy ID": {
       "extractionState": "manual",
       "localizations": {
@@ -1103,6 +1114,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kimlikleri Kopyala"
+          }
+        }
+      }
+    },
+    "Copy Item Link": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş Bağlantısını Kopyala"
           }
         }
       }
@@ -1591,6 +1613,17 @@
         }
       }
     },
+    "Discard Date Changes?": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarih Değişikliklerinden Vazgeçilsin mi?"
+          }
+        }
+      }
+    },
     "Discard This Work Item?": {
       "extractionState": "manual",
       "localizations": {
@@ -1869,6 +1902,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bugüne Git"
+          }
+        }
+      }
+    },
+    "Has late work": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geciken iş var"
           }
         }
       }
@@ -2638,6 +2682,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çevrimiçi"
+          }
+        }
+      }
+    },
+    "Only members change dates.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarihleri yalnızca üyeler değiştirir."
           }
         }
       }
@@ -3521,6 +3576,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tarayıcı açılamadı."
+          }
+        }
+      }
+    },
+    "The dates you chose will not be saved.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçtiğiniz tarihler kaydedilmeyecek."
           }
         }
       }

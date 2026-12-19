@@ -5,12 +5,6 @@ import PurlayKit
 import PurlayWords
 import SwiftUI
 
-#if canImport(UIKit)
-import UIKit
-#elseif canImport(AppKit)
-import AppKit
-#endif
-
 /// A workspace day in words, in the person's language. Formatted in UTC from the day's own midnight, so the device's time
 /// zone never moves a day (D-375, D-406).
 struct CalendarFormat {
@@ -59,7 +53,9 @@ struct CalendarContext {
     let today: Int
     let format: CalendarFormat
     let statusesByID: [Uuid: ProjectStatus]
-    /// Dates are changed and items added on the grid (a Mac or an iPad); a phone reads.
+    /// The person may change dates: a member. A guest reads the Calendar and is offered no move (D-406).
+    let mayChange: Bool
+    /// Dates are dragged and items added on the grid: a member's, on a Mac or an iPad; a phone's agenda reads.
     let canEdit: Bool
     let keyFor: (WorkItem) -> String?
 
@@ -119,17 +115,6 @@ struct CalendarActions {
     let drop: (CalendarDragPayload, Int) -> Bool
     /// Add an item due on a day; true once it is made.
     let create: (String, Int) async -> Bool
-}
-
-enum CalendarPasteboard {
-    static func copy(_ value: String) {
-        #if canImport(UIKit)
-        UIPasteboard.general.string = value
-        #elseif canImport(AppKit)
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(value, forType: .string)
-        #endif
-    }
 }
 
 extension View {

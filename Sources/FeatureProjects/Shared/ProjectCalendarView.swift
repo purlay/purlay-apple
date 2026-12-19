@@ -84,7 +84,8 @@ struct ProjectCalendarView: View {
             today: today,
             format: format,
             statusesByID: Dictionary(statuses.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
-            canEdit: !isPhone,
+            mayChange: model.mayChangeWorkItems,
+            canEdit: !isPhone && model.mayChangeWorkItems,
             keyFor: { [viewModel] item in viewModel.formattedKey(for: item, projects: projects) }
         )
     }
@@ -261,21 +262,17 @@ struct ProjectCalendarView: View {
         }
     }
 
+    /// The same control as the Timeline's Go to Today: a finger's target on a touch screen (A11Y-13), a compact one on
+    /// the Mac.
     private var todayButton: some View {
-        Group {
-            Button {
-                chosenDayState = today
-            } label: {
-                Text(ProjectsWords.calendarToday)
-                    .lineLimit(1)
-                    .fixedSize()
-            }
-            .buttonStyle(.bordered)
-            // A small control on the Mac; a touch screen keeps the regular size, a finger's target (A11Y-13).
-            #if os(macOS)
-            .controlSize(.small)
-            #endif
+        Button {
+            chosenDayState = today
+        } label: {
+            Text(ProjectsWords.calendarToday)
+                .lineLimit(1)
+                .fixedSize()
         }
+        .purlayActionButton(.secondary, compact: true, shape: .capsule)
     }
 
     private var arrowSize: Double {
@@ -478,7 +475,7 @@ struct ProjectCalendarView: View {
             },
             copyID: { item in
                 if let key = viewModel.formattedKey(for: item, projects: projects) {
-                    CalendarPasteboard.copy(key)
+                    PurlayPasteboard.copy(key)
                 }
             },
             drop: { payload, day in

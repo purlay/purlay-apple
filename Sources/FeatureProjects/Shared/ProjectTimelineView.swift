@@ -5,12 +5,6 @@ import PurlayTokens
 import PurlayWords
 import SwiftUI
 
-#if os(macOS)
-import AppKit
-#else
-import UIKit
-#endif
-
 /// A project's Timeline: its items on their days under a scale (D-397, D-398, D-407, D-408, D-412). The outline holds still on
 /// the left while the days scroll sideways under a sticky scale. Arrows between blockers and the Critical path are the web's
 /// alone: the contract has no endpoint for an item's links.
@@ -32,11 +26,15 @@ struct ProjectTimelineView: View {
     @State private var plan: TimelinePlan?
     @State private var scroll = TimelineScrollState()
     @State private var position = ScrollPosition()
-    /// The day to hold in the middle of the grid once a zoom is drawn.
-    @State private var pendingCenter: Int?
+    /// The day to hold in place once a zoom is drawn, and how far across the grid: the middle for a button or a key, the
+    /// fingers for a pinch.
+    @State private var pendingCenter: (day: Int, fraction: CGFloat)?
     /// The grid's drawn width, to know when a new zoom's width has been laid out.
     @State private var contentWidth: CGFloat = 0
     @State private var hasPlacedToday = false
+    /// The row a key walked to, focused once the scroll that brings it into sight has landed: a row the lazy stack has
+    /// not built yet cannot take the focus.
+    @State private var pendingFocus: Uuid?
     /// The item whose days the dates sheet sets.
     @State private var datesItem: WorkItemDaysTarget?
     @FocusState private var focusedRow: Uuid?
@@ -69,6 +67,9 @@ struct ProjectTimelineView: View {
         PlanKey(items: items, today: model.projectsTodayKey, zoom: zoom, weekStart: weekStart, collapsed: collapsed)
     }
 
+    /// Dates are the members'; a guest reads the Timeline and is told so (D-398, D-407).
+    private var mayChange: Bool { model.mayChangeWorkItems }
+
     private var statusByID: [Uuid: ProjectStatus] {
         Dictionary(statuses.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
@@ -76,6 +77,15 @@ struct ProjectTimelineView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.space3) {
             toolbar
+            if !mayChange && model.me != nil {
+                Label {
+                    Text(ProjectsWords.timelineGuestNote)
+                } icon: {
+                    Image(systemName: "eye")
+                }
+                .font(.footnote)
+                .foregroundStyle(Brand.inkMuted)
+            }
             if let plan {
                 content(plan)
             }
@@ -124,7 +134,7 @@ struct ProjectTimelineView: View {
     }
 
     private var zoomMenu: some View {
-        Picker(selection: Binding(get: { zoom }, set: setZoom)) {
+        Picker(selection: Binding(get: { zoom }, set: { setZoom($0) })) {
             ForEach(TimelineZoom.allCases, id: \.self) { option in
                 Text(title(of: option)).tag(option)
             }
@@ -136,7 +146,7 @@ struct ProjectTimelineView: View {
     }
 
     private var zoomPicker: some View {
-        PurlaySegmentedPill(TimelineZoom.allCases, selection: Binding(get: { zoom }, set: setZoom)) { option in
+        PurlaySegmentedPill(TimelineZoom.allCases, selection: Binding(get: { zoom }, set: { setZoom($0) })) { option in
             Text(title(of: option))
         }
         .accessibilityLabel(Text(ProjectsWords.timelineZoom))
@@ -223,6 +233,7 @@ struct ProjectTimelineView: View {
         let contentHeight = CGFloat(plan.rows.count) * rowHeight
         let statusByID = statusByID
         let canDrag = !isCompact
+        let mayChange = mayChange
         return VStack(spacing: 0) {
             HStack(spacing: 0) {
                 outlineHead(count: plan.rows.count)
@@ -251,11 +262,13 @@ struct ProjectTimelineView: View {
                                 rowHeight: rowHeight,
                                 barHeight: barHeight,
                                 canDrag: canDrag,
+                                mayChange: mayChange,
                                 speech: speech,
                                 focus: $focusedRow,
                                 onOpen: { open(row.id) },
                                 onToggle: { toggle(row.id) },
                                 onCopyID: { copyID(row.item) },
+                                onCopyLink: link(for: row.item).map { url in { copyLink(url, of: row.item) } },
                                 onCommit: { commit(row.id, to: $0) },
                                 onMoveToToday: { moveToToday(row.id) },
                                 onChangeDates: { datesItem = current(row.id).map(WorkItemDaysTarget.init) })
@@ -265,6 +278,12 @@ struct ProjectTimelineView: View {
                 }
                 .scrollPosition($position)
                 .scrollIndicators(.automatic)
+                // Two fingers on a trackpad or a screen step the zoom, keeping the day under them where it was (D-398).
+                .simultaneousGesture(
+                    MagnifyGesture().onEnded { value in
+                        pinch(value.magnification, at: value.startLocation.x)
+                    }
+                )
                 .onScrollGeometryChange(for: TimelineScrollGeometry.self) { proxy in
                     TimelineScrollGeometry(
                         visible: CGRect(origin: proxy.contentOffset, size: proxy.containerSize),
@@ -275,6 +294,10 @@ struct ProjectTimelineView: View {
                     contentWidth = now.contentWidth
                     placeTodayOnce()
                     placePendingCenter()
+                    if let id = pendingFocus {
+                        pendingFocus = nil
+                        focusedRow = id
+                    }
                 }
             }
             .containerRelativeFrame(.vertical, alignment: .top) { length, _ in
@@ -335,27 +358,41 @@ struct ProjectTimelineView: View {
         }
     }
 
-    private func setZoom(_ next: TimelineZoom) {
+    /// Changes the zoom and keeps a day in sight (IPD-14): the one under the fingers for a pinch, else the focused bar's,
+    /// today's when it is in sight, or the middle of what was.
+    private func setZoom(_ next: TimelineZoom, holding held: (day: Int, fraction: CGFloat)? = nil) {
         guard next != zoom else { return }
-        if let plan {
+        if let held {
+            pendingCenter = held
+        } else if let plan {
             let gridWidth = max(0, scroll.viewport.width - outlineWidth)
-            let first = plan.geometry.day(at: max(0, scroll.offset.x))
-            let last = plan.geometry.day(at: max(0, scroll.offset.x) + gridWidth)
+            // A grid narrower than its viewport ends before the viewport does: what is in sight stops at its last day.
+            let first = max(plan.geometry.first, plan.geometry.day(at: max(0, scroll.offset.x)))
+            let last = min(plan.geometry.last, plan.geometry.day(at: max(0, scroll.offset.x) + gridWidth))
             let focusedDay = focusedRow.flatMap { id in plan.rows.first { $0.id == id }?.span?.start }
-            pendingCenter = TimelineZoomAnchor.day(
-                focused: focusedDay, today: plan.today, visible: first...max(first, last))
+            let day = TimelineZoomAnchor.day(focused: focusedDay, today: plan.today, visible: first...max(first, last))
+            pendingCenter = (day, 0.5)
         }
         zoom = next
     }
 
-    /// Once the new zoom's grid has its width, the kept day is brought to the middle (IPD-14). Scrolling before the
+    private func pinch(_ magnification: CGFloat, at x: CGFloat) {
+        guard let plan else { return }
+        let next = zoom.afterPinch(magnification)
+        let gridWidth = max(1, scroll.viewport.width - outlineWidth)
+        let intoGrid = min(gridWidth, max(0, x - outlineWidth))
+        let day = plan.geometry.day(at: scroll.offset.x + intoGrid)
+        setZoom(next, holding: (day, intoGrid / gridWidth))
+    }
+
+    /// Once the new zoom's grid has its width, the kept day is brought back to its place (IPD-14). Scrolling before the
     /// width is laid out lands on a clamped, wrong place.
     private func placePendingCenter() {
-        guard let day = pendingCenter, let plan else { return }
+        guard let held = pendingCenter, let plan else { return }
         let expected = outlineWidth + plan.geometry.width
         guard abs(contentWidth - expected) < 1 else { return }
         pendingCenter = nil
-        scrollGrid(to: day, at: 0.5, in: plan.geometry)
+        scrollGrid(to: held.day, at: held.fraction, in: plan.geometry)
     }
 
     private func moveToToday(_ id: Uuid) {
@@ -382,11 +419,45 @@ struct ProjectTimelineView: View {
         let gridWidth = max(0, scroll.viewport.width - outlineWidth)
         let farthest = max(0, outlineWidth + geometry.width - scroll.viewport.width)
         let x = min(farthest, max(0, geometry.x(day) + geometry.dayWidth / 2 - gridWidth * fraction))
-        position.scrollTo(x: x)
+        position.scrollTo(point: CGPoint(x: x, y: scroll.offset.y))
+    }
+
+    /// Scrolls the least that brings a row into sight, and its bar's start when the bar is out of sight sideways; false
+    /// when it was in sight already.
+    private func reveal(_ index: Int, in plan: TimelinePlan) -> Bool {
+        let top = CGFloat(index) * rowHeight
+        let height = max(rowHeight, scroll.viewport.height - headHeight)
+        var y = scroll.offset.y
+        if top < y {
+            y = top
+        } else if top + rowHeight > y + height {
+            y = top + rowHeight - height
+        }
+        var x = scroll.offset.x
+        if let start = plan.rows[index].span?.start ?? plan.rows[index].rollup?.start {
+            let gridWidth = max(0, scroll.viewport.width - outlineWidth)
+            let barX = plan.geometry.x(start)
+            if barX < x || barX > x + gridWidth - plan.geometry.dayWidth {
+                let farthest = max(0, outlineWidth + plan.geometry.width - scroll.viewport.width)
+                x = min(farthest, max(0, barX - gridWidth / 3))
+            }
+        }
+        guard x != scroll.offset.x || y != scroll.offset.y else { return false }
+        position.scrollTo(point: CGPoint(x: x, y: y))
+        return true
     }
 
     private func handleKey(_ press: KeyPress) -> KeyPress.Result {
-        guard press.modifiers.subtracting(.shift).isEmpty else { return .ignored }
+        // Arrows on a Mac carry the numeric pad and function flags; only the keys a person holds count.
+        let held = press.modifiers.intersection([.shift, .command, .option, .control])
+        if held.isEmpty, let walk = walkKey(press.key) {
+            return walkOutline(walk)
+        }
+        if held.isEmpty, press.key == .return, let focusedRow {
+            open(focusedRow)
+            return .handled
+        }
+        guard held.subtracting(.shift).isEmpty else { return .ignored }
         switch press.characters {
         case "t", "T":
             scrollToToday()
@@ -395,6 +466,40 @@ struct ProjectTimelineView: View {
         case "-", "−", "_":
             setZoom(zoom.farther)
         default:
+            return .ignored
+        }
+        return .handled
+    }
+
+    private func walkKey(_ key: KeyEquivalent) -> TimelineWalkKey? {
+        switch key {
+        case .upArrow: .up
+        case .downArrow: .down
+        case .home: .home
+        case .end: .end
+        case .pageUp: .pageUp
+        case .pageDown: .pageDown
+        case .leftArrow: .left
+        case .rightArrow: .right
+        default: nil
+        }
+    }
+
+    /// The keys walk the outline as the List's tree is walked (D-398); a bar's own Left and Right, which move it, come
+    /// first and reach here only when they moved nothing.
+    private func walkOutline(_ key: TimelineWalkKey) -> KeyPress.Result {
+        guard let plan else { return .ignored }
+        let page = max(1, Int((scroll.viewport.height - headHeight) / max(rowHeight, 1)) - 1)
+        switch TimelineWalk.after(key, from: focusedRow, rows: plan.rows, page: page) {
+        case .focus(let id):
+            if let index = plan.rows.firstIndex(where: { $0.id == id }), reveal(index, in: plan) {
+                pendingFocus = id
+            } else {
+                focusedRow = id
+            }
+        case .toggle(let id):
+            toggle(id)
+        case .none:
             return .ignored
         }
         return .handled
@@ -423,13 +528,18 @@ struct ProjectTimelineView: View {
 
     private func copyID(_ item: WorkItem) {
         guard let key = key(for: item) else { return }
-        #if os(macOS)
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(key, forType: .string)
-        #else
-        UIPasteboard.general.string = key
-        #endif
+        PurlayPasteboard.copy(key)
         say(ProjectsUndoNotice(message: ProjectsWords.timelineCopied(key), undo: nil))
+    }
+
+    /// The item's address on the web, the one a notice about it opens (D-417's Copy link).
+    private func link(for item: WorkItem) -> URL? {
+        model.webURL(.workItem(item.id))
+    }
+
+    private func copyLink(_ url: URL, of item: WorkItem) {
+        PurlayPasteboard.copy(url.absoluteString)
+        say(ProjectsUndoNotice(message: ProjectsWords.timelineLinkCopied(key(for: item) ?? item.title), undo: nil))
     }
 
     private func commit(_ id: Uuid, to dates: WorkItemDays) {

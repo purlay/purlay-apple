@@ -497,3 +497,64 @@ enum TimelineZoomAnchor {
         return visible.lowerBound + (visible.upperBound - visible.lowerBound) / 2
     }
 }
+
+/// A key that walks the Timeline's outline as the List's tree is walked (D-398).
+enum TimelineWalkKey: Sendable {
+    case up, down, home, end, pageUp, pageDown, left, right
+}
+
+/// What a walking key does: move the focus to a row, open or close a branch, or nothing.
+enum TimelineWalk: Equatable, Sendable {
+    case focus(Uuid)
+    case toggle(Uuid)
+    case none
+
+    /// Up and Down a row, Home and End the first and last, Page Up and Down `page` rows; Right opens a closed branch and
+    /// steps into an open one, Left closes an open branch and steps out to the row's parent. With nothing focused, a key
+    /// down the list starts at the first row and one up it at the last.
+    static func after(_ key: TimelineWalkKey, from focused: Uuid?, rows: [TimelinePlan.Row], page: Int) -> TimelineWalk
+    {
+        guard !rows.isEmpty else { return .none }
+        guard let focused, let index = rows.firstIndex(where: { $0.id == focused }) else {
+            switch key {
+            case .down, .home, .pageDown, .right: return .focus(rows[0].id)
+            case .up, .end, .pageUp, .left: return .focus(rows[rows.count - 1].id)
+            }
+        }
+        let row = rows[index]
+        let last = rows.count - 1
+        func to(_ target: Int) -> TimelineWalk {
+            let clamped = min(last, max(0, target))
+            return clamped == index ? .none : .focus(rows[clamped].id)
+        }
+        switch key {
+        case .up: return to(index - 1)
+        case .down: return to(index + 1)
+        case .home: return to(0)
+        case .end: return to(last)
+        case .pageUp: return to(index - max(1, page))
+        case .pageDown: return to(index + max(1, page))
+        case .right:
+            guard row.isParent else { return .none }
+            if !row.isOpen { return .toggle(row.id) }
+            return index < last && rows[index + 1].depth > row.depth ? .focus(rows[index + 1].id) : .none
+        case .left:
+            if row.isParent && row.isOpen { return .toggle(row.id) }
+            guard let parent = rows[..<index].lastIndex(where: { $0.depth < row.depth }) else { return .none }
+            return .focus(rows[parent].id)
+        }
+    }
+}
+
+extension TimelineZoom {
+    /// A pinch past this much closer or farther steps to the next zoom (D-398).
+    static let pinchStep: CGFloat = 1.25
+
+    /// The zoom a finished pinch of `magnification` lands on: one step closer for a spread, one farther for a pinch, this
+    /// one for a pinch too small to mean either.
+    func afterPinch(_ magnification: CGFloat) -> TimelineZoom {
+        if magnification >= Self.pinchStep { return closer }
+        if magnification <= 1 / Self.pinchStep { return farther }
+        return self
+    }
+}

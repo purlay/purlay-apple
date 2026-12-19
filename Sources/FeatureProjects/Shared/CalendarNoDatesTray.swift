@@ -92,8 +92,14 @@ struct CalendarNoDatesTray: View {
         .accessibilityLabel(Text(verbatim: rowLabel(item)))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { actions.inspect(item) }
-        .accessibilityAction(named: Text(ProjectsWords.calendarMoveToToday)) {
-            actions.change(item, CalendarLayout.placed(WorkItemDays(item), on: context.today))
+        .accessibilityActions {
+            if context.mayChange {
+                Button {
+                    actions.change(item, CalendarLayout.placed(WorkItemDays(item), on: context.today))
+                } label: {
+                    Text(ProjectsWords.calendarMoveToToday)
+                }
+            }
         }
 
         if context.canEdit {
