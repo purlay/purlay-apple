@@ -125,16 +125,19 @@ struct CalendarActions {
 /// the item was changed again since (D-406).
 @MainActor
 enum CalendarDateMover {
+    /// `onChanged` hears of a change the server took, with the days it had before, so the screen can offer Undo.
     static func change(
-        _ item: WorkItem, to dates: CalendarDates, projectID: Uuid, model: AppModel, undoManager: UndoManager?
+        _ item: WorkItem, to dates: CalendarDates, projectID: Uuid, model: AppModel, undoManager: UndoManager?,
+        onChanged: (@MainActor (WorkItem, CalendarDates) -> Void)? = nil
     ) {
         let before = CalendarDates(item)
         guard dates != before else { return }
         Task {
-            guard await send(item, from: before, to: dates, model: model) != nil else { return }
+            guard let changed = await send(item, from: before, to: dates, model: model) else { return }
             registerUndo(
                 itemID: item.id, projectID: projectID, expected: dates, restore: before, model: model,
                 undoManager: undoManager)
+            onChanged?(changed, before)
         }
     }
 

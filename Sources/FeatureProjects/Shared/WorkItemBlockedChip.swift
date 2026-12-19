@@ -20,7 +20,7 @@ struct WorkItemBlockedChip: View {
 
             if blockedBy.count > 1 {
                 Text(blockedBy.count, format: .number)
-                    .font(.system(size: Typography.fine.size, weight: .semibold))
+                    .purlayFont(Typography.fine, weight: .semibold)
                     .monospacedDigit()
                     .foregroundStyle(Brand.dangerText)
             }

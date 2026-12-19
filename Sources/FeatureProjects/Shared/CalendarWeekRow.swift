@@ -222,6 +222,15 @@ struct CalendarDayCell: View {
         }
     }
 
+    /// On a touch screen the "+" takes a finger's target (A11Y-13) past its drawn square, into the day's corner.
+    private var addHitOutset: Double {
+        #if os(iOS)
+        return (Size.sizeControlTouch - Size.sizeSmall) / 2
+        #else
+        return 0
+        #endif
+    }
+
     private var addButton: some View {
         Button {
             onOpen(true)
@@ -230,7 +239,7 @@ struct CalendarDayCell: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Brand.quietInk(contrast))
                 .frame(width: Size.sizeSmall, height: Size.sizeSmall)
-                .contentShape(Rectangle())
+                .contentShape(Rectangle().inset(by: -addHitOutset))
         }
         .buttonStyle(.plain)
         .calendarPointerHover()

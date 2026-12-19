@@ -43,10 +43,12 @@ struct ProjectViewModeTabBar: View {
 
     var body: some View {
         HStack(alignment: .bottom, spacing: Spacing.space3) {
-            HStack(spacing: Spacing.space1) {
-                ForEach(modes) { mode in
-                    tabButton(for: mode)
-                }
+            // Titles never break inside a word (A11Y-07, IPD-02): the tabs keep one line, drop their titles to icons
+            // where they do not fit, and become a menu where even the icons do not (a large text size on a phone).
+            ViewThatFits(in: .horizontal) {
+                tabs(showsTitles: true)
+                tabs(showsTitles: false)
+                modeMenu
             }
 
             Spacer(minLength: Spacing.space2)
@@ -95,7 +97,51 @@ struct ProjectViewModeTabBar: View {
         viewMode == .list ? ProjectsWords.rowDensity : ProjectsWords.density
     }
 
-    private func tabButton(for mode: ProjectsViewModel.ViewMode) -> some View {
+    private func tabs(showsTitles: Bool) -> some View {
+        HStack(spacing: Spacing.space1) {
+            ForEach(modes) { mode in
+                tabButton(for: mode, showsTitle: showsTitles)
+            }
+        }
+        .fixedSize()
+    }
+
+    private var modeMenu: some View {
+        Menu {
+            Picker(selection: $viewMode) {
+                ForEach(modes) { mode in
+                    Label {
+                        Text(mode.title)
+                    } icon: {
+                        Image(systemName: mode.systemImage)
+                    }
+                    .tag(mode)
+                }
+            } label: {
+                Text(ProjectsWords.viewModeMenu)
+            }
+            .pickerStyle(.inline)
+        } label: {
+            HStack(spacing: Spacing.space1_5) {
+                Image(systemName: viewMode.systemImage)
+                    .foregroundStyle(Brand.accentText)
+                Text(viewMode.title)
+                    .lineLimit(1)
+                Image(systemName: "chevron.down")
+                    .font(.caption2)
+            }
+            .font(.body.weight(.semibold))
+            .foregroundStyle(Brand.ink)
+            .frame(minHeight: tabMinHeight)
+            .contentShape(.rect)
+        }
+        .menuIndicator(.hidden)
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(ProjectsWords.viewModeMenu))
+        .accessibilityValue(Text(viewMode.title))
+    }
+
+    private func tabButton(for mode: ProjectsViewModel.ViewMode, showsTitle: Bool) -> some View {
         let isSelected = viewMode == mode
         let isHovered = hoveredMode == mode
 
@@ -106,11 +152,13 @@ struct ProjectViewModeTabBar: View {
         } label: {
             Label {
                 Text(mode.title)
+                    .lineLimit(1)
             } icon: {
                 Image(systemName: mode.systemImage)
                     .foregroundStyle(isSelected ? Brand.accentText : (isHovered ? Brand.ink : Brand.inkMuted))
             }
-            .font(.system(size: Typography.row.size, weight: isSelected ? .semibold : .medium))
+            .labelStyle(TabLabelStyle(showsTitle: showsTitle))
+            .purlayFont(Typography.row, weight: isSelected ? .semibold : .medium)
             .foregroundStyle(isSelected || isHovered ? Brand.ink : Brand.inkMuted)
             .padding(.horizontal, Spacing.space3)
             .frame(minHeight: tabMinHeight)
@@ -137,5 +185,20 @@ struct ProjectViewModeTabBar: View {
         }
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hoveredMode)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .help(Text(mode.title))
+    }
+}
+
+/// A tab's label with its title, or its icon alone where the titles do not fit; VoiceOver reads the title either way.
+private struct TabLabelStyle: LabelStyle {
+    let showsTitle: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        if showsTitle {
+            Label(configuration)
+        } else {
+            Label(configuration)
+                .labelStyle(.iconOnly)
+        }
     }
 }

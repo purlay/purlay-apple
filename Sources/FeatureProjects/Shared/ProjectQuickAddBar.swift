@@ -36,7 +36,7 @@ struct ProjectQuickAddBar: View {
 
             TextField("", text: $text, prompt: Text(ProjectsWords.quickAddPlaceholder))
                 .textFieldStyle(.plain)
-                .font(.system(size: Typography.row.size))
+                .purlayFont(Typography.row, weight: .regular)
                 .foregroundStyle(Brand.ink)
                 .focused($isFocused)
                 .submitLabel(.done)

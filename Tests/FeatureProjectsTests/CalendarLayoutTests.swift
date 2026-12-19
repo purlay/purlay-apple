@@ -283,6 +283,18 @@ struct CalendarLayoutTests {
 
     // MARK: The phone's agenda
 
+    @Test("an item that starts on one day and is due on another has a row under each, each known apart")
+    func agendaRowsAreKnownByDayAndItem() throws {
+        let span = item(number: 1, startsOn: "2026-12-20", dueOn: "2026-12-24")
+        let spanEntry = try #require(entry(span))
+        let agenda = CalendarLayout.agenda([spanEntry], from: day("2026-12-19"))
+        let rows = agenda.flatMap(\.rows)
+        #expect(rows.count == 2)
+        #expect(Set(rows.map(\.id)).count == 2)
+        #expect(rows.map(\.entry.id) == [span.id, span.id])
+        #expect(agenda.first { $0.day == day("2026-12-24") }?.rows.count == 1)
+    }
+
     @Test("the agenda lists the chosen day and each day with something starting or due, for three weeks")
     func agendaGrouping() throws {
         let from = day("2026-12-19")

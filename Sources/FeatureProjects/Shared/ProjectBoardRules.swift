@@ -2,6 +2,7 @@ import Foundation
 import PurlayContract
 import PurlayDesign
 import PurlayKit
+import PurlayWords
 
 /// Where a Board column stands against its status's work-in-progress limit (D-396): one rule for the head's count, its
 /// words and colour, and whether a card may be dropped in. Its cards are the server's: every item of the status whose type
@@ -176,6 +177,15 @@ struct WorkItemCardFacts: Equatable, Sendable {
             case .plain: .neutral
             }
         }
+
+        /// What VoiceOver says of the due day: overdue, due today, or the day itself.
+        func words(dueOn: String) -> LocalizedStringResource {
+            switch self {
+            case .late: ProjectsWords.overdueLabel
+            case .today: ProjectsWords.dueToday
+            case .plain: ProjectsWords.dueOn(WorkItemCardFormat.day(dueOn))
+            }
+        }
     }
 
     let showsPriority: Bool
@@ -209,6 +219,11 @@ enum WorkItemCardFormat {
         style.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
         style.locale = locale
         return date.formatted(style)
+    }
+
+    /// The words a delete question names an item by (IPD-17): its key and title, or the title alone.
+    static func deleteName(_ item: WorkItem, key: String?) -> String {
+        key.map { "\($0) \(item.title)" } ?? item.title
     }
 
     /// An estimate as hours and minutes in the locale's short units ("1h 30m").

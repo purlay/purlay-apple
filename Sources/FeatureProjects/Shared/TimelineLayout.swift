@@ -358,6 +358,13 @@ enum TimelineMove {
         return moved(dates, by: count)
     }
 
+    /// Both days moved together so the item is due on `day` (or starts on it, when it has no due day): Move to Today, as
+    /// the Calendar's does it. Nil when it is already there or has no day to move.
+    static func placed(_ dates: TimelineDates, on day: Int) -> TimelineDates? {
+        guard let anchor = TimelineDays.number(dates.dueOn) ?? TimelineDays.number(dates.startsOn) else { return nil }
+        return moved(dates, by: day - anchor)
+    }
+
     private static func shifted(_ key: String?, by count: Int) -> String? {
         TimelineDays.number(key).map { TimelineDays.key($0 + count) }
     }
@@ -484,5 +491,15 @@ struct TimelinePlan: Sendable {
             today: today,
             weekStart: weekStart,
             hasDates: !spans.isEmpty)
+    }
+}
+
+/// The day a zoom keeps in the middle of the grid (IPD-14): the focused bar's start, else today when it is in sight, else
+/// the day in the middle of what was in sight.
+enum TimelineZoomAnchor {
+    static func day(focused: Int?, today: Int, visible: ClosedRange<Int>) -> Int {
+        if let focused { return focused }
+        if visible.contains(today) { return today }
+        return visible.lowerBound + (visible.upperBound - visible.lowerBound) / 2
     }
 }

@@ -15,6 +15,7 @@ struct MyWorkDoneLatelySection: View {
     @State private var isFolded = false
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// The record narrowed by the search alone: its rows are finished, so the open-work filters do not apply.
     private var matching: [WorkItem] {
@@ -64,7 +65,7 @@ struct MyWorkDoneLatelySection: View {
                     .accessibilityHidden(true)
 
                 Image(systemName: "checkmark.circle")
-                    .font(.system(size: Typography.heading.size, weight: .semibold))
+                    .purlayFont(Typography.heading, weight: .semibold)
                     .foregroundStyle(Brand.successText)
                     .accessibilityHidden(true)
 
@@ -74,7 +75,7 @@ struct MyWorkDoneLatelySection: View {
                     .lineLimit(1)
 
                 Text(matching.count, format: .number)
-                    .font(.system(size: Typography.fine.size, weight: .semibold))
+                    .purlayFont(Typography.fine, weight: .semibold)
                     .monospacedDigit()
                     .foregroundStyle(Brand.inkMuted)
                     .padding(.horizontal, Spacing.space2)
@@ -89,6 +90,7 @@ struct MyWorkDoneLatelySection: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(.isHeader)
+        .accessibilityValue(Text(isFolded ? ProjectsWords.foldCollapsed : ProjectsWords.foldExpanded))
     }
 
     @ViewBuilder
@@ -98,7 +100,7 @@ struct MyWorkDoneLatelySection: View {
             if model.doneLatelyStatus == .failed {
                 HStack(spacing: Spacing.space3) {
                     Text(ProjectsWords.doneLatelyFailed)
-                        .font(.system(size: Typography.control.size))
+                        .purlayFont(Typography.control, weight: .regular)
                         .foregroundStyle(Brand.dangerText)
                     Spacer(minLength: 0)
                     Button {
@@ -116,7 +118,7 @@ struct MyWorkDoneLatelySection: View {
                     .padding(Spacing.space4)
             } else if page.shown.isEmpty {
                 Text(ProjectsWords.doneLatelyEmpty)
-                    .font(.system(size: Typography.control.size))
+                    .purlayFont(Typography.control, weight: .regular)
                     .foregroundStyle(Brand.inkMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, Spacing.space4)
@@ -138,7 +140,7 @@ struct MyWorkDoneLatelySection: View {
                     .frame(height: Stroke.strokeHairline)
 
                 Text(ProjectsWords.doneLatelyMore(page.more))
-                    .font(.system(size: Typography.control.size))
+                    .purlayFont(Typography.control, weight: .regular)
                     .foregroundStyle(Brand.inkMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, Spacing.space4)
@@ -147,15 +149,22 @@ struct MyWorkDoneLatelySection: View {
         }
     }
 
+    /// At an accessibility text size the key sits above the title and the title takes the lines it needs (A11Y-02).
+    private var doneRowLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space1))
+            : AnyLayout(HStackLayout(spacing: Spacing.space2))
+    }
+
     private func doneRow(_ item: WorkItem) -> some View {
         let itemKey = viewModel.formattedKey(for: item, projects: model.projects)
         return Button {
             onInspect(item)
         } label: {
-            HStack(spacing: Spacing.space2) {
+            doneRowLayout {
                 if let itemKey {
                     Text(itemKey)
-                        .font(.system(size: Typography.fine.size, weight: .semibold, design: .monospaced))
+                        .purlayFont(Typography.fine, weight: .semibold, design: .monospaced)
                         .foregroundStyle(Brand.inkMuted)
                         .padding(.horizontal, Spacing.space2)
                         .padding(.vertical, 2.5)
@@ -167,18 +176,21 @@ struct MyWorkDoneLatelySection: View {
                 }
 
                 Text(item.title)
-                    .font(.system(size: Typography.row.size, weight: .medium))
+                    .purlayFont(Typography.row, weight: .medium)
                     .foregroundStyle(Brand.inkSubtle)
                     .strikethrough()
-                    .lineLimit(1)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
 
                 if let blockedBy = model.myWorkBlocked[item.id.value] {
                     WorkItemBlockedChip(blockedBy: blockedBy)
                 }
 
-                Spacer(minLength: 0)
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Spacer(minLength: 0)
+                }
             }
             .padding(.horizontal, Spacing.space4)
+            .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? Spacing.space2 : 0)
             .frame(
                 maxWidth: .infinity,
                 minHeight: WorkItemRowMetrics.minHeight(density: viewModel.cardDensity, isPhoneWidth: isPhone),

@@ -54,18 +54,91 @@ struct ListLayoutTests {
 
     @Test("the trailing columns follow the standard order and the Fields choice")
     func trailingColumnsOrder() {
-        let wide = WorkItemTableLayout(availableWidth: 1_000, horizontalSizeClass: nil)
+        let wide = WorkItemTableLayout(availableWidth: 1_200, horizontalSizeClass: nil)
         let all: Set<WorkItemColumn> = [.assignee, .start, .due, .priority, .estimate]
-        #expect(wide.trailingColumns(visible: all) == [.assignee, .start, .due, .priority, .estimate])
         #expect(
-            wide.trailingColumns(visible: WorkItemColumn.defaultVisible) == [.assignee, .due, .priority, .estimate])
+            wide.fit(visible: all, showsStatusColumn: true).columns == [.assignee, .start, .due, .priority, .estimate])
+        #expect(
+            wide.fit(visible: WorkItemColumn.defaultVisible, showsStatusColumn: true).columns
+                == [.assignee, .due, .priority, .estimate])
+        #expect(wide.fit(visible: all, showsStatusColumn: true).showsAssigneeName)
     }
 
-    @Test("Priority and the optional columns leave a narrow table")
-    func narrowTableDropsOptionalColumns() {
-        let narrow = WorkItemTableLayout(availableWidth: 390, horizontalSizeClass: nil)
+    @Test("columns give way in order: Estimate, Start, the assignee's name, Priority, the assignee, Due")
+    func columnsYieldInOrder() {
         let all: Set<WorkItemColumn> = [.assignee, .start, .due, .priority, .estimate]
-        #expect(narrow.trailingColumns(visible: all) == [.assignee, .due])
+        let width: (WorkItemColumn, Bool) -> Double = { column, showsName in
+            column == .assignee && !showsName ? 40 : 100
+        }
+        func fit(_ rowWidth: Double) -> WorkItemTableFit {
+            WorkItemTableFit.fitting(visible: all, rowWidth: rowWidth, reservedWidth: 300, width: width)
+        }
+        let spacing = WorkItemTableFit.columnSpacing
+        // Everything: 300 + 5 × (100 + spacing).
+        let everything = 300 + 5 * (100 + spacing)
+        #expect(fit(everything).columns == [.assignee, .start, .due, .priority, .estimate])
+        #expect(fit(everything - 1).columns == [.assignee, .start, .due, .priority])
+        #expect(fit(300 + 4 * (100 + spacing) - 1).columns == [.assignee, .due, .priority])
+        let nameless = fit(300 + 3 * (100 + spacing) - 1)
+        #expect(nameless.columns == [.assignee, .due, .priority])
+        #expect(nameless.showsAssigneeName == false)
+        #expect(fit(300 + (40 + spacing) + 2 * (100 + spacing) - 1).columns == [.assignee, .due])
+        #expect(fit(300 + (40 + spacing) + (100 + spacing) - 1).columns == [.due])
+        #expect(fit(300).columns.isEmpty)
+    }
+
+    @Test("the title keeps at least 200 points at every width a tablet's List has (IPD-01)")
+    func titleKeepsItsRoom() {
+        let all: Set<WorkItemColumn> = [.assignee, .start, .due, .priority, .estimate]
+        let control = WorkItemTableLayout.completionControlWidth
+        for width in stride(from: 600.0, through: 1_400.0, by: 10) {
+            let layout = WorkItemTableLayout(availableWidth: width, horizontalSizeClass: nil)
+            for showsStatus in [true, false] {
+                let fit = layout.fit(visible: all, showsStatusColumn: showsStatus)
+                let status = showsStatus ? layout.statusColumnWidth + WorkItemTableFit.columnSpacing : 0
+                let columns = fit.columns.reduce(0.0) { sum, column in
+                    sum + layout.width(of: column, showsAssigneeName: fit.showsAssigneeName)
+                        + WorkItemTableFit.columnSpacing
+                }
+                let leading = WorkItemTableFit.leadingWidth(controlWidth: control)
+                let titleWidth = width - (leading - WorkItemTableFit.titleMinimumWidth) - status - columns
+                #expect(titleWidth >= WorkItemTableFit.titleMinimumWidth, "width \(width)")
+            }
+        }
+    }
+
+    @Test("a tablet in portrait keeps Due and Priority and drops the assignee's name before them")
+    func portraitTabletKeepsDue() {
+        let layout = WorkItemTableLayout(availableWidth: 772, horizontalSizeClass: .regular)
+        let fit = layout.fit(visible: WorkItemColumn.defaultVisible, showsStatusColumn: true)
+        #expect(fit.columns.contains(.due))
+        #expect(fit.columns.contains(.estimate) == false)
+    }
+
+    @Test("an accessibility text size gives every width the stacked row")
+    func accessibilitySizeStacksTheRow() {
+        let wide = WorkItemTableLayout(
+            availableWidth: 1_200, horizontalSizeClass: .regular, dynamicTypeSize: .accessibility2)
+        #expect(wide.isWideTable == false)
+        let regular = WorkItemTableLayout(
+            availableWidth: 1_200, horizontalSizeClass: .regular, dynamicTypeSize: .xLarge)
+        #expect(regular.isWideTable)
+    }
+
+    @Test("a due day is written as a card writes it, without slipping a day")
+    func dueDayFormat() {
+        let english = Locale(identifier: "en_US")
+        #expect(WorkItemCardFormat.day("2026-12-23", locale: english) == "Dec 23")
+        #expect(WorkItemCardFormat.day("2026-12-23", locale: Locale(identifier: "tr_TR")) == "23 Ara")
+    }
+
+    @Test("the Overview says it is loading until its first answer, never No Projects Yet")
+    func overviewLoadingBeforeFirstLoad() {
+        #expect(ProjectsOverviewLoad.showsLoading(status: .idle, hasRows: false))
+        #expect(ProjectsOverviewLoad.showsLoading(status: .loading, hasRows: false))
+        #expect(ProjectsOverviewLoad.showsLoading(status: .loaded, hasRows: false) == false)
+        #expect(ProjectsOverviewLoad.showsLoading(status: .failed, hasRows: false) == false)
+        #expect(ProjectsOverviewLoad.showsLoading(status: .loading, hasRows: true) == false)
     }
 
     @Test("each column's head sorts by its own key")

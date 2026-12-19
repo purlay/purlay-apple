@@ -264,4 +264,26 @@ struct TimelineLayoutTests {
         #expect(plan.today == 20_806)
         #expect(plan.geometry.first < plan.today && plan.geometry.last > plan.today)
     }
+
+    // MARK: Moves without a drag
+
+    @Test("Move to Today makes the item due today, as the Calendar's does, and keeps its length")
+    func moveToTodayKeepsLength() throws {
+        let today = try #require(TimelineDays.number("2026-12-19"))
+        let both = TimelineDates(startsOn: "2026-12-01", dueOn: "2026-12-05")
+        #expect(TimelineMove.placed(both, on: today) == TimelineDates(startsOn: "2026-12-15", dueOn: "2026-12-19"))
+        let startAlone = TimelineDates(startsOn: "2027-01-04", dueOn: nil)
+        #expect(TimelineMove.placed(startAlone, on: today) == TimelineDates(startsOn: "2026-12-19", dueOn: nil))
+        let already = TimelineDates(startsOn: "2026-12-18", dueOn: "2026-12-19")
+        #expect(TimelineMove.placed(already, on: today) == nil)
+        #expect(TimelineMove.placed(TimelineDates(startsOn: nil, dueOn: nil), on: today) == nil)
+    }
+
+    @Test("a zoom keeps the focused bar, else today when in sight, else the middle of what was in sight")
+    func zoomAnchor() {
+        #expect(TimelineZoomAnchor.day(focused: 40, today: 10, visible: 0...20) == 40)
+        #expect(TimelineZoomAnchor.day(focused: nil, today: 10, visible: 0...20) == 10)
+        #expect(TimelineZoomAnchor.day(focused: nil, today: 50, visible: 0...20) == 10)
+        #expect(TimelineZoomAnchor.day(focused: nil, today: 50, visible: 100...131) == 115)
+    }
 }

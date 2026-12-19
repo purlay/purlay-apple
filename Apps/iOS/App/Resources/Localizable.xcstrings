@@ -435,16 +435,6 @@
         }
       }
     },
-    "Collapsed": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Daraltıldı"
-          }
-        }
-      }
-    },
     "Connected Server": {
       "localizations": {
         "tr": {
@@ -905,16 +895,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Herkes Zaten Burada"
-          }
-        }
-      }
-    },
-    "Expanded": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Genişletildi"
           }
         }
       }

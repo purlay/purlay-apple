@@ -151,14 +151,14 @@ struct WorkItemCard<MenuItems: View>: View {
 
             if let itemKey {
                 Text(verbatim: itemKey)
-                    .font(.system(size: Typography.fine.size, weight: .semibold, design: .monospaced))
+                    .purlayFont(Typography.fine, weight: .semibold, design: .monospaced)
                     .foregroundStyle(Brand.inkMuted)
                     .lineLimit(1)
             }
 
             if isChosen {
                 Text(ProjectsWords.cardSelected)
-                    .font(.system(size: Typography.fine.size, weight: .semibold))
+                    .purlayFont(Typography.fine, weight: .semibold)
                     .foregroundStyle(Brand.accentText)
                     .accessibilityHidden(true)
             }
@@ -199,7 +199,7 @@ struct WorkItemCard<MenuItems: View>: View {
 
             if density == .spacious && !trimmedDescription.isEmpty {
                 Text(trimmedDescription)
-                    .font(.system(size: Typography.control.size))
+                    .purlayFont(Typography.control, weight: .regular)
                     .foregroundStyle(Brand.inkMuted)
                     .lineLimit(1)
                     .multilineTextAlignment(.leading)
@@ -255,13 +255,13 @@ struct WorkItemCard<MenuItems: View>: View {
                 // Compact folds the badges into its foot as marks, each with its words for VoiceOver (D-394).
                 if facts.showsPriority {
                     Image(systemName: ProjectToneMapping.systemImage(for: item.priority))
-                        .font(.system(size: Typography.fine.size, weight: .semibold))
+                        .purlayFont(Typography.fine, weight: .semibold)
                         .foregroundStyle(ProjectToneMapping.tone(for: item.priority).ink)
                         .help(Text(ProjectToneMapping.title(for: item.priority)))
                 }
                 if facts.isBlocked {
                     Image(systemName: "lock.fill")
-                        .font(.system(size: Typography.fine.size, weight: .semibold))
+                        .purlayFont(Typography.fine, weight: .semibold)
                         .foregroundStyle(PurlayTone.red.ink)
                         .help(Text(ProjectsWords.blockedWork))
                 }
@@ -275,7 +275,7 @@ struct WorkItemCard<MenuItems: View>: View {
                 } icon: {
                     Image(systemName: "bubble.left")
                 }
-                .font(.system(size: Typography.fine.size, weight: .medium))
+                .purlayFont(Typography.fine, weight: .medium)
                 .monospacedDigit()
                 .foregroundStyle(Brand.inkMuted)
             }
@@ -286,7 +286,7 @@ struct WorkItemCard<MenuItems: View>: View {
                 } icon: {
                     Image(systemName: "clock")
                 }
-                .font(.system(size: Typography.fine.size, weight: .medium))
+                .purlayFont(Typography.fine, weight: .medium)
                 .monospacedDigit()
                 .foregroundStyle(Brand.inkMuted)
                 .lineLimit(1)
@@ -338,10 +338,6 @@ struct WorkItemCard<MenuItems: View>: View {
     }
 
     static func dueWords(_ due: WorkItemCardFacts.DueLook, dueOn: String) -> LocalizedStringResource {
-        switch due {
-        case .late: ProjectsWords.overdueLabel
-        case .today: ProjectsWords.dueToday
-        case .plain: ProjectsWords.dueOn(WorkItemCardFormat.day(dueOn))
-        }
+        due.words(dueOn: dueOn)
     }
 }

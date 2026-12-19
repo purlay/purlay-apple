@@ -24,21 +24,21 @@ struct OverviewKPICard: View {
         VStack(alignment: .leading, spacing: Spacing.space2_5) {
             HStack(spacing: Spacing.space2) {
                 Image(systemName: systemImage)
-                    .font(.system(size: Typography.control.size, weight: .semibold))
+                    .purlayFont(Typography.control, weight: .semibold)
                     .foregroundStyle(tone.ink)
                     .frame(width: 30, height: 30)
                     .background(tone.background, in: .circle)
                     .accessibilityHidden(true)
 
                 Text(title)
-                    .font(.system(size: Typography.control.size, weight: .medium))
+                    .purlayFont(Typography.control, weight: .medium)
                     .foregroundStyle(Brand.inkMuted)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             Text(value, format: .number)
-                .font(.system(size: 28, weight: .bold))
+                .purlayFont(size: 28, weight: .bold)
                 .monospacedDigit()
                 .foregroundStyle(Brand.ink)
         }

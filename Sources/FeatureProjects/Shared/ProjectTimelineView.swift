@@ -23,6 +23,8 @@ struct ProjectTimelineView: View {
     let availableWidth: CGFloat
     let isCompact: Bool
     let onInspect: (WorkItem) -> Void
+    /// The page's word after a move or a copy, shown at the foot of the screen.
+    @Binding var notice: ProjectsUndoNotice?
 
     @State private var zoom: TimelineZoom = .week
     @State private var showsTray = false
@@ -30,10 +32,13 @@ struct ProjectTimelineView: View {
     @State private var plan: TimelinePlan?
     @State private var scroll = TimelineScrollState()
     @State private var position = ScrollPosition()
-    @State private var notice: TimelineNotice?
     /// The day to hold in the middle of the grid once a zoom is drawn.
     @State private var pendingCenter: Int?
+    /// The grid's drawn width, to know when a new zoom's width has been laid out.
+    @State private var contentWidth: CGFloat = 0
     @State private var hasPlacedToday = false
+    /// The item whose days the dates sheet sets.
+    @State private var datesItem: TimelineDatesTarget?
     @FocusState private var focusedRow: Uuid?
 
     @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = Size.sizeTimelineRow
@@ -45,12 +50,16 @@ struct ProjectTimelineView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.undoManager) private var undoManager
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// From this width the tray stands beside the grid; narrower, under it.
     private static let trayBesideFrom: CGFloat = 900
 
+    /// The outline grows with an accessibility text size so titles stay readable (A11Y-03), up to half the screen.
     private var outlineWidth: CGFloat {
-        isCompact ? Size.sizeTimelineOutlinePhone : Size.sizeTimelineOutline
+        let base = isCompact ? Size.sizeTimelineOutlinePhone : Size.sizeTimelineOutline
+        guard dynamicTypeSize.isAccessibilitySize, availableWidth > 0 else { return base }
+        return max(base, min(availableWidth * 0.5, base * 1.5))
     }
 
     /// The week the scale counts starts as the language says (D-397), 0 for Sunday.
@@ -71,25 +80,18 @@ struct ProjectTimelineView: View {
                 content(plan)
             }
         }
-        .overlay(alignment: .bottom) {
-            if let notice {
-                noticeBar(notice)
-                    .padding(Spacing.space3)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+        .sheet(item: $datesItem) { target in
+            WorkItemDatesSheet(
+                item: target.item, itemKey: key(for: target.item), todayKey: model.projectsTodayKey
+            ) { dates in
+                commit(target.item.id, to: dates)
             }
         }
-        .purlayAnimation(.smooth, value: notice?.id)
         .onChange(of: planKey, initial: true) { _, key in
             remakePlan(key)
         }
         .onKeyPress(phases: .down) { press in
             handleKey(press)
-        }
-        .task(id: notice?.id) {
-            guard let id = notice?.id else { return }
-            // A cancelled sleep only means the notice changed or the screen left; either way nothing is owed.
-            try? await Task.sleep(for: .seconds(6))
-            if notice?.id == id { notice = nil }
         }
     }
 
@@ -111,7 +113,26 @@ struct ProjectTimelineView: View {
                     trayToggle
                 }
             }
+            // At a large text size nothing fits a line: the zoom becomes a menu and each control takes its own line,
+            // so none runs off the screen (A11Y-08).
+            VStack(alignment: .leading, spacing: Spacing.space2) {
+                zoomMenu
+                todayButton
+                trayToggle
+            }
         }
+    }
+
+    private var zoomMenu: some View {
+        Picker(selection: Binding(get: { zoom }, set: setZoom)) {
+            ForEach(TimelineZoom.allCases, id: \.self) { option in
+                Text(title(of: option)).tag(option)
+            }
+        } label: {
+            Text(ProjectsWords.timelineZoom)
+        }
+        .pickerStyle(.menu)
+        .purlayActionButton(.secondary, compact: true, shape: .capsule)
     }
 
     private var zoomPicker: some View {
@@ -131,7 +152,7 @@ struct ProjectTimelineView: View {
             }
         }
         .purlayActionButton(.secondary, compact: true, shape: .capsule)
-        .fixedSize()
+        .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
     }
 
     private var trayToggle: some View {
@@ -148,7 +169,7 @@ struct ProjectTimelineView: View {
         .toggleStyle(.button)
         .purlayActionButton(showsTray ? .primary : .secondary, compact: true, shape: .capsule)
         .accessibilityValue(Text(ProjectsWords.timelineUndatedCount(count)))
-        .fixedSize()
+        .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
     }
 
     private func title(of zoom: TimelineZoom) -> LocalizedStringResource {
@@ -235,23 +256,31 @@ struct ProjectTimelineView: View {
                                 onOpen: { open(row.id) },
                                 onToggle: { toggle(row.id) },
                                 onCopyID: { copyID(row.item) },
-                                onCommit: { commit(row.id, to: $0) })
+                                onCommit: { commit(row.id, to: $0) },
+                                onMoveToToday: { moveToToday(row.id) },
+                                onChangeDates: { datesItem = current(row.id).map(TimelineDatesTarget.init) })
                         }
                     }
                     .frame(width: outlineWidth + geometry.width, alignment: .leading)
                 }
                 .scrollPosition($position)
                 .scrollIndicators(.automatic)
-                .onScrollGeometryChange(for: CGRect.self) { proxy in
-                    CGRect(origin: proxy.contentOffset, size: proxy.containerSize)
-                } action: { _, visible in
-                    scroll.offset = visible.origin
-                    scroll.viewport = visible.size
+                .onScrollGeometryChange(for: TimelineScrollGeometry.self) { proxy in
+                    TimelineScrollGeometry(
+                        visible: CGRect(origin: proxy.contentOffset, size: proxy.containerSize),
+                        contentWidth: proxy.contentSize.width)
+                } action: { _, now in
+                    scroll.offset = now.visible.origin
+                    scroll.viewport = now.visible.size
+                    contentWidth = now.contentWidth
                     placeTodayOnce()
+                    placePendingCenter()
                 }
             }
             .containerRelativeFrame(.vertical, alignment: .top) { length, _ in
-                min(contentHeight + Stroke.strokeHairline, max(length * 0.72, rowHeight * 6))
+                // A phone gives the grid the whole screen once the page above has scrolled away (IPD-06); a wider
+                // screen keeps the page's head in sight.
+                min(contentHeight + Stroke.strokeHairline, max(length * (isCompact ? 1 : 0.72), rowHeight * 6))
             }
         }
         .background(Brand.workSurface)
@@ -269,10 +298,15 @@ struct ProjectTimelineView: View {
             Text(ProjectsWords.timelineOutline)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Brand.ink)
-            Text(ProjectsWords.itemsCount(count))
-                .font(.caption)
-                .foregroundStyle(Brand.inkSubtle)
                 .lineLimit(1)
+                .fixedSize()
+            // The count gives way at an accessibility text size, so "Item" is never broken.
+            if !dynamicTypeSize.isAccessibilitySize {
+                Text(ProjectsWords.itemsCount(count))
+                    .font(.caption)
+                    .foregroundStyle(Brand.inkSubtle)
+                    .lineLimit(1)
+            }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, Spacing.space3)
@@ -288,36 +322,6 @@ struct ProjectTimelineView: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    private func noticeBar(_ notice: TimelineNotice) -> some View {
-        HStack(spacing: Spacing.space3) {
-            Text(notice.message)
-                .font(.callout)
-                .foregroundStyle(Brand.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if let undo = notice.undo {
-                Button {
-                    undoMove(undo)
-                } label: {
-                    Text(ProjectsWords.timelineUndo)
-                }
-                .purlayActionButton(.secondary, compact: true, shape: .capsule)
-            }
-            Button {
-                self.notice = nil
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.caption.weight(.semibold))
-            }
-            .purlayActionButton(.ghost, compact: true, shape: .circle)
-            .accessibilityLabel(Text(EngineWords.dismiss))
-        }
-        .padding(.horizontal, Spacing.space3)
-        .padding(.vertical, Spacing.space2)
-        .frame(maxWidth: Size.sizeToastWide)
-        .purlaySurface(.notice, in: .rect(cornerRadius: Radius.radius3))
-        .accessibilityElement(children: .contain)
-    }
-
     // MARK: Acts
 
     private func remakePlan(_ key: PlanKey) {
@@ -325,11 +329,7 @@ struct ProjectTimelineView: View {
             items: key.items, todayKey: key.today, zoom: key.zoom, weekStart: key.weekStart,
             collapsed: key.collapsed)
         plan = made
-        if let day = pendingCenter {
-            pendingCenter = nil
-            // The grid takes its new width in this update; the scroll waits for it.
-            Task { @MainActor in scrollGrid(to: day, at: 0.5, in: made.geometry) }
-        }
+        placePendingCenter()
         if let focused = focusedRow, !made.rows.contains(where: { $0.id == focused }) {
             focusedRow = nil
         }
@@ -339,9 +339,30 @@ struct ProjectTimelineView: View {
         guard next != zoom else { return }
         if let plan {
             let gridWidth = max(0, scroll.viewport.width - outlineWidth)
-            pendingCenter = plan.geometry.day(at: max(0, scroll.offset.x) + gridWidth / 2)
+            let first = plan.geometry.day(at: max(0, scroll.offset.x))
+            let last = plan.geometry.day(at: max(0, scroll.offset.x) + gridWidth)
+            let focusedDay = focusedRow.flatMap { id in plan.rows.first { $0.id == id }?.span?.start }
+            pendingCenter = TimelineZoomAnchor.day(
+                focused: focusedDay, today: plan.today, visible: first...max(first, last))
         }
         zoom = next
+    }
+
+    /// Once the new zoom's grid has its width, the kept day is brought to the middle (IPD-14). Scrolling before the
+    /// width is laid out lands on a clamped, wrong place.
+    private func placePendingCenter() {
+        guard let day = pendingCenter, let plan else { return }
+        let expected = outlineWidth + plan.geometry.width
+        guard abs(contentWidth - expected) < 1 else { return }
+        pendingCenter = nil
+        scrollGrid(to: day, at: 0.5, in: plan.geometry)
+    }
+
+    private func moveToToday(_ id: Uuid) {
+        guard let item = current(id), let plan else { return }
+        let dates = TimelineDates(startsOn: item.startsOn, dueOn: item.dueOn)
+        guard let next = TimelineMove.placed(dates, on: plan.today) else { return }
+        commit(id, to: next)
     }
 
     private func scrollToToday() {
@@ -408,7 +429,7 @@ struct ProjectTimelineView: View {
         #else
         UIPasteboard.general.string = key
         #endif
-        say(TimelineNotice(message: ProjectsWords.timelineCopied(key), undo: nil))
+        say(ProjectsUndoNotice(message: ProjectsWords.timelineCopied(key), undo: nil))
     }
 
     private func commit(_ id: Uuid, to dates: TimelineDates) {
@@ -417,13 +438,13 @@ struct ProjectTimelineView: View {
             guard let previous = await writer.change(id, to: dates), let item = writer.current(id) else { return }
             let name = key(for: item) ?? item.title
             say(
-                TimelineNotice(
+                ProjectsUndoNotice(
                     message: ProjectsWords.timelineDatesChanged(name),
-                    undo: TimelineNotice.Undo(itemID: id, dates: previous)))
+                    undo: { undoMove(id, back: previous) }))
         }
     }
 
-    private func undoMove(_ undo: TimelineNotice.Undo) {
+    private func undoMove(_ itemID: Uuid, back dates: TimelineDates) {
         notice = nil
         // The move is the newest thing on the system's stack: undoing it there keeps Redo, and Cmd+Z after it, right.
         if let undoManager, undoManager.canUndo {
@@ -432,14 +453,26 @@ struct ProjectTimelineView: View {
         }
         let writer = TimelineDateWriter(model: model, projectID: projectID, undoManager: undoManager)
         Task { @MainActor in
-            _ = await writer.change(undo.itemID, to: undo.dates)
+            _ = await writer.change(itemID, to: dates)
         }
     }
 
-    private func say(_ next: TimelineNotice) {
+    private func say(_ next: ProjectsUndoNotice) {
         notice = next
         AccessibilityNotification.Announcement(String(localized: next.message)).post()
     }
+}
+
+/// The item the dates sheet is open for.
+private struct TimelineDatesTarget: Identifiable {
+    let item: WorkItem
+    var id: Uuid { item.id }
+}
+
+/// What the grid's scroll view reports: the part in sight and how wide the drawn days are.
+private struct TimelineScrollGeometry: Equatable {
+    let visible: CGRect
+    let contentWidth: CGFloat
 }
 
 /// What the plan is made from: when none of it changed, neither did the plan.
@@ -449,16 +482,4 @@ private struct PlanKey: Equatable {
     let zoom: TimelineZoom
     let weekStart: Int
     let collapsed: Set<Uuid>
-}
-
-/// A short word after a move or a copy, with the way back for a move.
-struct TimelineNotice: Identifiable {
-    struct Undo {
-        let itemID: Uuid
-        let dates: TimelineDates
-    }
-
-    let id = UUID()
-    let message: LocalizedStringResource
-    let undo: Undo?
 }

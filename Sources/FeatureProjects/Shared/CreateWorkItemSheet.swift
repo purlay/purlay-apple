@@ -25,6 +25,10 @@ public struct CreateWorkItemSheet: View {
     @State private var dueDate: Date
     @State private var isSubmitting = false
     @State private var errorMessage: LocalizedStringResource?
+    @State private var isConfirmingDiscard = false
+
+    /// The date check's place in the form, scrolled to when the days stop making sense (IPD-15).
+    private static let dateProblemID = "create.dates.problem"
 
     public init(
         model: AppModel,
@@ -66,6 +70,11 @@ public struct CreateWorkItemSheet: View {
         title.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// Closing asks first once the person has typed something (IPD-15).
+    private var hasTypedInput: Bool {
+        !trimmedTitle.isEmpty || !descriptionText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     private var canCreate: Bool {
         !trimmedTitle.isEmpty && trimmedTitle.count <= 200 && !isSubmitting && isDateRangeValid
     }
@@ -92,123 +101,159 @@ public struct CreateWorkItemSheet: View {
                     .padding(.top, Spacing.space2)
                 }
 
-                Form {
-                    Section {
-                        TextField("", text: $title, prompt: Text(ProjectsWords.itemTitlePlaceholder))
+                ScrollViewReader { proxy in
+                    Form {
+                        Section {
+                            TextField("", text: $title, prompt: Text(ProjectsWords.itemTitlePlaceholder))
 
-                        if !trimmedTitle.isEmpty {
-                            HStack {
-                                Spacer(minLength: 0)
-                                Text("\(trimmedTitle.count)/200")
-                                    .font(.caption2.weight(.medium))
-                                    .monospacedDigit()
-                                    .foregroundStyle(trimmedTitle.count >= 180 ? Brand.dangerText : Brand.inkSubtle)
+                            if !trimmedTitle.isEmpty {
+                                HStack {
+                                    Spacer(minLength: 0)
+                                    Text("\(trimmedTitle.count)/200")
+                                        .font(.caption2.weight(.medium))
+                                        .monospacedDigit()
+                                        .foregroundStyle(trimmedTitle.count >= 180 ? Brand.dangerText : Brand.inkSubtle)
+                                }
                             }
+
+                            TextField(
+                                "",
+                                text: $descriptionText,
+                                prompt: Text(ProjectsWords.itemDescriptionPlaceholder),
+                                axis: .vertical
+                            )
+                            .lineLimit(3...6)
                         }
 
-                        TextField(
-                            "",
-                            text: $descriptionText,
-                            prompt: Text(ProjectsWords.itemDescriptionPlaceholder),
-                            axis: .vertical
-                        )
-                        .lineLimit(3...6)
-                    }
+                        Section {
+                            Picker(selection: $selectedProjectID) {
+                                Text(ProjectsWords.noProject)
+                                    .tag(Uuid?.none)
 
-                    Section {
-                        Picker(selection: $selectedProjectID) {
-                            Text(ProjectsWords.noProject)
-                                .tag(Uuid?.none)
-
-                            ForEach(model.activeProjects, id: \.id) { project in
-                                Text("\(project.key) · \(project.name)")
-                                    .tag(Uuid?.some(project.id))
-                            }
-                        } label: {
-                            Text(ProjectsWords.projects)
-                        }
-                        .onChange(of: selectedProjectID) { _, newProjectID in
-                            syncStatusForSelectedProject(newProjectID)
-                        }
-
-                        if !availableStatuses.isEmpty {
-                            Picker(selection: $selectedStatusID) {
-                                ForEach(availableStatuses, id: \.id) { status in
-                                    Text(status.name)
-                                        .tag(Uuid?.some(status.id))
+                                ForEach(model.activeProjects, id: \.id) { project in
+                                    Text("\(project.key) · \(project.name)")
+                                        .tag(Uuid?.some(project.id))
                                 }
                             } label: {
-                                Text(ProjectsWords.statusLabel)
+                                Text(ProjectsWords.createItemProject)
                             }
-                        }
+                            .onChange(of: selectedProjectID) { _, newProjectID in
+                                syncStatusForSelectedProject(newProjectID)
+                            }
 
-                        Picker(selection: $selectedPriority) {
-                            ForEach(WorkItemPriority.known, id: \.rawValue) { priority in
-                                Label {
-                                    Text(ProjectToneMapping.title(for: priority))
-                                } icon: {
-                                    Image(systemName: ProjectToneMapping.systemImage(for: priority))
+                            if !availableStatuses.isEmpty {
+                                Picker(selection: $selectedStatusID) {
+                                    ForEach(availableStatuses, id: \.id) { status in
+                                        Text(status.name)
+                                            .tag(Uuid?.some(status.id))
+                                    }
+                                } label: {
+                                    Text(ProjectsWords.statusLabel)
                                 }
-                                .tag(priority)
                             }
-                        } label: {
-                            Text(ProjectsWords.priorityLabel)
-                        }
 
-                        Picker(selection: $selectedAssigneeID) {
-                            Text(ProjectsWords.unassigned)
-                                .tag(Uuid?.none)
-
-                            ForEach(people, id: \.id) { person in
-                                Text(person.displayName)
-                                    .tag(Uuid?.some(person.id))
+                            Picker(selection: $selectedPriority) {
+                                ForEach(WorkItemPriority.known, id: \.rawValue) { priority in
+                                    Label {
+                                        Text(ProjectToneMapping.title(for: priority))
+                                    } icon: {
+                                        Image(systemName: ProjectToneMapping.systemImage(for: priority))
+                                    }
+                                    .tag(priority)
+                                }
+                            } label: {
+                                Text(ProjectsWords.priorityLabel)
                             }
-                        } label: {
-                            Text(ProjectsWords.assigneeLabel)
-                        }
-                    }
 
-                    Section {
-                        Toggle(isOn: $hasStartDate) {
-                            Text(ProjectsWords.startDateLabel)
+                            Picker(selection: $selectedAssigneeID) {
+                                Text(ProjectsWords.unassigned)
+                                    .tag(Uuid?.none)
+
+                                ForEach(people, id: \.id) { person in
+                                    Text(person.displayName)
+                                        .tag(Uuid?.some(person.id))
+                                }
+                            } label: {
+                                Text(ProjectsWords.assigneeLabel)
+                            }
                         }
 
-                        if hasStartDate {
-                            DatePicker(selection: $startDate, displayedComponents: .date) {
+                        Section {
+                            Toggle(isOn: $hasStartDate) {
                                 Text(ProjectsWords.startDateLabel)
                             }
-                        }
 
-                        Toggle(isOn: $hasDueDate) {
-                            Text(ProjectsWords.dueDateLabel)
-                        }
+                            if hasStartDate {
+                                DatePicker(selection: $startDate, displayedComponents: .date) {
+                                    Text(ProjectsWords.startDateLabel)
+                                }
+                            }
 
-                        if hasDueDate {
-                            DatePicker(selection: $dueDate, displayedComponents: .date) {
+                            Toggle(isOn: $hasDueDate) {
                                 Text(ProjectsWords.dueDateLabel)
                             }
-                        }
 
-                        if !isDateRangeValid {
-                            Text(ProjectsWords.startAfterDue)
-                                .font(.caption)
+                            if hasDueDate {
+                                DatePicker(selection: $dueDate, displayedComponents: .date) {
+                                    Text(ProjectsWords.dueDateLabel)
+                                }
+                            }
+
+                            if !isDateRangeValid {
+                                Label {
+                                    Text(ProjectsWords.startAfterDue)
+                                } icon: {
+                                    Image(systemName: "exclamationmark.triangle.fill")
+                                }
+                                .font(.callout)
                                 .foregroundStyle(Brand.dangerText)
-                                .accessibilityAddTraits(.isStaticText)
+                                .id(Self.dateProblemID)
+                            }
                         }
                     }
+                    .environment(\.timeZone, workspaceZone)
+                    .formStyle(.grouped)
+                    .scrollContentBackground(.hidden)
+                    .background(Brand.surface100)
+                    .listRowBackground(Brand.workSurface)
+                    .onChange(of: isDateRangeValid) { _, isValid in
+                        guard !isValid else { return }
+                        // The check sits under the second picker, often below the sheet's fold: bring it into sight
+                        // and say it, so the disabled Create button is explained.
+                        withAnimation {
+                            proxy.scrollTo(Self.dateProblemID, anchor: .bottom)
+                        }
+                        AccessibilityNotification.Announcement(String(localized: ProjectsWords.startAfterDue)).post()
+                    }
                 }
-                .environment(\.timeZone, workspaceZone)
-                .formStyle(.grouped)
-                .scrollContentBackground(.hidden)
-                .background(Brand.surface100)
-                .listRowBackground(Brand.workSurface)
             }
             .background(Brand.surface100)
             .navigationTitle(ProjectsWords.newWorkItem)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     PurlayCloseButton(Text(SharedWords.cancel)) {
-                        dismiss()
+                        if hasTypedInput {
+                            isConfirmingDiscard = true
+                        } else {
+                            dismiss()
+                        }
+                    }
+                    .confirmationDialog(
+                        Text(ProjectsWords.discardItemTitle),
+                        isPresented: $isConfirmingDiscard,
+                        titleVisibility: .visible
+                    ) {
+                        Button(role: .destructive) {
+                            dismiss()
+                        } label: {
+                            Text(ProjectsWords.discardItem)
+                        }
+                        Button(role: .cancel) {
+                        } label: {
+                            Text(ProjectsWords.keepEditing)
+                        }
+                    } message: {
+                        Text(ProjectsWords.discardItemMessage)
                     }
                 }
 
@@ -226,6 +271,8 @@ public struct CreateWorkItemSheet: View {
                 }
             }
         }
+        // A swipe down must not drop what was typed without the same question.
+        .interactiveDismissDisabled(hasTypedInput)
         #if os(macOS)
         .frame(minWidth: Size.sizeDialog, minHeight: 420)
         #endif

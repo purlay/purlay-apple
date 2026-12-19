@@ -14,9 +14,35 @@ struct WorkItemTableHeader: View {
     var onSort: ((WorkItemSortKey, Bool) -> Void)?
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var layout: WorkItemTableLayout {
-        WorkItemTableLayout(availableWidth: availableWidth, horizontalSizeClass: horizontalSizeClass)
+        WorkItemTableLayout(
+            availableWidth: availableWidth,
+            horizontalSizeClass: horizontalSizeClass,
+            dynamicTypeSize: dynamicTypeSize
+        )
+    }
+
+    private var fit: WorkItemTableFit {
+        layout.fit(visible: visibleColumns, showsStatusColumn: showsStatusColumn)
+    }
+
+    /// A head that sorts is a touch target on iOS and iPadOS (IPD-16); the Mac's heads stay a compact band.
+    private var headMinHeight: Double {
+        #if os(macOS)
+        return 0
+        #else
+        return Size.sizeControlTouch
+        #endif
+    }
+
+    private var bandVerticalPadding: Double {
+        #if os(macOS)
+        return Spacing.space2_5
+        #else
+        return 0
+        #endif
     }
 
     var body: some View {
@@ -30,20 +56,20 @@ struct WorkItemTableHeader: View {
                         .frame(width: layout.statusColumnWidth, alignment: .leading)
                 }
 
-                ForEach(layout.trailingColumns(visible: visibleColumns)) { column in
+                ForEach(fit.columns) { column in
                     columnHead(column)
                         .frame(
-                            width: layout.width(of: column),
+                            width: layout.width(of: column, showsAssigneeName: fit.showsAssigneeName),
                             alignment: column == .due || column == .estimate ? .trailing : .leading
                         )
                 }
             }
-            .font(.system(size: Typography.fine.size, weight: .semibold))
+            .purlayFont(Typography.fine, weight: .semibold)
             .tracking(0.3)
             .foregroundStyle(Brand.inkMuted)
             .lineLimit(1)
             .padding(.horizontal, Spacing.space4)
-            .padding(.vertical, Spacing.space2_5)
+            .padding(.vertical, bandVerticalPadding)
             .background(Brand.workHead)
 
             Rectangle()
@@ -56,7 +82,7 @@ struct WorkItemTableHeader: View {
     private func columnHead(_ column: WorkItemColumn) -> some View {
         switch column {
         case .assignee:
-            if layout.showsAssigneeName {
+            if fit.showsAssigneeName {
                 head(.assignee, ProjectsWords.sortKeyAssignee, alignment: .leading)
             } else {
                 Image(systemName: "person")
@@ -86,16 +112,17 @@ struct WorkItemTableHeader: View {
                     Text(name)
                     if let choice {
                         Image(systemName: choice.direction == .ascending ? "arrow.up" : "arrow.down")
-                            .font(.system(size: Typography.fine.size, weight: .semibold))
+                            .purlayFont(Typography.fine, weight: .semibold)
                         if let position = sortChain.position(of: key), sortChain.choices.count > 1 {
                             Text(position, format: .number)
-                                .font(.system(size: Typography.fine.size, weight: .semibold))
+                                .purlayFont(Typography.fine, weight: .semibold)
                                 .monospacedDigit()
                         }
                     }
                     if alignment == .leading { Spacer(minLength: 0) }
                 }
                 .foregroundStyle(choice == nil ? Brand.inkMuted : Brand.ink)
+                .frame(minHeight: headMinHeight)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -103,7 +130,7 @@ struct WorkItemTableHeader: View {
             .accessibilityAddTraits(sortChain.choices.first?.key == key ? .isHeader : [])
         } else {
             Text(name)
-                .frame(maxWidth: .infinity, alignment: alignment)
+                .frame(maxWidth: .infinity, minHeight: headMinHeight, alignment: alignment)
                 .accessibilityAddTraits(.isHeader)
         }
     }

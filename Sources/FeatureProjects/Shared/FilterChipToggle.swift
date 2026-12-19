@@ -33,7 +33,7 @@ struct FilterChipToggle: View {
             } icon: {
                 Image(systemName: systemImage)
             }
-            .font(.system(size: Typography.control.size, weight: .medium))
+            .purlayFont(Typography.control, weight: .medium)
             .foregroundStyle(isSelected ? Brand.accentText : (isHovered ? Brand.ink : Brand.inkMuted))
             .padding(.horizontal, Spacing.space3_5)
             .frame(minHeight: minHeight)

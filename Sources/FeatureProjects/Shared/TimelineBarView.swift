@@ -69,8 +69,11 @@ struct TimelineBarView: View {
         }
         .frame(height: rowHeight)
         .offset(x: span.kind == .milestone ? frame.x + (geometry.dayWidth - barHeight) / 2 : frame.x)
-        .opacity(isDone ? 0.55 : 1)
     }
+
+    /// A done bar is drawn in the neutral tone with a check before its title, never faded: its words keep their contrast
+    /// (A11Y-09) and the check, not the colour alone, says it is done.
+    private var look: PurlayTone { isDone ? .neutral : tone }
 
     // MARK: The mark
 
@@ -126,11 +129,11 @@ struct TimelineBarView: View {
 
     @ViewBuilder
     private func shape(width: CGFloat) -> some View {
-        let edgeColor = contrast == .increased ? Brand.borderStrong : tone.edge
+        let edgeColor = contrast == .increased ? Brand.borderStrong : look.edge
         switch span.kind {
         case .milestone:
             RoundedRectangle(cornerRadius: Radius.radius1 / 2)
-                .fill(tone.dot)
+                .fill(look.dot)
                 .overlay {
                     RoundedRectangle(cornerRadius: Radius.radius1 / 2)
                         .strokeBorder(edgeColor, lineWidth: Stroke.strokeHairline)
@@ -140,10 +143,10 @@ struct TimelineBarView: View {
                 .frame(width: barHeight, height: barHeight)
         case .bar:
             RoundedRectangle(cornerRadius: Radius.radius1)
-                .fill(tone.background)
+                .fill(look.background)
                 .overlay(alignment: .leading) {
                     RoundedRectangle(cornerRadius: Radius.radius1 / 2)
-                        .fill(tone.dot)
+                        .fill(look.dot)
                         .frame(width: Stroke.strokeFocus * 1.5)
                         .padding(.vertical, Spacing.space0_5)
                         .padding(.leading, Spacing.space0_5)
@@ -156,7 +159,7 @@ struct TimelineBarView: View {
                 .frame(width: width, height: barHeight)
         case .assumed:
             RoundedRectangle(cornerRadius: Radius.radius1)
-                .fill(tone.background)
+                .fill(look.background)
                 .overlay {
                     TimelineHatch()
                         .stroke(Brand.timelineHatch, lineWidth: Stroke.strokeHairline)
@@ -172,13 +175,13 @@ struct TimelineBarView: View {
             UnevenRoundedRectangle(topLeadingRadius: Radius.radius1, bottomLeadingRadius: Radius.radius1)
                 .fill(
                     LinearGradient(
-                        colors: [tone.background, tone.background.opacity(0)],
+                        colors: [look.background, look.background.opacity(0)],
                         startPoint: .leading,
                         endPoint: .trailing)
                 )
                 .overlay(alignment: .leading) {
                     RoundedRectangle(cornerRadius: Radius.radius1 / 2)
-                        .fill(tone.dot)
+                        .fill(look.dot)
                         .frame(width: Stroke.strokeFocus * 1.5)
                         .padding(.vertical, Spacing.space0_5)
                         .padding(.leading, Spacing.space0_5)
@@ -199,14 +202,25 @@ struct TimelineBarView: View {
     @ViewBuilder
     private func insideTitle(width: CGFloat) -> some View {
         if showsTitleInside(width: width) {
-            Text(item.title)
+            titleText
                 .font(.caption.weight(.medium))
-                .foregroundStyle(tone.ink)
+                .foregroundStyle(look.ink)
                 .lineLimit(1)
                 .padding(.leading, Spacing.space2)
                 .padding(.trailing, Spacing.space1_5)
                 .frame(width: width, alignment: .leading)
                 .allowsHitTesting(false)
+        }
+    }
+
+    /// The title, after a check when the item is done.
+    private var titleText: some View {
+        HStack(spacing: Spacing.space1) {
+            if isDone {
+                Image(systemName: "checkmark.circle.fill")
+                    .accessibilityHidden(true)
+            }
+            Text(item.title)
         }
     }
 
@@ -228,7 +242,7 @@ struct TimelineBarView: View {
                 .fixedSize()
                 .allowsHitTesting(false)
         } else if !showsTitleInside(width: width) {
-            Text(item.title)
+            titleText
                 .font(.caption)
                 .foregroundStyle(Brand.inkMuted)
                 .lineLimit(1)

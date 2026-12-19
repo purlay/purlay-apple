@@ -194,9 +194,14 @@ struct ProjectBoardColumnView: View {
                 Text(SharedWords.cancel)
             }
         } message: {
-            Text(
-                pendingDelete.count == 1
-                    ? ProjectsWords.deleteItemConfirm : ProjectsWords.deleteItemsConfirm(pendingDelete.count))
+            if pendingDelete.count == 1, let only = pendingDelete.first {
+                Text(
+                    ProjectsWords.deleteNamedItemConfirm(
+                        WorkItemCardFormat.deleteName(only, key: viewModel.formattedKey(for: only, projects: projects)))
+                )
+            } else {
+                Text(ProjectsWords.deleteItemsConfirm(pendingDelete.count))
+            }
         }
         .task(id: flash) {
             guard flash != nil else { return }
@@ -314,7 +319,7 @@ struct ProjectBoardColumnView: View {
                 } icon: {
                     Image(systemName: "lock.fill")
                 }
-                .font(.system(size: Typography.fine.size, weight: .semibold))
+                .purlayFont(Typography.fine, weight: .semibold)
                 .foregroundStyle(Brand.dangerText)
             }
         }
@@ -358,7 +363,7 @@ struct ProjectBoardColumnView: View {
                 .accessibilityLabel(Text(ProjectsWords.estimatedAt(time)))
             }
         }
-        .font(.system(size: Typography.fine.size, weight: .medium))
+        .purlayFont(Typography.fine, weight: .medium)
         .monospacedDigit()
         .lineLimit(1)
         .frame(minHeight: Spacing.space4, alignment: .leading)
@@ -397,7 +402,7 @@ struct ProjectBoardColumnView: View {
             }
         } label: {
             Image(systemName: "ellipsis")
-                .font(.system(size: Typography.control.size, weight: .semibold))
+                .purlayFont(Typography.control, weight: .semibold)
                 .foregroundStyle(Brand.inkMuted)
                 .frame(minWidth: addButtonMinHeight, minHeight: addButtonMinHeight)
                 .contentShape(.rect)
@@ -414,9 +419,9 @@ struct ProjectBoardColumnView: View {
         Button(action: onAddItem) {
             HStack(spacing: Spacing.space1_5) {
                 Image(systemName: "plus")
-                    .font(.system(size: Typography.control.size, weight: .semibold))
+                    .purlayFont(Typography.control, weight: .semibold)
                 Text(ProjectsWords.createItem)
-                    .font(.system(size: Typography.control.size, weight: .medium))
+                    .purlayFont(Typography.control, weight: .medium)
             }
             .foregroundStyle(isAddHovered ? Brand.ink : Brand.inkMuted)
             .frame(maxWidth: .infinity, minHeight: addButtonMinHeight)
@@ -441,7 +446,7 @@ struct ProjectBoardColumnView: View {
                 Text(ProjectsWords.copiedID(key))
             }
         }
-        .font(.system(size: Typography.fine.size, weight: .semibold))
+        .purlayFont(Typography.fine, weight: .semibold)
         .foregroundStyle(Brand.ink)
         .padding(.horizontal, Spacing.space3)
         .padding(.vertical, Spacing.space1_5)
@@ -490,7 +495,7 @@ struct ProjectBoardColumnView: View {
     private func dragPreview(for item: WorkItem, chosen: [Uuid]) -> some View {
         let carried = ProjectBoardRules.draggedIDs(for: item.id, chosen: Set(chosen), drawnOrder: chosen).count
         return Text(verbatim: item.title)
-            .font(.system(size: Typography.body.size, weight: .semibold))
+            .purlayFont(Typography.body, weight: .semibold)
             .foregroundStyle(Brand.ink)
             .lineLimit(2)
             .padding(Spacing.space3)
@@ -499,7 +504,7 @@ struct ProjectBoardColumnView: View {
             .overlay(alignment: .topTrailing) {
                 if carried > 1 {
                     Text(verbatim: carried.formatted())
-                        .font(.system(size: Typography.fine.size, weight: .bold))
+                        .purlayFont(Typography.fine, weight: .bold)
                         .monospacedDigit()
                         .foregroundStyle(Brand.onAccent)
                         .padding(.horizontal, Spacing.space1_5)

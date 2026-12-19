@@ -32,9 +32,18 @@ struct WorkItemRow: View {
     @State private var isStatusHovered = false
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var tableLayout: WorkItemTableLayout {
-        WorkItemTableLayout(availableWidth: availableWidth, horizontalSizeClass: horizontalSizeClass)
+        WorkItemTableLayout(
+            availableWidth: availableWidth,
+            horizontalSizeClass: horizontalSizeClass,
+            dynamicTypeSize: dynamicTypeSize
+        )
+    }
+
+    private var tableFit: WorkItemTableFit {
+        tableLayout.fit(visible: visibleColumns, showsStatusColumn: showsStatusColumn)
     }
 
     private var isDone: Bool {
@@ -51,7 +60,7 @@ struct WorkItemRow: View {
     }
 
     private var trailingColumns: [WorkItemColumn] {
-        tableLayout.trailingColumns(visible: visibleColumns)
+        tableFit.columns
     }
 
     private var rowMinHeight: Double {
@@ -59,11 +68,26 @@ struct WorkItemRow: View {
     }
 
     private var hitTargetSize: Double {
-        #if os(macOS)
-        return Size.sizeControlS
-        #else
-        return Size.sizeControlTouch
-        #endif
+        WorkItemTableLayout.completionControlWidth
+    }
+
+    private var rowVerticalPadding: Double {
+        guard isWideTable else { return Spacing.space1_5 }
+        switch density {
+        case .compact: return Spacing.space1
+        case .comfortable: return Spacing.space1_5
+        case .spacious: return Spacing.space2
+        }
+    }
+
+    /// In a table the controls are drawn at the row's own height, so compact, comfortable and spacious rows are 32, 40
+    /// and 48 tall (IPD-07); their hit area still reaches the touch target, past the row's padding.
+    private var tableControlHeight: Double {
+        min(hitTargetSize, max(rowMinHeight - rowVerticalPadding * 2, Spacing.space5))
+    }
+
+    private var hitOutset: Double {
+        max(0, (hitTargetSize - tableControlHeight) / 2)
     }
 
     private var rowBackground: Color {
@@ -89,14 +113,13 @@ struct WorkItemRow: View {
             }
         }
         .padding(.horizontal, Spacing.space4)
-        .padding(.vertical, density == .spacious && isWideTable ? Spacing.space2 : Spacing.space1_5)
+        .padding(.vertical, rowVerticalPadding)
         .frame(minHeight: rowMinHeight, alignment: .center)
         .background(rowBackground)
         .contentShape(.rect)
         .onHover { hovering in
             isHovered = hovering
         }
-        .holdToChoose(onChoose)
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isHovered)
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isSelected)
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isDone)
@@ -111,7 +134,7 @@ struct WorkItemRow: View {
                     HStack(spacing: Spacing.space2) {
                         if let itemKey {
                             Text(itemKey)
-                                .font(.system(size: Typography.fine.size, weight: .semibold, design: .monospaced))
+                                .purlayFont(Typography.fine, weight: .semibold, design: .monospaced)
                                 .foregroundStyle(Brand.inkMuted)
                                 .padding(.horizontal, Spacing.space2)
                                 .padding(.vertical, 2.5)
@@ -126,7 +149,7 @@ struct WorkItemRow: View {
                         VStack(alignment: .leading, spacing: Spacing.space0_5) {
                             HStack(spacing: Spacing.space1_5) {
                                 Text(item.title)
-                                    .font(.system(size: Typography.row.size, weight: .medium))
+                                    .purlayFont(Typography.row, weight: .medium)
                                     .foregroundStyle(isDone ? Brand.inkSubtle : Brand.ink)
                                     .strikethrough(isDone)
                                     .lineLimit(1)
@@ -140,7 +163,7 @@ struct WorkItemRow: View {
                                 && !item.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                             {
                                 Text(item.body)
-                                    .font(.system(size: Typography.control.size))
+                                    .purlayFont(Typography.control, weight: .regular)
                                     .foregroundStyle(Brand.inkMuted)
                                     .lineLimit(1)
                             }
@@ -152,8 +175,10 @@ struct WorkItemRow: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(rowSentence)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(minWidth: WorkItemTableFit.titleMinimumWidth, maxWidth: .infinity, alignment: .leading)
+            .layoutPriority(1)
 
             if showsStatusColumn {
                 statusCell
@@ -165,13 +190,15 @@ struct WorkItemRow: View {
                     ForEach(trailingColumns) { column in
                         cell(for: column)
                             .frame(
-                                width: tableLayout.width(of: column),
+                                width: tableLayout.width(of: column, showsAssigneeName: tableFit.showsAssigneeName),
                                 alignment: column == .due || column == .estimate ? .trailing : .leading
                             )
                     }
                 }
                 .contentShape(.rect)
                 .onTapGesture(perform: onTap)
+                // The title's button says these facts in one sentence.
+                .accessibilityHidden(true)
             }
         }
     }
@@ -180,89 +207,124 @@ struct WorkItemRow: View {
         HStack(alignment: .top, spacing: Spacing.space2) {
             completionButton
 
-            Button(action: onTap) {
-                VStack(alignment: .leading, spacing: Spacing.space1_5) {
-                    HStack(alignment: .firstTextBaseline, spacing: Spacing.space1_5) {
-                        if let itemKey {
-                            Text(itemKey)
-                                .font(.system(.caption2, design: .monospaced).weight(.semibold))
-                                .foregroundStyle(Brand.inkMuted)
-                                .padding(.horizontal, Spacing.space1_5)
-                                .padding(.vertical, Spacing.space0_5)
-                                .background(Brand.surface200, in: .rect(cornerRadius: Radius.radiusChip))
-                                .overlay {
-                                    RoundedRectangle(cornerRadius: Radius.radiusChip)
-                                        .strokeBorder(Brand.workBorder, lineWidth: Stroke.strokeHairline)
-                                }
-                        }
-
-                        Text(item.title)
-                            .font(.callout.weight(.medium))
-                            .foregroundStyle(isDone ? Brand.inkSubtle : Brand.ink)
-                            .strikethrough(isDone)
-                            .lineLimit(density == .compact ? 1 : 2)
-                            .multilineTextAlignment(.leading)
-
-                        Spacer(minLength: 0)
-                    }
-
-                    if density == .spacious && !item.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        Text(item.body)
-                            .font(.caption)
-                            .foregroundStyle(Brand.inkMuted)
-                            .lineLimit(2)
-                    }
-
-                    HStack(alignment: .bottom, spacing: Spacing.space2) {
-                        WrappingPillLayout(
-                            horizontalSpacing: Spacing.space1_5,
-                            verticalSpacing: Spacing.space1_5
-                        ) {
-                            if let status {
-                                PurlayStatusPill(
-                                    Text(status.name),
-                                    tone: ProjectToneMapping.tone(for: status.tone),
-                                    showDot: false,
-                                    systemImage: ProjectToneMapping.systemImage(for: status.glyph)
-                                )
-                            }
-
-                            if item.priority != .none {
-                                PurlayStatusPill(
-                                    Text(ProjectToneMapping.title(for: item.priority)),
-                                    tone: ProjectToneMapping.tone(for: item.priority),
-                                    showDot: false,
-                                    systemImage: ProjectToneMapping.systemImage(for: item.priority)
-                                )
-                            }
-
-                            if let blockedBy {
-                                WorkItemBlockedChip(blockedBy: blockedBy)
-                            }
-
-                            if let dueOn = item.dueOn, !dueOn.isEmpty {
-                                PurlayStatusPill(
-                                    Text(dueOn),
-                                    tone: ProjectToneMapping.tone(for: urgency),
-                                    showDot: false,
-                                    systemImage: urgency == .overdue ? "exclamationmark.circle.fill" : "calendar"
-                                )
-                            }
-                        }
-
-                        Spacer(minLength: 0)
-
-                        if let assignee {
-                            ProjectAvatarChip(user: assignee)
-                        }
-                    }
+            if let onChoose {
+                // A hold chooses the row and a tap opens it, never both: the hold is tried first and the tap only
+                // when the finger lifts before it (IPD-12). A `Button` would still open the item after a hold.
+                compactContent
+                    .gesture(
+                        LongPressGesture(minimumDuration: 0.5)
+                            .onEnded { _ in onChoose() }
+                            .exclusively(before: TapGesture().onEnded { onTap() })
+                    )
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(rowSentence)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction(.default, onTap)
+                    .accessibilityAction(named: Text(ProjectsWords.selectItems), onChoose)
+            } else {
+                Button(action: onTap) {
+                    compactContent
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(.rect)
+                .buttonStyle(.plain)
+                .accessibilityLabel(rowSentence)
             }
-            .buttonStyle(.plain)
         }
         .padding(.vertical, Spacing.space1)
+    }
+
+    /// At an accessibility text size the key sits above the title and the title takes every line it needs.
+    private var keyTitleLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space1))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.space1_5))
+    }
+
+    private var compactTitleLineLimit: Int? {
+        if dynamicTypeSize.isAccessibilitySize { return nil }
+        return density == .compact ? 1 : 2
+    }
+
+    private var compactContent: some View {
+        VStack(alignment: .leading, spacing: Spacing.space1_5) {
+            keyTitleLayout {
+                if let itemKey {
+                    Text(itemKey)
+                        .font(.system(.caption2, design: .monospaced).weight(.semibold))
+                        .foregroundStyle(Brand.inkMuted)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.horizontal, Spacing.space1_5)
+                        .padding(.vertical, Spacing.space0_5)
+                        .background(Brand.surface200, in: .rect(cornerRadius: Radius.radiusChip))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: Radius.radiusChip)
+                                .strokeBorder(Brand.workBorder, lineWidth: Stroke.strokeHairline)
+                        }
+                }
+
+                Text(item.title)
+                    .font(.callout.weight(.medium))
+                    .foregroundStyle(isDone ? Brand.inkSubtle : Brand.ink)
+                    .strikethrough(isDone)
+                    .lineLimit(compactTitleLineLimit)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            if density == .spacious && !item.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Text(item.body)
+                    .font(.caption)
+                    .foregroundStyle(Brand.inkMuted)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+            }
+
+            HStack(alignment: .bottom, spacing: Spacing.space2) {
+                WrappingPillLayout(
+                    horizontalSpacing: Spacing.space1_5,
+                    verticalSpacing: Spacing.space1_5
+                ) {
+                    if let status {
+                        PurlayStatusPill(
+                            Text(status.name),
+                            tone: ProjectToneMapping.tone(for: status.tone),
+                            showDot: false,
+                            systemImage: ProjectToneMapping.systemImage(for: status.glyph)
+                        )
+                    }
+
+                    if item.priority != .none {
+                        PurlayStatusPill(
+                            Text(ProjectToneMapping.title(for: item.priority)),
+                            tone: ProjectToneMapping.tone(for: item.priority),
+                            showDot: false,
+                            systemImage: ProjectToneMapping.systemImage(for: item.priority)
+                        )
+                    }
+
+                    if let blockedBy {
+                        WorkItemBlockedChip(blockedBy: blockedBy)
+                    }
+
+                    if let dueOn = item.dueOn, !dueOn.isEmpty {
+                        PurlayStatusPill(
+                            Text(verbatim: WorkItemCardFormat.day(dueOn)),
+                            tone: ProjectToneMapping.tone(for: urgency),
+                            showDot: false,
+                            systemImage: urgency == .overdue ? "exclamationmark.circle.fill" : "calendar"
+                        )
+                    }
+                }
+
+                Spacer(minLength: 0)
+
+                if let assignee {
+                    ProjectAvatarChip(user: assignee)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
     }
 
     private var completionButton: some View {
@@ -270,8 +332,8 @@ struct WorkItemRow: View {
             Image(systemName: completionIconName)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(isToggleHovered ? Brand.accentText : completionIconColor)
-                .frame(minWidth: hitTargetSize, minHeight: hitTargetSize)
-                .contentShape(.rect)
+                .frame(minWidth: hitTargetSize, minHeight: isWideTable ? tableControlHeight : hitTargetSize)
+                .contentShape(Rectangle().inset(by: isWideTable ? -hitOutset : 0))
         }
         .buttonStyle(.plain)
         .onHover { hovering in
@@ -317,8 +379,8 @@ struct WorkItemRow: View {
                 isStatusHovered = hovering
             }
             .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isStatusHovered)
-            .frame(minHeight: hitTargetSize, alignment: .leading)
-            .contentShape(.rect)
+            .frame(minHeight: isWideTable ? tableControlHeight : hitTargetSize, alignment: .leading)
+            .contentShape(Rectangle().inset(by: isWideTable ? -hitOutset : 0))
         } else if let status {
             PurlayStatusPill(
                 Text(status.name),
@@ -328,7 +390,7 @@ struct WorkItemRow: View {
             )
         } else {
             Text("—")
-                .font(.system(size: Typography.control.size))
+                .purlayFont(Typography.control, weight: .regular)
                 .foregroundStyle(Brand.inkSubtle)
         }
     }
@@ -347,14 +409,14 @@ struct WorkItemRow: View {
     @ViewBuilder
     private var startCell: some View {
         if let startsOn = item.startsOn, !startsOn.isEmpty {
-            Text(startsOn)
-                .font(.system(size: Typography.control.size))
+            Text(verbatim: WorkItemCardFormat.day(startsOn))
+                .purlayFont(Typography.control, weight: .regular)
                 .monospacedDigit()
                 .foregroundStyle(Brand.inkMuted)
                 .lineLimit(1)
         } else {
             Text("—")
-                .font(.system(size: Typography.control.size))
+                .purlayFont(Typography.control, weight: .regular)
                 .foregroundStyle(Brand.inkSubtle)
         }
     }
@@ -363,13 +425,13 @@ struct WorkItemRow: View {
     private var estimateCell: some View {
         if let minutes = item.estimateMinutes, minutes > 0 {
             Text(Self.estimateLabel(minutes))
-                .font(.system(size: Typography.control.size))
+                .purlayFont(Typography.control, weight: .regular)
                 .monospacedDigit()
                 .foregroundStyle(Brand.inkMuted)
                 .lineLimit(1)
         } else {
             Text("—")
-                .font(.system(size: Typography.control.size))
+                .purlayFont(Typography.control, weight: .regular)
                 .foregroundStyle(Brand.inkSubtle)
         }
     }
@@ -384,7 +446,7 @@ struct WorkItemRow: View {
     private var priorityCell: some View {
         if item.priority == .none {
             Text("—")
-                .font(.system(size: Typography.control.size))
+                .purlayFont(Typography.control, weight: .regular)
                 .foregroundStyle(Brand.inkSubtle)
         } else {
             let tone = ProjectToneMapping.tone(for: item.priority)
@@ -394,7 +456,7 @@ struct WorkItemRow: View {
                     .frame(width: 7, height: 7)
 
                 Text(ProjectToneMapping.title(for: item.priority))
-                    .font(.system(size: Typography.control.size, weight: .medium))
+                    .purlayFont(Typography.control, weight: .medium)
                     .foregroundStyle(tone.ink)
                     .lineLimit(1)
             }
@@ -407,23 +469,23 @@ struct WorkItemRow: View {
             HStack(spacing: Spacing.space1_5) {
                 ProjectAvatarChip(user: assignee, diameter: Size.sizeAvatarSm + 4)
 
-                if tableLayout.showsAssigneeName {
+                if tableFit.showsAssigneeName {
                     Text(assigneeShortName ?? assignee.displayName)
-                        .font(.system(size: Typography.control.size, weight: .medium))
+                        .purlayFont(Typography.control, weight: .medium)
                         .foregroundStyle(Brand.ink)
                         .lineLimit(1)
                 }
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(assignee.displayName)
-        } else if tableLayout.showsAssigneeName {
+        } else if tableFit.showsAssigneeName {
             Text(ProjectsWords.unassigned)
-                .font(.system(size: Typography.control.size))
+                .purlayFont(Typography.control, weight: .regular)
                 .foregroundStyle(Brand.inkSubtle)
                 .lineLimit(1)
         } else {
             Text("—")
-                .font(.system(size: Typography.control.size))
+                .purlayFont(Typography.control, weight: .regular)
                 .foregroundStyle(Brand.inkSubtle)
                 .accessibilityLabel(ProjectsWords.unassigned)
         }
@@ -432,16 +494,35 @@ struct WorkItemRow: View {
     @ViewBuilder
     private var dueCell: some View {
         if let dueOn = item.dueOn, !dueOn.isEmpty {
-            Text(dueOn)
-                .font(.system(size: Typography.control.size, weight: urgency == .overdue ? .semibold : .regular))
+            Text(verbatim: WorkItemCardFormat.day(dueOn))
+                .purlayFont(Typography.control, weight: urgency == .overdue ? .semibold : .regular)
                 .monospacedDigit()
                 .foregroundStyle(dueForeground)
                 .lineLimit(1)
         } else {
             Text("—")
-                .font(.system(size: Typography.control.size))
+                .purlayFont(Typography.control, weight: .regular)
                 .foregroundStyle(Brand.inkSubtle)
         }
+    }
+
+    /// The row as VoiceOver says it: title, key, status, priority, blocked, the due day in words, estimate, assignee.
+    private var rowSentence: Text {
+        let facts = WorkItemCardFacts(item: item, urgency: urgency, isBlocked: blockedBy != nil)
+        var parts = [item.title]
+        if let itemKey { parts.append(itemKey) }
+        if isDone { parts.append(String(localized: ProjectsWords.completedWork)) }
+        if let status { parts.append(status.name) }
+        if facts.showsPriority { parts.append(String(localized: ProjectToneMapping.title(for: item.priority))) }
+        if facts.isBlocked { parts.append(String(localized: ProjectsWords.blockedWork)) }
+        if let due = facts.due, let dueOn = item.dueOn {
+            parts.append(String(localized: due.words(dueOn: dueOn)))
+        }
+        if let minutes = facts.estimateMinutes {
+            parts.append(String(localized: ProjectsWords.estimatedAt(WorkItemCardFormat.estimate(minutes))))
+        }
+        if let assignee { parts.append(assignee.displayName) }
+        return Text(verbatim: parts.joined(separator: ", "))
     }
 
     private var completionIconName: String {
@@ -463,19 +544,5 @@ struct WorkItemRow: View {
             return isSelected ? ProjectsWords.clearSelection : ProjectsWords.selectItems
         }
         return isDone ? ProjectsWords.reopenItem : ProjectsWords.markComplete
-    }
-}
-
-extension View {
-    /// Attaches the hold only where a row can be chosen by one, so a row without it keeps its taps and scrolls as before.
-    @ViewBuilder
-    fileprivate func holdToChoose(_ action: (() -> Void)?) -> some View {
-        if let action {
-            onLongPressGesture(minimumDuration: 0.5) {
-                action()
-            }
-        } else {
-            self
-        }
     }
 }

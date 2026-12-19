@@ -153,7 +153,7 @@ struct ProjectsOverviewView: View {
                         )
                     }
 
-                    if model.projectsStatus == .loading && activeRows.isEmpty {
+                    if ProjectsOverviewLoad.showsLoading(status: model.projectsStatus, hasRows: !activeRows.isEmpty) {
                         ProgressView(ProjectsWords.loadingProjects)
                             .frame(maxWidth: .infinity)
                             .padding(Spacing.space8)
@@ -238,6 +238,18 @@ struct ProjectsOverviewView: View {
     private func reloadOverview() {
         Task {
             await model.reloadProjectsData(for: .overview)
+        }
+    }
+}
+
+/// Whether the Overview waits for its first answer (IPD-13): before the first load has even started the list is not
+/// known to be empty, so it says it is loading rather than "No Projects Yet".
+enum ProjectsOverviewLoad {
+    static func showsLoading(status: AppModel.InboxStatus, hasRows: Bool) -> Bool {
+        guard !hasRows else { return false }
+        switch status {
+        case .idle, .loading: return true
+        case .loaded, .failed: return false
         }
     }
 }
