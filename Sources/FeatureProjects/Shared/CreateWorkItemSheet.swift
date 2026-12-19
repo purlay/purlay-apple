@@ -10,6 +10,8 @@ import SwiftUI
 public struct CreateWorkItemSheet: View {
     private let model: AppModel
     private let onCreated: ((WorkItem) -> Void)?
+    private let defaultProjectID: Uuid?
+    private let defaultStatusID: Uuid?
 
     @Environment(\.dismiss) private var dismiss
 
@@ -24,7 +26,6 @@ public struct CreateWorkItemSheet: View {
     @State private var hasDueDate = false
     @State private var dueDate: Date
     @State private var isSubmitting = false
-    @State private var errorMessage: LocalizedStringResource?
     @State private var isConfirmingDiscard = false
 
     /// The date check's place in the form, scrolled to when the days stop making sense (IPD-15).
@@ -38,6 +39,8 @@ public struct CreateWorkItemSheet: View {
     ) {
         self.model = model
         self.onCreated = onCreated
+        self.defaultProjectID = defaultProjectID
+        self.defaultStatusID = defaultStatusID
         _selectedProjectID = State(initialValue: defaultProjectID)
         _selectedStatusID = State(initialValue: defaultStatusID)
         let today = ProjectDateKey.startOfDay(
@@ -70,9 +73,16 @@ public struct CreateWorkItemSheet: View {
         title.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Closing asks first once the person has typed something (IPD-15).
+    /// Closing asks first once the person has put something in: words, days, or a choice that is not what the form started
+    /// with (IPD-15).
     private var hasTypedInput: Bool {
-        !trimmedTitle.isEmpty || !descriptionText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !trimmedTitle.isEmpty
+            || !descriptionText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || hasStartDate || hasDueDate
+            || selectedAssigneeID != nil
+            || selectedPriority != .none
+            || selectedProjectID != defaultProjectID
+            || selectedStatusID != (defaultStatusID ?? availableStatuses.first?.id)
     }
 
     private var canCreate: Bool {
@@ -91,16 +101,6 @@ public struct CreateWorkItemSheet: View {
     public var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                if let errorMessage {
-                    PurlayNoticeBanner(
-                        message: Text(errorMessage),
-                        dismissLabel: Text(EngineWords.dismiss),
-                        onDismiss: { self.errorMessage = nil }
-                    )
-                    .padding(.horizontal, Spacing.space4)
-                    .padding(.top, Spacing.space2)
-                }
-
                 ScrollViewReader { proxy in
                     Form {
                         Section {
@@ -294,7 +294,6 @@ public struct CreateWorkItemSheet: View {
     private func submit() {
         guard canCreate else { return }
         isSubmitting = true
-        errorMessage = nil
         let startsOn = startsOnKey
         let dueOn = dueOnKey
 
@@ -312,9 +311,8 @@ public struct CreateWorkItemSheet: View {
             ) {
                 onCreated?(created)
                 dismiss()
-            } else {
-                errorMessage = EngineWords.notice(.projectFailed)
             }
+            // A refusal is said by the engine, in the server's words; the sheet stays open for another try.
         }
     }
 }

@@ -14,7 +14,6 @@ public struct WorkItemDetailView: View {
     private let onDismiss: (() -> Void)?
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.timeZone) private var timeZone
 
     @State private var title: String
     @State private var descriptionText: String
@@ -49,10 +48,21 @@ public struct WorkItemDetailView: View {
         _selectedPriority = State(initialValue: item.priority)
         _selectedAssigneeID = State(initialValue: item.assigneeId)
         _hasStartDate = State(initialValue: item.startsOn != nil)
-        _startDate = State(initialValue: ProjectDateKey.date(from: item.startsOn) ?? .now)
+        _startDate = State(initialValue: Self.pickerDay(item.startsOn, in: model))
         _hasDueDate = State(initialValue: item.dueOn != nil)
-        _dueDate = State(initialValue: ProjectDateKey.date(from: item.dueOn) ?? .now)
+        _dueDate = State(initialValue: Self.pickerDay(item.dueOn, in: model))
         _estimateMinutes = State(initialValue: item.estimateMinutes)
+    }
+
+    /// The workspace's calendar: the pickers read and write its days, so a day is never shifted (D-375, D-397).
+    private var workspaceZone: TimeZone {
+        TimeZone(identifier: model.workspaceTimeZone) ?? .current
+    }
+
+    /// What a picker running in the workspace's zone holds for `key`; today when the item has no such day yet.
+    private static func pickerDay(_ key: String?, in model: AppModel) -> Date {
+        let zone = model.workspaceTimeZone
+        return ProjectDateKey.startOfDay(of: key ?? model.projectsTodayKey, timeZoneIdentifier: zone) ?? .now
     }
 
     private var trimmedTitle: String {
@@ -303,6 +313,7 @@ public struct WorkItemDetailView: View {
                     }
                 }
             }
+            .environment(\.timeZone, workspaceZone)
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .background(Brand.surface100)
@@ -350,9 +361,9 @@ public struct WorkItemDetailView: View {
         selectedPriority = item.priority
         selectedAssigneeID = item.assigneeId
         hasStartDate = item.startsOn != nil
-        startDate = ProjectDateKey.date(from: item.startsOn) ?? .now
+        startDate = Self.pickerDay(item.startsOn, in: model)
         hasDueDate = item.dueOn != nil
-        dueDate = ProjectDateKey.date(from: item.dueOn) ?? .now
+        dueDate = Self.pickerDay(item.dueOn, in: model)
         estimateMinutes = item.estimateMinutes
         isSaving = false
         isConfirmingDelete = false
@@ -379,8 +390,12 @@ public struct WorkItemDetailView: View {
         guard canSave else { return }
         isSaving = true
         errorMessage = nil
-        let startsOnValue: String? = hasStartDate ? ProjectDateKey.string(from: startDate, timeZone: timeZone) : nil
-        let dueOnValue: String? = hasDueDate ? ProjectDateKey.string(from: dueDate, timeZone: timeZone) : nil
+        let startsOnValue: String? =
+            hasStartDate ? ProjectDateKey.string(from: startDate, timeZone: workspaceZone) : nil
+        let dueOnValue: String? = hasDueDate ? ProjectDateKey.string(from: dueDate, timeZone: workspaceZone) : nil
+        // A day the person did not touch is not sent: it would write the same day back over a change made meanwhile.
+        let startsOnChange: String?? = startsOnValue == item.startsOn ? nil : .some(startsOnValue)
+        let dueOnChange: String?? = dueOnValue == item.dueOn ? nil : .some(dueOnValue)
         let clampedEstimate: Int? = estimateMinutes.map { max(0, $0) }
 
         Task {
@@ -393,8 +408,8 @@ public struct WorkItemDetailView: View {
                 statusID: selectedStatusID,
                 priority: selectedPriority,
                 assigneeID: .some(selectedAssigneeID),
-                startsOn: .some(startsOnValue),
-                dueOn: .some(dueOnValue),
+                startsOn: startsOnChange,
+                dueOn: dueOnChange,
                 estimateMinutes: .some(clampedEstimate)
             )
             if updated != nil {
