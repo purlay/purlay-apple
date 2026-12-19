@@ -24,10 +24,8 @@ struct AccountSheet: View {
     @State private var confirmingEverywhere = false
     /// A sign-out asked for while messages are unsent: it waits for the person to accept that they are deleted.
     @State private var signOutLosingUnsent: SignOutScope?
-    @State private var quietStartDate =
-        Calendar.current.date(bySettingHour: 22, minute: 0, second: 0, of: Date()) ?? Date()
-    @State private var quietEndDate =
-        Calendar.current.date(bySettingHour: 8, minute: 0, second: 0, of: Date()) ?? Date()
+    @State private var quietStartDate = QuietHoursClock.date(minutes: 22 * 60)
+    @State private var quietEndDate = QuietHoursClock.date(minutes: 8 * 60)
 
     private var model: AppModel { sessions.active }
 
@@ -275,7 +273,9 @@ struct AccountSheet: View {
         } set: { on in
             Task {
                 if on {
-                    await model.setQuietHours(from: minutes(of: quietStartDate), to: minutes(of: quietEndDate))
+                    await model.setQuietHours(
+                        from: QuietHoursClock.minutes(of: quietStartDate), to: QuietHoursClock.minutes(of: quietEndDate)
+                    )
                 } else {
                     await model.setQuietHours(from: nil, to: nil)
                 }
@@ -311,33 +311,22 @@ struct AccountSheet: View {
         }
     }
 
-    private func minutes(of date: Date) -> Int {
-        let comps = Calendar.current.dateComponents([.hour, .minute], from: date)
-        return (comps.hour ?? 0) * 60 + (comps.minute ?? 0)
-    }
-
     private func syncQuietDates() {
         if let hours = model.quietHours {
-            quietStartDate = dateFromMinutes(hours.from)
-            quietEndDate = dateFromMinutes(hours.to)
+            quietStartDate = QuietHoursClock.date(minutes: hours.from)
+            quietEndDate = QuietHoursClock.date(minutes: hours.to)
         }
     }
 
     /// A change to either time is saved once it differs from what the server holds; equal ends are refused in words.
     private func saveQuietTimes() {
         guard let hours = model.quietHours else { return }
-        let from = minutes(of: quietStartDate)
-        let to = minutes(of: quietEndDate)
+        let from = QuietHoursClock.minutes(of: quietStartDate)
+        let to = QuietHoursClock.minutes(of: quietEndDate)
         guard from != hours.from || to != hours.to else { return }
         Task {
             if await !model.setQuietHours(from: from, to: to, days: hours.days) { syncQuietDates() }
         }
-    }
-
-    private func dateFromMinutes(_ minutes: Int) -> Date {
-        let clamped = max(0, min(23 * 60 + 59, minutes))
-        return Calendar.current.date(
-            bySettingHour: clamped / 60, minute: clamped % 60, second: 0, of: Date()) ?? Date()
     }
 
     private func workspaceSection(_ workspace: Workspace) -> some View {

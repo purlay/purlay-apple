@@ -8,8 +8,8 @@ import SwiftUI
 /// Quiet hours, kept on the server (D-234): what would interrupt waits during them, on every device, by the profile's clock.
 struct QuietHoursSection: View {
     let model: AppModel
-    @State private var start = QuietHoursSection.date(minutes: 22 * 60)
-    @State private var end = QuietHoursSection.date(minutes: 8 * 60)
+    @State private var start = QuietHoursClock.date(minutes: 22 * 60)
+    @State private var end = QuietHoursClock.date(minutes: 8 * 60)
 
     var body: some View {
         Section {
@@ -20,7 +20,8 @@ struct QuietHoursSection: View {
                     set: { on in
                         Task {
                             if on {
-                                await model.setQuietHours(from: Self.minutes(start), to: Self.minutes(end))
+                                await model.setQuietHours(
+                                    from: QuietHoursClock.minutes(of: start), to: QuietHoursClock.minutes(of: end))
                             } else {
                                 await model.setQuietHours(from: nil, to: nil)
                             }
@@ -48,28 +49,18 @@ struct QuietHoursSection: View {
 
     private func sync() {
         guard let hours = model.quietHours else { return }
-        start = Self.date(minutes: hours.from)
-        end = Self.date(minutes: hours.to)
+        start = QuietHoursClock.date(minutes: hours.from)
+        end = QuietHoursClock.date(minutes: hours.to)
     }
 
     private func save() {
         guard let hours = model.quietHours else { return }
-        let from = Self.minutes(start)
-        let to = Self.minutes(end)
+        let from = QuietHoursClock.minutes(of: start)
+        let to = QuietHoursClock.minutes(of: end)
         guard from != hours.from || to != hours.to else { return }
         Task {
             if await !model.setQuietHours(from: from, to: to, days: hours.days) { sync() }
         }
-    }
-
-    private static func minutes(_ date: Date) -> Int {
-        let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
-        return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
-    }
-
-    private static func date(minutes: Int) -> Date {
-        let clamped = max(0, min(23 * 60 + 59, minutes))
-        return Calendar.current.date(bySettingHour: clamped / 60, minute: clamped % 60, second: 0, of: .now) ?? .now
     }
 }
 #endif
