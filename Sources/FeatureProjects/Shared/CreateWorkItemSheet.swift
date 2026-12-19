@@ -11,8 +11,9 @@ public struct CreateWorkItemSheet: View {
     private let model: AppModel
     private let onCreated: ((WorkItem) -> Void)?
     private let defaultProjectID: Uuid?
-    /// The notice the engine said for the last refused create, if the person has not put it away.
-    @State private var refusal: Notice?
+    /// What the last refused create said, until the person puts it away: the engine's notice, taken from the window so it
+    /// is said once, or a plain failure when the engine said nothing new.
+    @State private var refusal: Notice.Kind?
     private let defaultStatusID: Uuid?
 
     @Environment(\.dismiss) private var dismiss
@@ -104,7 +105,7 @@ public struct CreateWorkItemSheet: View {
         NavigationStack {
             VStack(spacing: 0) {
                 // The engine's notice is drawn under this sheet; the refusal it said while creating is shown here too.
-                if let refusal, let words = EngineWords.notice(refusal.kind) {
+                if let refusal, let words = EngineWords.notice(refusal) {
                     PurlayNoticeBanner(
                         message: Text(words),
                         dismissLabel: Text(EngineWords.dismiss),
@@ -328,7 +329,9 @@ public struct CreateWorkItemSheet: View {
                 dismiss()
             } else {
                 // A refusal is said by the engine, in the server's words; the sheet shows it and stays open to try again.
-                refusal = model.notices.last { !saidBefore.contains($0.id) }
+                let said = model.notices.last { !saidBefore.contains($0.id) }
+                if let said { model.dismiss(said) }
+                refusal = said?.kind ?? .projectFailed
             }
         }
     }
