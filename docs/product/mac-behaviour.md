@@ -37,11 +37,11 @@ devices; an in-flight operation cannot restore another session's data after sign
 A channel's pinned messages are a page in the channel's place, as Saved Messages and Reminders are, opened from the channel's
 toolbar or menu. Escape, the sidebar or opening a pin goes back to the channel; choosing another page leaves it.
 
-## Open Topics
+## Open Questions
 
-Open Topics (Option-Command-U) collects unresolved conversations across the workspace, with channel filtering,
+Open Questions (Option-Command-U) collects unresolved conversations across the workspace, with channel filtering,
 pagination, retry and direct resolution. Opening a row takes you to its channel and thread. Thread updates
-refresh the page while it is open. Viewing Inbox or Open Topics does not mark the hidden channel as read.
+refresh the page while it is open. Viewing Inbox or Open Questions does not mark the hidden channel as read.
 
 ## Conversation windows
 
@@ -152,6 +152,9 @@ and each membership's grant; `AppModel.hasModule(_:)` decides what a workspace h
   List, Board, Timeline and Calendar. A column's work-in-progress limit (`ProjectStatus.wipLimit`, `wipMode`) is set
   through `PUT …/statuses`; a hard limit's refusal (`WIP_LIMIT_REACHED`) and a blocked item's are said as notices. A
   server older than 0.16.0 sends no limit: the generator's `requiredSince` table reads it as none.
+  - **Departure from web D-406, Calendar spans**: when a multi-day item finds no free lane over all the days of a week,
+    the web hides it from the whole week. The apps draw it on the days that have room and count it in "+n more" only on
+    the days that are full (`CalendarLayout`, REG-04), so a span is never missing from a day that could show it.
 - **Quiet hours** (`AppModel+QuietHours`): read and written at `/api/me/quiet-hours`, so every device holds the same.
 - **Away** (server D-257): `setAway`, and `away` on presence; away people are not shown as available. The app tells the server
   when the person uses it, so a person at the keyboard does not show as away.

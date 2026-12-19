@@ -27,7 +27,7 @@ extension AppModel {
     }
 }
 
-/// What the sidebar has chosen in Chat mode: Inbox, Open Topics, or a channel/DM.
+/// What the sidebar has chosen in Chat mode: Inbox, Open Questions, or a channel/DM.
 enum SidebarSelection: Hashable {
     case inbox
     case unresolved
@@ -313,7 +313,7 @@ struct SidebarView: View {
                     activeNamespace: activeRowNamespace
                 ) { model.savedOpen = true }
                 DestinationRow(
-                    title: "Open Topics",
+                    title: SharedWords.openQuestions,
                     systemImage: "bubble.left.and.text.bubble.right",
                     selected: model.unresolvedOpen,
                     shortcut: "⌥⌘U",

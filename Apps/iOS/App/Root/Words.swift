@@ -163,7 +163,7 @@ enum Words {
 
     // Shell tabs & screens
     /// The drawer's page of threads still waiting for an answer, as the web names it; the inbox's Threads is another place.
-    static let openQuestions = LocalizedStringResource("Open Questions")
+    static let openQuestions = SharedWords.openQuestions
     static let jumpToPlaceholder = LocalizedStringResource("Jump to channel or person…")
     static let noMatchingChannels = LocalizedStringResource("No Matching Channels")
     /// What VoiceOver says of a section of the channel list, after its name.

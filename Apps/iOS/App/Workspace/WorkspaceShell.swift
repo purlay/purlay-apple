@@ -412,7 +412,9 @@ struct WorkspaceShell: View {
             makeNew: { command in
                 switch command {
                 case .message: showingNewMessage = true
-                case .workItem(let project): newWorkItem = NewWorkItemRequest(project: project)
+                case .workItem(let project):
+                    // A new request has a new id and would replace the open sheet, dropping what was typed in it.
+                    if newWorkItem == nil { newWorkItem = NewWorkItemRequest(project: project) }
                 }
             },
             createProject: { showingCreateProject = true },

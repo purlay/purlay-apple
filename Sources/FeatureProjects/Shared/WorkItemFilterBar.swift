@@ -239,20 +239,6 @@ private struct ChipScrollRow<Chips: View>: View {
         }
         .scrollIndicators(.hidden)
         .onGeometryChange(for: CGFloat.self, of: \.size.width) { viewport = $0 }
-        .mask {
-            if overflows {
-                LinearGradient(
-                    stops: [
-                        .init(color: Brand.ink, location: 0),
-                        .init(color: Brand.ink, location: 0.9),
-                        .init(color: Brand.ink.opacity(0), location: 1),
-                    ],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-            } else {
-                Rectangle()
-            }
-        }
+        .chipRowTrailingFade(isActive: overflows)
     }
 }

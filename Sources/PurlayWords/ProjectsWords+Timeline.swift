@@ -72,4 +72,15 @@ extension ProjectsWords {
     public static func timelineDatesChanged(_ name: String) -> LocalizedStringResource {
         LocalizedStringResource("Dates changed: \(name)", bundle: .module)
     }
+
+    /// Copies the address of an item on the web.
+    public static let timelineCopyLink = LocalizedStringResource("Copy Item Link", bundle: .module)
+
+    /// Copy Item Link, said back: "Copied the link to KMY-7".
+    public static func timelineLinkCopied(_ name: String) -> LocalizedStringResource {
+        LocalizedStringResource("Copied the link to \(name)", bundle: .module)
+    }
+
+    /// Over a guest's Timeline, which they read and cannot change (D-398).
+    public static let timelineGuestNote = LocalizedStringResource("Only members change dates.", bundle: .module)
 }

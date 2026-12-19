@@ -247,7 +247,7 @@ public struct PurlayCommands: Commands {
         if model.supportsReminders { Button("Reminders") { model.remindersOpen = true }.disabled(!chatReady) }
         if model.supportsScheduling { Button("Scheduled Messages") { model.scheduledOpen = true }.disabled(!chatReady) }
         Button("Saved Messages") { model.savedOpen = true }.disabled(!chatReady)
-        Button("Open Topics") { Task { await model.openUnresolved() } }
+        Button(SharedWords.openQuestions) { Task { await model.openUnresolved() } }
             .keyboardShortcut("u", modifiers: [.command, .option])
             .disabled(!chatReady)
         Button("Pinned Messages") { model.pinsOpen = true }.disabled(channel == nil)

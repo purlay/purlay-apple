@@ -364,21 +364,22 @@ struct MyWorkView: View {
         }
     }
 
-    /// Plans an item for a bucket through the engine, the one call the menu's "Plan For…" makes too. The word after it
-    /// offers the way back to the bucket it left, and is the only way back: My work keeps no entry on the system's undo
-    /// stack, so a banner's Undo can never leave one behind that Cmd+Z would run later.
+    /// Plans an item for a bucket through the engine, the one call the menu's "Plan For…" makes too. Once the server has
+    /// taken it, the word after it offers the way back to the bucket it left, and is the only way back: My work keeps no
+    /// entry on the system's undo stack, so a banner's Undo can never leave one behind that Cmd+Z would run later. A
+    /// refused move shows the engine's error alone, never "Moved" beside it.
     private func move(_ item: WorkItem, from source: MyWorkBucket, to target: MyWorkBucket) {
         guard source != target else { return }
         Task {
-            await model.placeMyWorkItem(item, in: target)
+            guard await model.placeMyWorkItem(item, in: target) else { return }
+            let next = ProjectsUndoNotice(
+                message: ProjectsWords.myWorkMoved(String(localized: ProjectToneMapping.title(for: target))),
+                undo: {
+                    Task { await model.placeMyWorkItem(item, in: source) }
+                })
+            undoNotice = next
+            AccessibilityNotification.Announcement(String(localized: next.message)).post()
         }
-        let next = ProjectsUndoNotice(
-            message: ProjectsWords.myWorkMoved(String(localized: ProjectToneMapping.title(for: target))),
-            undo: {
-                Task { await model.placeMyWorkItem(item, in: source) }
-            })
-        undoNotice = next
-        AccessibilityNotification.Announcement(String(localized: next.message)).post()
     }
 
     private func bulkPlace(in bucket: MyWorkBucket) {

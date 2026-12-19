@@ -20,24 +20,25 @@ public enum MessagePreview {
     /// code, without the fences or the language named after them.
     public static func flattened(_ content: String) -> String {
         var lines: [Line] = []
-        var code: [String]?
+        var block: (fence: Fence, code: [String])?
         for raw in content.split(whereSeparator: \.isNewline) {
             let trimmed = raw.trimmingCharacters(in: .whitespaces)
-            if isFence(trimmed) {
-                if let block = code {
-                    lines.append(Line(text: inlineCode(block), isItem: false))
-                    code = nil
-                } else {
-                    code = []
+            let fence = Fence(trimmed)
+            if let open = block {
+                if fence?.closes(open.fence) == true {
+                    lines.append(Line(text: inlineCode(open.code), isItem: false))
+                    block = nil
+                } else if !trimmed.isEmpty {
+                    block?.code.append(trimmed)
                 }
-            } else if code != nil {
-                if !trimmed.isEmpty { code?.append(trimmed) }
+            } else if let fence, fence.canOpen {
+                block = (fence, [])
             } else {
                 lines.append(line(trimmed))
             }
         }
         // A fence never closed still ends with the message.
-        if let block = code { lines.append(Line(text: inlineCode(block), isItem: false)) }
+        if let block { lines.append(Line(text: inlineCode(block.code), isItem: false)) }
         var joined = ""
         var previous: Line?
         for line in lines where !line.text.isEmpty {
@@ -51,12 +52,28 @@ public enum MessagePreview {
         return joined
     }
 
-    /// A line that opens or closes a code block: three backticks or tildes, then at most the language. Backticks after the
-    /// opening ones (```` ```let x``` ````) make a line of inline code instead, read as any other line.
-    private static func isFence(_ line: String) -> Bool {
-        guard let mark = line.first, mark == "`" || mark == "~" else { return false }
-        guard line.hasPrefix(String(repeating: mark, count: 3)) else { return false }
-        return !line.drop { $0 == mark }.contains("`")
+    /// A line of three or more backticks or tildes, then whatever follows them. CommonMark 4.5: a block opens on such a
+    /// line when no backtick follows its marks (```` ```let x``` ```` is a line of inline code instead), and closes on a
+    /// line of the same mark, at least as many of them, and nothing after.
+    private struct Fence {
+        let mark: Character
+        let count: Int
+        let rest: Substring
+
+        init?(_ line: String) {
+            guard let mark = line.first, mark == "`" || mark == "~" else { return nil }
+            let run = line.prefix { $0 == mark }
+            guard run.count >= 3 else { return nil }
+            self.mark = mark
+            self.count = run.count
+            self.rest = line.dropFirst(run.count)
+        }
+
+        var canOpen: Bool { !rest.contains("`") }
+
+        func closes(_ opening: Fence) -> Bool {
+            mark == opening.mark && count >= opening.count && rest.allSatisfy(\.isWhitespace)
+        }
     }
 
     /// Code as one inline run; code that holds a backtick itself is left as its words, since a run could not hold it.

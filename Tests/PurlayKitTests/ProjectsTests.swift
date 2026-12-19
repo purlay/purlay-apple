@@ -136,7 +136,7 @@ struct ProjectsTests {
         await h.model.openProjects(section: .myWork)
         #expect(h.model.myWorkItems.map(\.id) == [item.id])
 
-        await h.model.placeMyWorkItem(item, in: .today)
+        #expect(await h.model.placeMyWorkItem(item, in: .today))
         #expect(h.model.myWorkPlacements[item.id.value]?.section == .today)
         #expect(h.server.snapshot.myWorkPlacements[item.id.value]?.section == .today)
 
@@ -145,6 +145,20 @@ struct ProjectsTests {
 
         await h.model.placeMyWorkItem(item, in: .toPlan)
         #expect(h.model.myWorkPlacements[item.id.value] == nil)
+    }
+
+    @Test("a refused My Work placement reports failure and leaves the placement where it was")
+    func refusedMyWorkPlacement() async throws {
+        let item = sampleItem(1, assignee: FakeServer.userID)
+        let h = await opened(workItems: [item])
+        await h.model.openProjects(section: .myWork)
+        #expect(await h.model.placeMyWorkItem(item, in: .today))
+
+        h.server.edit { $0.projectsStatus = 500 }
+        #expect(await h.model.placeMyWorkItem(item, in: .later) == false)
+        #expect(h.model.myWorkPlacements[item.id.value]?.section == .today)
+        #expect(await h.model.placeMyWorkItem(item, in: .toPlan) == false)
+        #expect(h.model.myWorkPlacements[item.id.value]?.section == .today)
     }
 
     @Test("finding across sources returns searchWorkItems and clearing projects resets state")

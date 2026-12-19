@@ -36,7 +36,7 @@ struct UnresolvedPageView: View {
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(Brand.surface100)
-        .navigationTitle("Open Topics")
+        .navigationTitle(Text(SharedWords.openQuestions))
         .navigationSubtitle("Conversations waiting to be resolved")
     }
 
@@ -87,10 +87,10 @@ struct UnresolvedPageView: View {
 
     @ViewBuilder private var content: some View {
         if model.unresolvedLoading && model.unresolvedItems.isEmpty {
-            ProgressView("Loading open topics…").frame(maxWidth: .infinity, maxHeight: .infinity)
+            ProgressView("Loading open questions…").frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if model.unresolvedFailed && model.unresolvedItems.isEmpty {
             ContentUnavailableView {
-                Label("Could Not Load Open Topics", systemImage: "exclamationmark.triangle")
+                Label("Could Not Load Open Questions", systemImage: "exclamationmark.triangle")
             } description: {
                 Text("Check your connection and try again.")
             } actions: {
@@ -103,7 +103,7 @@ struct UnresolvedPageView: View {
             }
         } else if model.unresolvedItems.isEmpty {
             ContentUnavailableView(
-                "No Open Topics", systemImage: "checkmark.bubble",
+                "No Open Questions", systemImage: "checkmark.bubble",
                 description: Text("Unresolved conversations will appear here."))
         } else {
             ScrollView {

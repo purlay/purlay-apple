@@ -1684,17 +1684,6 @@
         }
       }
     },
-    "Open Questions": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Açık Sorular"
-          }
-        }
-      }
-    },
     "Open Thread": {
       "localizations": {
         "tr": {

@@ -2719,6 +2719,17 @@
         }
       }
     },
+    "Open Questions": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açık Sorular"
+          }
+        }
+      }
+    },
     "Open in App": {
       "localizations": {
         "tr": {

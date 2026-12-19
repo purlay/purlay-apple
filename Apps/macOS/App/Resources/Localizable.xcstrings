@@ -700,7 +700,7 @@
         }
       }
     },
-    "%lld open topics": {
+    "%lld open questions": {
       "localizations": {
         "en": {
           "variations": {
@@ -708,13 +708,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld open topic"
+                  "value": "%lld open question"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld open topics"
+                  "value": "%lld open questions"
                 }
               }
             }
@@ -723,7 +723,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld açık konu"
+            "value": "%lld açık soru"
           }
         }
       }
@@ -2497,12 +2497,12 @@
         }
       }
     },
-    "Could Not Load Open Topics": {
+    "Could Not Load Open Questions": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Açık Konular Yüklenemedi"
+            "value": "Açık Sorular Yüklenemedi"
           }
         }
       }
@@ -4193,7 +4193,7 @@
         }
       }
     },
-    "Loading open topics…": {
+    "Loading open questions…": {
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -5117,12 +5117,12 @@
         }
       }
     },
-    "No Open Topics": {
+    "No Open Questions": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Açık Konu Yok"
+            "value": "Açık Soru Yok"
           }
         }
       }
@@ -5753,16 +5753,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Konuyu Tarayıcıda Aç"
-          }
-        }
-      }
-    },
-    "Open Topics": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Açık Konular"
           }
         }
       }
@@ -7507,13 +7497,13 @@
         }
       }
     },
-    "Show this channel's open topics": {
+    "Show this channel's open questions": {
       "extractionState": "manual",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu kanalın açık konularını göster"
+            "value": "Bu kanalın açık sorularını göster"
           }
         }
       }

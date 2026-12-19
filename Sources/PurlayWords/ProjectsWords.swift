@@ -53,6 +53,10 @@ public enum ProjectsWords {
     public static let myWorkEmptyDescription = LocalizedStringResource(
         "Work items assigned to you across projects appear here for personal planning.", bundle: .module)
     public static let moveToBucket = LocalizedStringResource("Plan For…", bundle: .module)
+    /// A My work item planned for another bucket, said back with its Undo: "Moved to Do Today".
+    public static func myWorkMoved(_ bucket: String) -> LocalizedStringResource {
+        LocalizedStringResource("Moved to \(bucket)", bundle: .module)
+    }
     public static let reopenItem = LocalizedStringResource("Reopen Item", bundle: .module)
     public static let selectItems = LocalizedStringResource("Select", bundle: .module)
     public static let clearSelection = LocalizedStringResource("Clear Selection", bundle: .module)
