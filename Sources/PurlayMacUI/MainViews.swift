@@ -19,6 +19,9 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
     @State private var detailsTab = ChannelDetailTab.about
     @State private var inspectorPresented = false
     @State private var forward = true
+    @State private var columns = NavigationSplitViewVisibility.automatic
+    @State private var widths = WindowLayout.Widths()
+    @State private var sidebarFoldedForRoom = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.requestCreateProject) private var requestCreateProject
     @Environment(\.requestCreateWorkItem) private var requestCreateWorkItem
@@ -70,12 +73,33 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
             )
     }
 
+    /// The window's own width is read from the window: the split view's would be the width of its columns, wider than the
+    /// window when they do not fit.
     private var splitView: some View {
-        NavigationSplitView {
+        columnsView
+            .background {
+                WindowWidthReader { width in
+                    if widths.window != width { widths.window = width }
+                }
+            }
+            .onChange(of: WindowLayout.Fold(widths: widths, inspector: inspectorPresented)) { _, fold in
+                foldSidebarIfNeeded(fold)
+            }
+    }
+
+    private var columnsView: some View {
+        NavigationSplitView(columnVisibility: $columns) {
+            // A column's width is said last, outermost, where the split view reads it.
             SidebarView(model: model, selection: $selection, sheet: $sheet, leaving: $leaving)
+                .onGeometryChange(for: Double.self) { proxy in
+                    proxy.size.width
+                } action: { width in
+                    if width > 0 { widths.sidebar = width }
+                }
                 .navigationSplitViewColumnWidth(
                     min: WindowLayout.sidebarMinimum, ideal: Size.sizeSidebar + Spacing.space4,
-                    max: Size.sizeField)
+                    max: Size.sizeField
+                )
         } detail: {
             detail
                 .purlayWindowToolbarSeamless()
@@ -83,11 +107,32 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
                 .animation(Motion.smooth.animation(reduceMotion: reduceMotion), value: model.projectsOpen)
                 .inspector(isPresented: $inspectorPresented) {
                     inspectorContent
-                        .inspectorColumnWidth(min: WindowLayout.inspectorMinimum, ideal: 380, max: 420)
+                        .onGeometryChange(for: Double.self) { proxy in
+                            proxy.size.width
+                        } action: { width in
+                            if width > 0 { widths.inspector = width }
+                        }
+                        .inspectorColumnWidth(
+                            min: WindowLayout.inspectorMinimum, ideal: WindowLayout.inspectorIdeal,
+                            max: WindowLayout.inspectorMaximum
+                        )
                 }
                 .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: inspectorPresented)
         }
         .purlayWindowToolbarSeamless()
+    }
+
+    /// A window too narrow for the sidebar, the conversation and the inspector together folds the sidebar away while the
+    /// inspector is open, and brings it back after, rather than clipping one column under the next. The split view may have
+    /// folded it already for the same reason; it comes back all the same.
+    private func foldSidebarIfNeeded(_ fold: WindowLayout.Fold) {
+        if fold.foldsSidebar {
+            if columns != .detailOnly { columns = .detailOnly }
+            sidebarFoldedForRoom = true
+        } else if sidebarFoldedForRoom, fold.unfolds {
+            columns = .all
+            sidebarFoldedForRoom = false
+        }
     }
 
     private var newMenu: some View {
@@ -322,15 +367,74 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
     }
 }
 
-/// The window's columns at their narrowest. The window is never narrower than all three together, so the sidebar, the
-/// conversation and an open inspector are each whole at the smallest size, rather than one clipping the next.
+/// The window's columns and how wide they may be. The window is never narrower than the conversation and the widest inspector,
+/// and where the sidebar does not fit beside them it folds away while the inspector is open (`Fold`), rather than one column
+/// clipping the next.
 enum WindowLayout {
     static let sidebarMinimum: Double = Size.sizeMembers + Spacing.space12
     static let detailMinimum: Double = Size.sizeField
     static let inspectorMinimum: Double = 340
-    static let minimumWidth: Double = sidebarMinimum + detailMinimum + inspectorMinimum
+    static let inspectorIdeal: Double = 380
+    static let inspectorMaximum: Double = 420
+    static let minimumWidth: Double = detailMinimum + inspectorMaximum
     /// Tall enough for the toolbar, a bar of links, a few messages and the message box.
     static let minimumHeight: Double = 600
+
+    /// The widths last measured: the window's, and the sidebar's and the inspector's as the person left them.
+    struct Widths: Equatable {
+        var window: Double = 0
+        var sidebar: Double = Size.sizeSidebar + Spacing.space4
+        var inspector: Double = inspectorIdeal
+    }
+
+    /// Whether the sidebar has room beside the conversation and the inspector.
+    struct Fold: Equatable {
+        let widths: Widths
+        let inspector: Bool
+
+        /// Each column at least at its minimum: the split view squeezes an inspector under its own rather than clip it.
+        private var needed: Double {
+            max(widths.sidebar, sidebarMinimum) + detailMinimum + max(widths.inspector, inspectorMinimum)
+        }
+
+        /// The inspector is open and the three do not fit: the sidebar folds.
+        var foldsSidebar: Bool { inspector && widths.window > 0 && widths.window < needed }
+        /// The inspector closed, or the window grew wide enough for all three: a sidebar folded for room comes back.
+        var unfolds: Bool { !inspector || widths.window >= needed }
+    }
+}
+
+/// Tells the width of the window it is in, as the window has it, when it opens and at each resize.
+private struct WindowWidthReader: NSViewRepresentable {
+    let onChange: (Double) -> Void
+
+    func makeNSView(context: Context) -> WidthView {
+        let view = WidthView()
+        view.onChange = onChange
+        return view
+    }
+
+    func updateNSView(_ view: WidthView, context: Context) { view.onChange = onChange }
+
+    final class WidthView: NSView {
+        var onChange: ((Double) -> Void)?
+        private var observer: (any NSObjectProtocol)?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let observer { NotificationCenter.default.removeObserver(observer) }
+            observer = nil
+            guard let window else { return }
+            onChange?(window.contentLayoutRect.width)
+            observer = NotificationCenter.default.addObserver(
+                forName: NSWindow.didResizeNotification, object: window, queue: .main
+            ) { [weak self, weak window] _ in
+                MainActor.assumeIsolated {
+                    if let window { self?.onChange?(window.contentLayoutRect.width) }
+                }
+            }
+        }
+    }
 }
 
 extension MainView where ProjectsContent == EmptyView, WorkItemInspectorContent == EmptyView {
@@ -349,6 +453,7 @@ private struct MainViewLifecycle: ViewModifier {
     let onSelectionChange: (SidebarSelection?) -> Void
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.controlActiveState) private var controlActiveState
+    @Environment(\.desktopSessions) private var sessions
 
     func body(content: Content) -> some View {
         content
@@ -364,6 +469,8 @@ private struct MainViewLifecycle: ViewModifier {
             }
             .onChange(of: controlActiveState, initial: true) { _, state in
                 model.setActive(scenePhase == .active && state == .key)
+                // Settings… shows the settings of the workspace whose window was last in front, as the menu item did.
+                if state == .key { sessions?.prepareSettings(for: model) }
             }
             .onDisappear { model.setActive(false) }
             .onChange(of: selection) { _, new in onSelectionChange(new) }
@@ -701,7 +808,9 @@ struct ChannelView: View {
     @State private var newAfter: Uuid?
     /// A search is taking the reader to what it found: a new message does not pull them down meanwhile.
     @State private var revealing = false
-    @State private var height: CGFloat = 0
+    /// The most lines the message box grows to, changed only when the height it allows changes, so the feed is not drawn
+    /// again at every step of a resize.
+    @State private var rowLimit = ComposerRows.most
     @FocusState private var feedFocused: Bool
 
     var body: some View {
@@ -836,7 +945,9 @@ struct ChannelView: View {
             .safeAreaBar(edge: .bottom) {
                 // An announcement channel's feed is its owners' and admins'; a thread stays everybody's (D-243).
                 if model.canPostRoot(in: channel.id) {
-                    ComposerView(model: model, channel: channel.id, placeholder: placeholder).id(channel.id)
+                    ComposerView(model: model, channel: channel.id, placeholder: placeholder)
+                        .environment(\.composerRowLimit, rowLimit)
+                        .id(channel.id)
                 } else {
                     AnnouncementNote()
                 }
@@ -849,9 +960,9 @@ struct ChannelView: View {
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.height
         } action: { newHeight in
-            height = newHeight
+            let limit = ComposerRows.limit(forHeight: newHeight)
+            if limit != rowLimit { rowLimit = limit }
         }
-        .environment(\.composerRowLimit, ComposerRows.limit(forHeight: height))
         // Handoff: the conversation in front can be picked up in a browser on another device, at the same place.
         .userActivity(NSUserActivityTypeBrowsingWeb, element: model.webURL(.channel(channel.id))) { url, activity in
             activity.webpageURL = url

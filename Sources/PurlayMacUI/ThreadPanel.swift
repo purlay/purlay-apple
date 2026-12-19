@@ -14,7 +14,9 @@ struct ThreadPanel: View {
     @State private var atBottom = true
     /// A search is taking the reader to what it found: a new reply does not pull them down meanwhile.
     @State private var revealing = false
-    @State private var height: CGFloat = 0
+    /// The most lines the message box grows to, changed only when the height it allows changes, so the feed is not drawn
+    /// again at every step of a resize.
+    @State private var rowLimit = ComposerRows.most
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -134,6 +136,7 @@ struct ThreadPanel: View {
                             model: model, channel: thread.channel, parent: thread.root,
                             placeholder: String(localized: "Reply…"), compact: true
                         )
+                        .environment(\.composerRowLimit, rowLimit)
                         .id(thread.root)
                     }
                 }
@@ -142,9 +145,9 @@ struct ThreadPanel: View {
             .onGeometryChange(for: CGFloat.self) { proxy in
                 proxy.size.height
             } action: { newHeight in
-                height = newHeight
+                let limit = ComposerRows.limit(forHeight: newHeight)
+                if limit != rowLimit { rowLimit = limit }
             }
-            .environment(\.composerRowLimit, ComposerRows.limit(forHeight: height))
             .onExitCommand { model.closeThread() }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text(SharedWords.thread))

@@ -28,10 +28,26 @@ struct AuditFindingsTests {
         #expect(ComposerRows.limit(forHeight: line * 4 * 40) == ComposerRows.most)
     }
 
-    @Test("the window is never narrower than its sidebar, conversation and inspector at their narrowest")
+    @Test("the window is never narrower than the conversation and the widest inspector")
     func windowMinimum() {
-        #expect(
-            WindowLayout.minimumWidth
-                >= WindowLayout.sidebarMinimum + WindowLayout.detailMinimum + WindowLayout.inspectorMinimum)
+        #expect(WindowLayout.minimumWidth >= WindowLayout.detailMinimum + WindowLayout.inspectorMaximum)
+    }
+
+    @Test(
+        "the sidebar folds while an inspector has no room beside it, and comes back when it has, or the inspector closes"
+    )
+    func sidebarFold() {
+        let narrow = WindowLayout.Widths(window: 948, sidebar: 280, inspector: 380)
+        #expect(WindowLayout.Fold(widths: narrow, inspector: true).foldsSidebar)
+        #expect(!WindowLayout.Fold(widths: narrow, inspector: false).foldsSidebar)
+        #expect(WindowLayout.Fold(widths: narrow, inspector: false).unfolds)
+        #expect(!WindowLayout.Fold(widths: narrow, inspector: true).unfolds)
+        let wide = WindowLayout.Widths(window: 1_100, sidebar: 280, inspector: 380)
+        #expect(!WindowLayout.Fold(widths: wide, inspector: true).foldsSidebar)
+        #expect(WindowLayout.Fold(widths: wide, inspector: true).unfolds)
+        let squeezed = WindowLayout.Widths(window: 948, sidebar: 280, inspector: 270)
+        #expect(WindowLayout.Fold(widths: squeezed, inspector: true).foldsSidebar)
+        let unmeasured = WindowLayout.Widths(window: 0, sidebar: 280, inspector: 380)
+        #expect(!WindowLayout.Fold(widths: unmeasured, inspector: true).foldsSidebar)
     }
 }

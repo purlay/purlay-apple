@@ -27,7 +27,6 @@ extension FocusedValues {
 public struct PurlayCommands: Commands {
     private let fallbackModel: AppModel
     private let sessions: DesktopSessions?
-    @Environment(\.openSettings) private var openSettings
     @FocusedValue(\.purlayModel) private var focusedModel
     @Environment(\.openWindow) private var openWindow
     private var model: AppModel { focusedModel ?? fallbackModel }
@@ -145,14 +144,10 @@ public struct PurlayCommands: Commands {
                 workspaceItems
             }
         }
-        CommandGroup(replacing: .appSettings) {
-            Button("Settings…") {
-                sessions?.prepareSettings(for: model)
-                openSettings()
-            }
-            .keyboardShortcut(",")
-        }
-        CommandGroup(after: .appSettings) {
+        // Settings… ⌘, is the Settings scene's own item: a replacement here was drawn beside it, not instead of it, so the
+        // menu had two. The window in front tells the sessions whose settings to show as it becomes key (MainView). Sign Out
+        // follows it, before Services.
+        CommandGroup(before: .systemServices) {
             Button("Sign Out…") { actions?.signOut() }
                 .disabled(!ready || actions == nil)
         }
