@@ -56,6 +56,9 @@ struct WorkspaceShell: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var selectedTab: ShellTab? = .feature(.chat)
+    /// The tab that was in front when the workspace changed, kept until the new workspace says whether it has it: its Chat
+    /// arrives only once it has loaded, and its Projects may come first.
+    @State private var tabAfterSwitch: ShellTab?
     @State private var projectSection: ProjectSection = .overview
     /// The channel pushed in Chat on a phone. On iPad the channel is the sidebar's selection instead, and either becomes the
     /// other when the width changes, so a channel stays open.
@@ -69,10 +72,6 @@ struct WorkspaceShell: View {
     @State private var showingCreateWorkspace = false
     @State private var showingCreateProject = false
     @State private var utilitySheet: WorkspaceUtilityPage?
-    @State private var confirmSignOut = false
-    @State private var showingSignOutLosingUnsent = false
-    /// A sign-out asked for while messages are unsent: it waits for the person to accept that they are deleted.
-    @State private var signOutLosingUnsent: SignOutScope?
     let sessions: WorkspaceSessions
 
     var body: some View {
@@ -145,7 +144,12 @@ struct WorkspaceShell: View {
             chatPath = []
             pagePaths = [:]
             projectSection = .overview
-            selectedTab = sizeClass == .regular ? .inbox : features.first.map { .feature($0.id) }
+            // The same tab in the new workspace when it has it, else Chat.
+            let wanted = WorkspaceShell.carriedAcrossSwitch(selectedTab)
+            let regular = sizeClass == .regular
+            let tab = WorkspaceShell.tab(keeping: wanted, available: features.map(\.id), regular: regular)
+            selectedTab = tab
+            tabAfterSwitch = tab == wanted || model.phase == .ready ? nil : wanted
         }
         // A channel stays open across a width change: the sidebar's selection on iPad, pushed in Chat on a phone.
         .onChange(of: sizeClass, initial: true) { _, width in
@@ -167,6 +171,12 @@ struct WorkspaceShell: View {
             }
         }
         .onChange(of: features.map(\.id), initial: true) { _, ids in
+            if let wanted = tabAfterSwitch {
+                let tab = WorkspaceShell.tab(keeping: wanted, available: ids, regular: sizeClass == .regular)
+                selectedTab = tab
+                if tab == wanted || model.phase == .ready { tabAfterSwitch = nil }
+                return
+            }
             if case .feature(let activeID) = selectedTab, ids.contains(activeID) { return }
             if selectedTab == nil || !ids.contains(.chat) {
                 selectedTab = ids.first.map { .feature($0) }
@@ -184,7 +194,7 @@ struct WorkspaceShell: View {
         }
         .sheet(isPresented: $showingAccount) {
             AccountSheet(sessions: sessions) { scope in
-                requestSignOut(scope)
+                Task { await sessions.signOut(scope) }
             }
         }
         .sheet(isPresented: $showingCreateWorkspace) {
@@ -212,38 +222,6 @@ struct WorkspaceShell: View {
                 }
                 .inspectorColumnWidth(min: 340, ideal: 420, max: 500)
             }
-        }
-        .alert(Text(SharedWords.signOutEverywhere), isPresented: $confirmSignOut) {
-            Button(role: .destructive) {
-                Task { await sessions.signOut(.everywhere) }
-            } label: {
-                Text(SharedWords.signOutEverywhere)
-            }
-            .accessibilityIdentifier("account.confirmSignOutEverywhere")
-            Button(role: .cancel) {
-            } label: {
-                Text(SharedWords.cancel)
-            }
-        } message: {
-            Text(Words.signOutEverywhereDetail)
-        }
-        .confirmationDialog(
-            Text(Words.unsentWillBeDeleted(sessions.active.unsentMessageCount)),
-            isPresented: $showingSignOutLosingUnsent,
-            titleVisibility: .visible, presenting: signOutLosingUnsent
-        ) { scope in
-            Button(role: .destructive) {
-                Task { await sessions.signOut(scope) }
-            } label: {
-                Text(scope == .everywhere ? SharedWords.signOutEverywhere : Words.signOutThisDevice)
-            }
-            .accessibilityIdentifier("account.confirmSignOutLosingUnsent")
-            Button(role: .cancel) {
-            } label: {
-                Text(SharedWords.cancel)
-            }
-        } message: { scope in
-            if scope == .everywhere { Text(Words.signOutEverywhereDetail) }
         }
         .purlayDimWhenInactive()
         .purlayAnimation(.snappy, value: projectSection)
@@ -357,16 +335,32 @@ struct WorkspaceShell: View {
         .id(ObjectIdentifier(model))
     }
 
-    /// A sign-out with nothing unsent goes at once (everywhere asks first); one with unsent messages asks before deleting them.
-    private func requestSignOut(_ scope: SignOutScope) {
-        if WorkspaceShell.asksBeforeSigningOut(unsent: sessions.active.unsentMessageCount) {
-            signOutLosingUnsent = scope
-            showingSignOutLosingUnsent = true
-        } else if scope == .everywhere {
-            confirmSignOut = true
-        } else {
-            Task { await sessions.signOut(.thisDevice) }
+    /// What of the tab in front can go to another workspace: a channel or a project belongs to the one it was in, so its page
+    /// (Inbox, or Projects' overview) goes instead.
+    nonisolated static func carriedAcrossSwitch(_ tab: ShellTab?) -> ShellTab? {
+        switch tab {
+        case .channel?: .inbox
+        case .project(.project)?: .project(.overview)
+        default: tab
         }
+    }
+
+    /// The tab a workspace shows: `current` when the workspace has it, else Chat (on iPad its Inbox, as Chat is the sidebar
+    /// there), else its first module.
+    nonisolated static func tab(keeping current: ShellTab?, available ids: [ModuleID], regular: Bool) -> ShellTab? {
+        let chat = ids.contains(.chat)
+        switch current {
+        case .feature(let id)? where ids.contains(id):
+            return current
+        case .inbox?, .topics?, .reminders?, .scheduled?, .drafts?, .saved?, .search?, .channel?:
+            if chat { return current }
+        case .project?:
+            if regular, ids.contains(.projects) { return current }
+        case .feature?, nil:
+            break
+        }
+        if chat { return regular ? .inbox : .feature(.chat) }
+        return ids.first.map { .feature($0) }
     }
 
     /// Whether a sign-out must first say that unsent messages will be deleted.
@@ -736,7 +730,7 @@ struct WorkspaceShell: View {
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    PurlayCloseButton(Text(EngineWords.dismiss)) { utilitySheet = nil }
+                    PurlayCloseButton(Text(SharedWords.close)) { utilitySheet = nil }
                 }
             }
         }

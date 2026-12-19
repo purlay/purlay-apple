@@ -103,7 +103,7 @@ private struct WholeNotice: View {
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    PurlayCloseButton(Text(EngineWords.dismiss)) { close() }
+                    PurlayCloseButton(Text(SharedWords.close)) { close() }
                         .accessibilityIdentifier("notice.whole.close")
                 }
             }

@@ -114,9 +114,17 @@ struct ScheduleMessageSheet: View {
                         Label(file.fileName, systemImage: "paperclip").lineLimit(1)
                         if existing != nil {
                             Spacer()
-                            Button("Remove", systemImage: "xmark") { files.removeAll { $0.id == file.id } }
-                                .labelStyle(.iconOnly)
-                                .purlayActionButton(.ghost, compact: true, shape: .circle)
+                            Button {
+                                files.removeAll { $0.id == file.id }
+                            } label: {
+                                Label {
+                                    Text(SharedWords.remove)
+                                } icon: {
+                                    Image(systemName: "xmark")
+                                }
+                            }
+                            .labelStyle(.iconOnly)
+                            .purlayActionButton(.ghost, compact: true, shape: .circle)
                         }
                     }.font(.caption)
                 }
@@ -303,7 +311,13 @@ private struct ScheduledRow: View {
                 }
                 Spacer()
                 Menu {
-                    Button("Send Now", systemImage: "paperplane", action: sendNow)
+                    Button(action: sendNow) {
+                        Label {
+                            Text(SharedWords.sendNow)
+                        } icon: {
+                            Image(systemName: "paperplane")
+                        }
+                    }
                     Button("Edit…", action: edit)
                     Button("Cancel Scheduled Message…", role: .destructive, action: cancel)
                 } label: {

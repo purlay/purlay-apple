@@ -97,7 +97,7 @@ private struct FloatingPanel<Panel: View>: ViewModifier {
                             .ignoresSafeArea()
                             .contentShape(.rect)
                             .onTapGesture { isPresented = false }
-                            .accessibilityLabel(Text("Close"))
+                            .accessibilityLabel(Text(SharedWords.close))
                             .accessibilityAddTraits(.isButton)
                             .transition(.opacity)
                         panel()

@@ -1,4 +1,5 @@
 import OSLog
+import Observation
 import PurlayKit
 import PurlayWords
 import UIKit
@@ -6,7 +7,11 @@ import UserNotifications
 
 /// The iPhone's notices from the server's pushes, and the reply typed into one. An Apple Watch mirrors them with their
 /// Reply action, so a person can answer from the wrist; the iPhone sends what was typed.
+///
+/// The system asks for permission only when the person chooses to turn notices on, from a card that says what they are for
+/// (`NotificationsCard`), and never again once they have answered.
 @MainActor
+@Observable
 final class PushNotices: NSObject, UNUserNotificationCenterDelegate {
     static let shared = PushNotices()
 
@@ -15,12 +20,27 @@ final class PushNotices: NSObject, UNUserNotificationCenterDelegate {
     nonisolated static let replyAction = "reply"
 
     /// The sessions a reply goes through, set once at launch.
-    var sessions: WorkspaceSessions?
+    @ObservationIgnored var sessions: WorkspaceSessions?
     /// This device's APNs token, as the server is told it: lowercase hex.
-    private(set) var deviceToken: String?
+    @ObservationIgnored private(set) var deviceToken: String?
+    /// What the person has answered the system's question with, once read; `.notDetermined` until they have answered.
+    private(set) var authorization: UNAuthorizationStatus?
 
-    private let center = UNUserNotificationCenter.current()
-    private let log = Logger(subsystem: "dev.purlay.ios", category: "push")
+    @ObservationIgnored private let center = UNUserNotificationCenter.current()
+    @ObservationIgnored private let log = Logger(subsystem: "dev.purlay.ios", category: "push")
+
+    /// Whether the card that offers notices shows: only to a person not yet asked, by a server that sends them, until they
+    /// say Not Now.
+    nonisolated static func offersCard(
+        authorization: UNAuthorizationStatus?, serverSendsPushes: Bool, dismissed: Bool
+    ) -> Bool {
+        authorization == .notDetermined && serverSendsPushes && !dismissed
+    }
+
+    /// Whether `model`'s server sends pushes to this app.
+    static func serverSendsPushes(_ model: AppModel) -> Bool {
+        model.phase == .ready && model.serverInfo?.capabilities?.apnsNotifications == true
+    }
 
     func install() {
         center.delegate = self
@@ -33,18 +53,33 @@ final class PushNotices: NSObject, UNUserNotificationCenterDelegate {
         ])
     }
 
-    /// Asks once, after the person is signed in to a server that sends pushes, and registers this device with it.
+    /// Registers this device with a server that sends pushes when the person has allowed notices. It never asks: the card
+    /// does, when the person chooses to (`turnOn(for:)`).
     func start(for model: AppModel) async {
-        guard model.phase == .ready, model.serverInfo?.capabilities?.apnsNotifications == true else { return }
+        guard Self.serverSendsPushes(model) else { return }
         let status = await center.notificationSettings().authorizationStatus
-        let allowed: Bool
+        authorization = status
         switch status {
-        case .authorized, .provisional, .ephemeral: allowed = true
-        case .notDetermined:
-            allowed = (try? await center.requestAuthorization(options: [.alert, .badge, .sound])) ?? false
-        default: allowed = false
+        case .authorized, .provisional, .ephemeral: await register(with: model)
+        default: break
         }
-        guard allowed else { return }
+    }
+
+    /// The system's question, asked because the person chose to turn notices on; registers this device when they allow it.
+    func turnOn(for model: AppModel) async {
+        let allowed: Bool
+        do {
+            allowed = try await center.requestAuthorization(options: [.alert, .badge, .sound])
+        } catch {
+            log.error("notification permission was not asked: \(error.localizedDescription, privacy: .public)")
+            allowed = false
+        }
+        authorization = await center.notificationSettings().authorizationStatus
+        guard allowed, Self.serverSendsPushes(model) else { return }
+        await register(with: model)
+    }
+
+    private func register(with model: AppModel) async {
         if let deviceToken {
             await model.registerPushDevice(token: deviceToken)
         } else {

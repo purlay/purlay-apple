@@ -11,6 +11,35 @@
         }
       }
     },
+    "%lld mentions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld mention"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld mentions"
+                }
+              }
+            }
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bahsetme"
+          }
+        }
+      }
+    },
     "%lld unsent messages will be deleted.": {
       "localizations": {
         "en": {
@@ -285,12 +314,13 @@
         }
       }
     },
-    "Cancel Scheduled Send": {
+    "Cancel Send": {
+      "extractionState": "manual",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zamanlanmış Gönderimi İptal Et"
+            "value": "Gönderimi İptal Et"
           }
         }
       }
@@ -1019,6 +1049,17 @@
         }
       }
     },
+    "Get a notification when someone mentions you or sends you a direct message, and reply right from it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biri sizden bahsettiğinde ya da size doğrudan mesaj gönderdiğinde bildirim alın ve bildirimden hemen yanıt verin."
+          }
+        }
+      }
+    },
     "Guest Member": {
       "localizations": {
         "tr": {
@@ -1349,6 +1390,17 @@
         }
       }
     },
+    "Never Miss a Mention": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bahsetmeleri Kaçırmayın"
+          }
+        }
+      }
+    },
     "New Message": {
       "localizations": {
         "tr": {
@@ -1575,6 +1627,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Henüz Çalışma Alanı Yok"
+          }
+        }
+      }
+    },
+    "Not Now": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şimdi Değil"
           }
         }
       }
@@ -1909,6 +1972,17 @@
         }
       }
     },
+    "Removed from Saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıtlılardan kaldırıldı"
+          }
+        }
+      }
+    },
     "Reopen This Thread": {
       "localizations": {
         "tr": {
@@ -2145,16 +2219,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mesajı Gönder"
-          }
-        }
-      }
-    },
-    "Send Right Now": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hemen Gönder"
           }
         }
       }
@@ -2439,6 +2503,17 @@
         }
       }
     },
+    "Turn On Notifications": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildirimleri Aç"
+          }
+        }
+      }
+    },
     "Type at least %lld letters to search.": {
       "localizations": {
         "en": {
@@ -2485,6 +2560,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Onaylamak için kullanıcı adınızı yazın"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geri Al"
           }
         }
       }

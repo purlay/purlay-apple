@@ -1535,16 +1535,6 @@
         }
       }
     },
-    "Archive": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arşivle"
-          }
-        }
-      }
-    },
     "Archive saved messages to keep them for later.": {
       "localizations": {
         "tr": {
@@ -2151,16 +2141,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ tarihinde temizlenir."
-          }
-        }
-      }
-    },
-    "Close": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kapat"
           }
         }
       }
@@ -6461,16 +6441,6 @@
         }
       }
     },
-    "Remove": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kaldır"
-          }
-        }
-      }
-    },
     "Remove %@": {
       "localizations": {
         "tr": {
@@ -7217,16 +7187,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "${conversation} konuşmasına ${text} gönder"
-          }
-        }
-      }
-    },
-    "Send Now": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Şimdi Gönder"
           }
         }
       }

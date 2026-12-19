@@ -8,8 +8,17 @@ import SwiftUI
 struct InboxView: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.horizontalSizeClass) private var sizeClass
+    /// The person put the card that offers notices away on this device.
+    @AppStorage("notifications.cardDismissed") private var notificationsCardDismissed = false
     let model: AppModel
     let onOpenMessage: (Uuid) -> Void
+
+    private var offersNotifications: Bool {
+        PushNotices.offersCard(
+            authorization: PushNotices.shared.authorization,
+            serverSendsPushes: PushNotices.serverSendsPushes(model),
+            dismissed: notificationsCardDismissed)
+    }
 
     private static let regularFilterWidth: CGFloat = 680
 
@@ -125,6 +134,21 @@ struct InboxView: View {
                 }
             }
         }
+        // Under the filters, above what it is about; it goes for good once the person has answered.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if offersNotifications {
+                NotificationsCard(
+                    turnOn: { Task { await PushNotices.shared.turnOn(for: model) } },
+                    notNow: { notificationsCardDismissed = true }
+                )
+                .padding(.horizontal, Spacing.space4)
+                .padding(.vertical, Spacing.space2)
+                .frame(maxWidth: sizeClass == .regular ? Self.regularFilterWidth : .infinity)
+                .frame(maxWidth: .infinity)
+                .transition(.opacity)
+            }
+        }
+        .purlayAnimation(.smooth, value: offersNotifications)
         .purlayTopFilterBar { filterHeader }
         .purlayCanvas()
         .purlayAnimation(.snappy, value: model.inboxCategory)

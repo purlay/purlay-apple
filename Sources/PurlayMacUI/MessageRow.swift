@@ -754,7 +754,7 @@ private struct LinkPreviewView: View {
                 url: target.url,
                 title: target.title,
                 openInBrowserLabel: Text("Open in Browser"),
-                closeLabel: Text("Close"),
+                closeLabel: Text(SharedWords.close),
                 onOpenInBrowser: { openURL(target.url) },
                 onClose: { inAppTarget = nil }
             )
