@@ -49,7 +49,7 @@ struct ProjectOverviewRowCard: View {
                         }
 
                         if let stage = row.stage, !stage.isEmpty {
-                            Text(stage)
+                            Text(ProjectsWords.stageLine(stage))
                                 .purlayFont(Typography.control, weight: .medium)
                                 .foregroundStyle(Brand.inkMuted)
                                 .lineLimit(1)

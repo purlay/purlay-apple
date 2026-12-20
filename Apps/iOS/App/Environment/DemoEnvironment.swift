@@ -1849,7 +1849,7 @@ private actor DemoBackend {
                     dueOn: project.dueOn, finishedAt: nil, health: overdue > 0 ? .atRisk : .onTrack,
                     leadId: project.leadId,
                     name: project.name, openItems: open, overdueItems: overdue, projectId: project.id,
-                    reason: nil, stage: "Active", stageDueOn: project.dueOn, totalItems: items.count)
+                    reason: nil, stage: "Milestone 1", stageDueOn: project.dueOn, totalItems: items.count)
             }
             let mine = workItems.count {
                 $0.assigneeId == meUser.id && $0.state == .open

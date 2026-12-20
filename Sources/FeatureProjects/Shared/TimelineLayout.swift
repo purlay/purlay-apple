@@ -201,6 +201,34 @@ struct TimelineTick: Equatable, Sendable {
     let days: Int
 }
 
+/// How wide the outline's column is. A phone gives the chart the larger share and lets names wrap instead (TL-3).
+enum TimelineOutline {
+    /// The share of a phone's width the outline takes.
+    static let phoneShare: CGFloat = 0.4
+    /// With an accessibility text size the outline may grow, never past this share of the width (A11Y-03).
+    static let accessibilityShare: CGFloat = 0.5
+    static let accessibilityGrowth: CGFloat = 1.5
+
+    /// `base` is the token's width for the screen class; on a compact screen it is also held to `phoneShare` of the width.
+    static func width(base: CGFloat, isCompact: Bool, availableWidth: CGFloat, isAccessibilitySize: Bool) -> CGFloat {
+        let known = availableWidth > 0
+        let resting = isCompact && known ? min(base, availableWidth * phoneShare) : base
+        guard isAccessibilitySize, known else { return resting }
+        return max(resting, min(availableWidth * accessibilityShare, resting * accessibilityGrowth))
+    }
+}
+
+/// Which of the rows a phone draws a backdrop behind: the page scrolls the rows, so only the part in sight is drawn.
+enum TimelineRowsWindow {
+    /// `rows` is the rows' frame in the page's scroll view, whose own height is `page`; the part in sight is returned in the
+    /// rows' coordinates, widened by `margin` on each side so a fast scroll never outruns the drawing.
+    static func inSight(rows: CGRect, page: CGFloat, margin: CGFloat) -> ClosedRange<CGFloat> {
+        let top = min(rows.height, max(0, -rows.minY - margin))
+        let bottom = max(top, min(rows.height, page - rows.minY + margin))
+        return top.rounded(.down)...bottom.rounded(.up)
+    }
+}
+
 enum TimelineScale {
     /// The scale's two lines over the days `from` to `to`: months over days or weeks, years over months or quarters.
     static func ticks(
@@ -235,6 +263,20 @@ enum TimelineScale {
             saturday += TimelineDays.daysInWeek
         }
         return found
+    }
+
+    /// Where a label of the scale's day line starts, or nil when it cannot be shown whole. A label whose stretch began
+    /// before the viewport slides in from the edge while the rest of the stretch has room for it; one that would be cut
+    /// by either edge is left out, so no half-word shows ("7" for "Dec 7", TL-4).
+    static func labelX(
+        start: CGFloat, span: CGFloat, labelWidth: CGFloat, viewport: CGFloat, inset: CGFloat, centered: Bool
+    ) -> CGFloat? {
+        guard labelWidth + inset <= span else { return nil }
+        var x = centered ? start + (span - labelWidth) / 2 : start + inset
+        if !centered { x = max(x, inset) }
+        guard x + labelWidth + inset <= start + span || centered else { return nil }
+        guard x >= 0, x + labelWidth <= viewport else { return nil }
+        return x
     }
 
     private static func years(_ from: Int, _ to: Int) -> [TimelineTick] {

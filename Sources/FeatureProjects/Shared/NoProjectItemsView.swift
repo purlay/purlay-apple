@@ -56,7 +56,7 @@ struct NoProjectItemsView: View {
                     } trailing: {
                         Button(action: onNewWorkItem) {
                             Label {
-                                Text(ProjectsWords.newWorkItem)
+                                Text(ProjectsWords.newItem)
                             } icon: {
                                 Image(systemName: "plus")
                             }
@@ -83,7 +83,7 @@ struct NoProjectItemsView: View {
                     }
 
                     if model.workItemsStatus == .loading && model.noProjectItems.isEmpty {
-                        ProgressView(ProjectsWords.loadingProjects)
+                        ProgressView(ProjectsWords.loadingItems)
                             .frame(maxWidth: .infinity)
                             .padding(Spacing.space8)
                     } else if filteredItems.isEmpty && viewModel.hasActiveFilters {
@@ -99,7 +99,7 @@ struct NoProjectItemsView: View {
                             systemImage: "tray",
                             title: ProjectsWords.noProjectEmpty,
                             description: ProjectsWords.noProjectEmptyDescription,
-                            actionTitle: ProjectsWords.newWorkItem,
+                            actionTitle: ProjectsWords.newItem,
                             action: onNewWorkItem
                         )
                     } else {

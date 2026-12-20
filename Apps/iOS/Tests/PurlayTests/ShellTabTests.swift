@@ -1,3 +1,4 @@
+import Foundation
 import PurlayContract
 import PurlayKit
 import PurlayModuleAPI
@@ -38,5 +39,24 @@ struct ShellTabTests {
         #expect(WorkspaceShell.carriedAcrossSwitch(.project(.project(channel))) == .project(.overview))
         #expect(WorkspaceShell.carriedAcrossSwitch(.project(.myWork)) == .project(.myWork))
         #expect(WorkspaceShell.carriedAcrossSwitch(.saved) == .saved)
+    }
+}
+
+@Suite("the Projects section the phone's drawer marks as open")
+struct DrawerSelectionTests {
+    @Test("the section on screen is marked while Projects is the tab in front")
+    func marksOpenSection() {
+        let project = ProjectSection.project(Uuid(UUID()))
+        for section in [ProjectSection.overview, .myWork, .noProject, project] {
+            #expect(WorkspaceShell.drawerSelection(tab: .feature(.projects), projectSection: section) == section)
+        }
+    }
+
+    @Test("nothing is marked while another tab is in front, so a project left behind does not read as open")
+    func marksNothingElsewhere() {
+        let project = ProjectSection.project(Uuid(UUID()))
+        for tab: WorkspaceShell.ShellTab? in [.feature(.chat), .inbox, .saved, .search, nil] {
+            #expect(WorkspaceShell.drawerSelection(tab: tab, projectSection: project) == nil)
+        }
     }
 }

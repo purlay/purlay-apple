@@ -113,7 +113,7 @@ struct MyWorkDoneLatelySection: View {
                 .padding(.horizontal, Spacing.space4)
                 .padding(.vertical, Spacing.space2_5)
             } else if model.doneLatelyStatus == .loading && model.doneLatelyItems.isEmpty {
-                ProgressView(ProjectsWords.loadingProjects)
+                ProgressView(ProjectsWords.loadingItems)
                     .frame(maxWidth: .infinity)
                     .padding(Spacing.space4)
             } else if page.shown.isEmpty {

@@ -27,6 +27,13 @@ struct CalendarFormat {
         CivilDay.date(day).formatted(base.weekday(.wide).day().month(.wide).year())
     }
 
+    /// A day's heading in the agenda, in the locale's own order and without the year, which the month above it says:
+    /// "Saturday, December 19" (en_US), "Saturday 19 December" (en_GB), "19 Aralık Cumartesi" (tr_TR). With the year,
+    /// some locales (en_TR among them) put the weekday last.
+    func dayHeading(_ day: Int) -> String {
+        CivilDay.date(day).formatted(base.weekday(.wide).day().month(.wide))
+    }
+
     /// "Dec 19, 2026".
     func medium(_ day: Int) -> String {
         CivilDay.date(day).formatted(base.day().month(.abbreviated).year())
@@ -91,6 +98,22 @@ struct CalendarContext {
         case (nil, nil):
             nil
         }
+    }
+
+    /// What an agenda row under a day says of its days, both of them: starting that day and due later, or due that day
+    /// after starting earlier, or starting that day with no due day. A row of a single due day says nothing more: its
+    /// heading is the day.
+    func agendaDetail(_ entry: CalendarEntry, on day: Int) -> LocalizedStringResource? {
+        if entry.start == day, entry.due == nil {
+            return ProjectsWords.calendarAgendaStarts(format.short(day))
+        }
+        if entry.start == day, let due = entry.due, due > day {
+            return ProjectsWords.calendarAgendaStartsDue(start: format.short(day), due: format.short(due))
+        }
+        if entry.due == day, let start = entry.start, start < day {
+            return ProjectsWords.calendarAgendaDueStarted(due: format.short(day), started: format.short(start))
+        }
+        return nil
     }
 
     /// A chip's name for a screen reader: its key and title, its status, when it is, how late it is.

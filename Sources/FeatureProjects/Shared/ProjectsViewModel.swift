@@ -202,31 +202,6 @@ public final class ProjectsViewModel {
         visibleColumns = WorkItemColumn.defaultVisible
     }
 
-    public func groupMyWorkItems(
-        _ items: [WorkItem],
-        placements: [String: MyWorkPlacement]
-    ) -> [MyWorkBucket: [WorkItem]] {
-        var grouped: [MyWorkBucket: [WorkItem]] = [:]
-        for bucket in MyWorkBucket.allCases {
-            grouped[bucket] = []
-        }
-        for item in items {
-            let bucket = MyWorkBucket(placement: placements[item.id.value])
-            grouped[bucket, default: []].append(item)
-        }
-        for bucket in MyWorkBucket.allCases {
-            grouped[bucket]?.sort { lhs, rhs in
-                let lhsRank = placements[lhs.id.value]?.rank ?? lhs.rank ?? ""
-                let rhsRank = placements[rhs.id.value]?.rank ?? rhs.rank ?? ""
-                if lhsRank != rhsRank {
-                    return lhsRank < rhsRank
-                }
-                return lhs.updatedAt.date > rhs.updatedAt.date
-            }
-        }
-        return grouped
-    }
-
     public func toggleSelection(for itemID: Uuid) {
         if selectedItemIDs.contains(itemID) {
             selectedItemIDs.remove(itemID)

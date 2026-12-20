@@ -9,8 +9,12 @@ import SwiftUI
 @Observable
 @MainActor
 final class TimelineScrollState {
+    /// Where the grid's own scroll view is scrolled to (sideways only on a phone, where the page scrolls the rows).
     var offset: CGPoint = .zero
     var viewport: CGSize = .zero
+    /// On a phone: the part of the rows the page shows (and a little around it), in the rows' own coordinates, so the
+    /// backdrop draws that part and never the whole height.
+    var rowsInSight: ClosedRange<CGFloat> = 0...0
 }
 
 /// The sticky scale over the grid: months or years on the top line, days, weeks, months or quarters on the bottom one, and
@@ -82,8 +86,11 @@ struct TimelineScaleHeader: View {
                     .font(.caption2)
                     .foregroundStyle(isWeekend ? Brand.inkSubtle : Brand.inkMuted))
             let measured = label.measure(in: size)
-            guard measured.width + inset <= span else { continue }
-            let x = zoom == .day ? start + (span - measured.width) / 2 : start + inset
+            guard
+                let x = TimelineScale.labelX(
+                    start: start, span: span, labelWidth: measured.width, viewport: size.width, inset: inset,
+                    centered: zoom == .day)
+            else { continue }
             let frame = CGRect(
                 x: x, y: middle * 1.5 - measured.height / 2, width: measured.width, height: measured.height)
             if let flagBox, frame.insetBy(dx: -inset / 2, dy: 0).intersects(flagBox.box) { continue }
@@ -131,14 +138,19 @@ struct TimelineGridBackdrop: View {
     let weekStart: Int
     let rowCount: Int
     let rowHeight: CGFloat
+    /// On a phone the backdrop is only as tall as the part of the rows in sight, and stands where that part is.
+    let followsPage: Bool
     let scroll: TimelineScrollState
 
     var body: some View {
-        let offset = scroll.offset
+        let sight = scroll.rowsInSight
+        let offset = followsPage ? CGPoint(x: scroll.offset.x, y: sight.lowerBound) : scroll.offset
         Canvas { context, size in
             draw(in: &context, size: size, offset: offset)
         }
+        .frame(height: followsPage ? sight.upperBound - sight.lowerBound : nil)
         .clipped()
+        .offset(y: followsPage ? sight.lowerBound : 0)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

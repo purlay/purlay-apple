@@ -157,14 +157,12 @@ struct ProjectCalendarView: View {
     private func controls(undatedCount: Int) -> some View {
         HStack(spacing: Spacing.space3) {
             if !isPhone {
-                Picker(selection: $modeName) {
-                    Text(ProjectsWords.calendarMonth).tag(CalendarMode.month.rawValue)
-                    Text(ProjectsWords.calendarWeek).tag(CalendarMode.week.rawValue)
-                } label: {
-                    Text(ProjectsWords.calendarRange)
+                PurlaySegmentedPill(
+                    CalendarMode.allCases, selection: Binding(get: { mode }, set: { modeName = $0.rawValue })
+                ) { option in
+                    Text(option == .month ? ProjectsWords.calendarMonth : ProjectsWords.calendarWeek)
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                .accessibilityLabel(Text(ProjectsWords.calendarRange))
                 .fixedSize()
 
                 Toggle(isOn: $showSpans) {
@@ -175,16 +173,7 @@ struct ProjectCalendarView: View {
                 .fixedSize()
             }
 
-            Toggle(isOn: $showTray) {
-                HStack(spacing: Spacing.space1_5) {
-                    Image(systemName: "tray")
-                    Text(ProjectsWords.calendarNoDates)
-                    PurlayBadge(Text(verbatim: "\(undatedCount)"))
-                }
-            }
-            .toggleStyle(.button)
-            .fixedSize()
-            .accessibilityValue(Text(ProjectsWords.itemsCount(undatedCount)))
+            NoDatesToggle(isOn: $showTray, count: undatedCount)
 
             Spacer(minLength: 0)
         }
@@ -242,10 +231,8 @@ struct ProjectCalendarView: View {
                 move(.previousPage)
             } label: {
                 Image(systemName: "chevron.left")
-                    .frame(minWidth: arrowSize, minHeight: arrowSize)
-                    .contentShape(Rectangle())
             }
-            .buttonStyle(.borderless)
+            .purlayActionButton(.secondary, compact: true, shape: .circle)
             .help(Text(page ? ProjectsWords.calendarPreviousWeek : ProjectsWords.calendarPreviousMonth))
             .accessibilityLabel(Text(page ? ProjectsWords.calendarPreviousWeek : ProjectsWords.calendarPreviousMonth))
 
@@ -253,10 +240,8 @@ struct ProjectCalendarView: View {
                 move(.nextPage)
             } label: {
                 Image(systemName: "chevron.right")
-                    .frame(minWidth: arrowSize, minHeight: arrowSize)
-                    .contentShape(Rectangle())
             }
-            .buttonStyle(.borderless)
+            .purlayActionButton(.secondary, compact: true, shape: .circle)
             .help(Text(page ? ProjectsWords.calendarNextWeek : ProjectsWords.calendarNextMonth))
             .accessibilityLabel(Text(page ? ProjectsWords.calendarNextWeek : ProjectsWords.calendarNextMonth))
         }
@@ -273,14 +258,6 @@ struct ProjectCalendarView: View {
                 .fixedSize()
         }
         .purlayActionButton(.secondary, compact: true, shape: .capsule)
-    }
-
-    private var arrowSize: Double {
-        #if os(iOS)
-        return Size.sizeControlTouch
-        #else
-        return Size.sizeSmall
-        #endif
     }
 
     private var emptyNote: some View {

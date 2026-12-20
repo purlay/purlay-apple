@@ -467,15 +467,15 @@ private struct UpdateRowView: View {
 }
 
 extension Words {
-    /// Who and what: "Ada assigned a work item to you"; a kind this app does not know is said by its module's name.
+    /// Who and what: "Ada assigned an item to you"; a kind this app does not know is said by its module's name.
     static func updateHeadline(_ row: InboxUpdateRow, who: String?) -> String {
         let name = who ?? String(localized: "Somebody")
         switch row.kind {
-        case .workItemAssigned: return String(localized: "\(name) assigned a work item to you")
-        case .workItemMentioned: return String(localized: "\(name) mentioned you in a work item")
-        case .workItemCommented: return String(localized: "\(name) commented on a work item")
-        case .workItemStatusChanged: return String(localized: "\(name) updated a work item status")
-        case .workItemUnblocked: return String(localized: "\(name) unblocked a work item")
+        case .workItemAssigned: return String(localized: "\(name) assigned an item to you")
+        case .workItemMentioned: return String(localized: "\(name) mentioned you in an item")
+        case .workItemCommented: return String(localized: "\(name) commented on an item")
+        case .workItemStatusChanged: return String(localized: "\(name) updated an item’s status")
+        case .workItemUnblocked: return String(localized: "\(name) unblocked an item")
         case .projectDueChanged: return String(localized: "\(name) updated a project due date")
         case .other(let module): return String(localized: "\(Words.moduleName(module)) has an update for you")
         }

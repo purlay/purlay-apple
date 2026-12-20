@@ -647,28 +647,6 @@
         }
       }
     },
-    "Add a work item…": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bir iş ekleyin…"
-          }
-        }
-      }
-    },
-    "Add an item due %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Son tarihi %@ olan iş ekle"
-          }
-        }
-      }
-    },
     "Add context, acceptance criteria or notes…": {
       "extractionState": "manual",
       "localizations": {
@@ -1048,7 +1026,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sıkışık Kartlar"
+            "value": "Kompakt Kartlar"
           }
         }
       }
@@ -1059,7 +1037,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sıkışık Satırlar"
+            "value": "Kompakt Satırlar"
           }
         }
       }
@@ -1529,7 +1507,7 @@
         }
       }
     },
-    "Delete %lld Work Items": {
+    "Delete %lld Items": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -1538,13 +1516,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Delete %lld Work Item"
+                  "value": "Delete %lld Item"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Delete %lld Work Items"
+                  "value": "Delete %lld Items"
                 }
               }
             }
@@ -1558,7 +1536,7 @@
         }
       }
     },
-    "Delete Work Item": {
+    "Delete Item": {
       "extractionState": "manual",
       "localizations": {
         "tr": {
@@ -1624,7 +1602,7 @@
         }
       }
     },
-    "Discard This Work Item?": {
+    "Discard This Item?": {
       "extractionState": "manual",
       "localizations": {
         "tr": {
@@ -1743,6 +1721,17 @@
         }
       }
     },
+    "Due %@ · started %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son tarih %@ · başlangıç %@"
+          }
+        }
+      }
+    },
     "Due Date": {
       "extractionState": "manual",
       "localizations": {
@@ -1772,17 +1761,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Son tarih %@"
-          }
-        }
-      }
-    },
-    "Due · started %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Son tarih · başlangıç %@"
           }
         }
       }
@@ -1863,7 +1841,7 @@
         }
       }
     },
-    "Filter work items": {
+    "Filter items": {
       "extractionState": "manual",
       "localizations": {
         "tr": {
@@ -1987,6 +1965,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "İş"
+          }
+        }
+      }
+    },
+    "Item title": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş başlığı"
+          }
+        }
+      }
+    },
+    "Items assigned to you across projects appear here for personal planning.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projeler genelinde size atanan işler kişisel planlama için burada görünür."
           }
         }
       }
@@ -2155,6 +2155,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Önceki Mesajları Yükle"
+          }
+        }
+      }
+    },
+    "Loading items…": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşler yükleniyor…"
           }
         }
       }
@@ -2373,6 +2384,17 @@
         }
       }
     },
+    "New Item": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni İş"
+          }
+        }
+      }
+    },
     "New Project": {
       "extractionState": "manual",
       "localizations": {
@@ -2384,24 +2406,35 @@
         }
       }
     },
-    "New Work Item": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yeni İş"
-          }
-        }
-      }
-    },
     "New item due %@": {
       "extractionState": "manual",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ için yeni iş"
+            "value": "Son tarihi %@ olan yeni iş"
+          }
+        }
+      }
+    },
+    "New item title": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni işin başlığı"
+          }
+        }
+      }
+    },
+    "New item title, due %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni işin başlığı, son tarih %@"
           }
         }
       }
@@ -2450,7 +2483,7 @@
         }
       }
     },
-    "No Matching Work Items": {
+    "No Matching Items": {
       "extractionState": "manual",
       "localizations": {
         "tr": {
@@ -3446,6 +3479,17 @@
         }
       }
     },
+    "Stage: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aşama: %@"
+          }
+        }
+      }
+    },
     "Star": {
       "localizations": {
         "tr": {
@@ -3499,13 +3543,24 @@
         }
       }
     },
-    "Starts · due %@": {
+    "Starts %@ · due %@": {
       "extractionState": "manual",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Başlangıç · son tarih %@"
+            "value": "Başlangıç %@ · son tarih %@"
+          }
+        }
+      }
+    },
+    "Starts on %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç %@"
           }
         }
       }
@@ -3795,7 +3850,7 @@
         }
       }
     },
-    "This permanently removes %lld work items and cannot be undone.": {
+    "This permanently removes %lld items and cannot be undone.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -3804,13 +3859,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "This permanently removes %lld work item and cannot be undone."
+                  "value": "This permanently removes %lld item and cannot be undone."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "This permanently removes %lld work items and cannot be undone."
+                  "value": "This permanently removes %lld items and cannot be undone."
                 }
               }
             }
@@ -3851,6 +3906,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu resim Purlay'in kabul edebileceğinden büyük."
+          }
+        }
+      }
+    },
+    "This project has no items yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu projede henüz iş yok."
           }
         }
       }
@@ -4203,28 +4269,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Durum"
-          }
-        }
-      }
-    },
-    "Work item title": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İş başlığı"
-          }
-        }
-      }
-    },
-    "Work items assigned to you across projects appear here for personal planning.": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Projeler genelinde size atanan işler kişisel planlama için burada görünür."
           }
         }
       }

@@ -15,6 +15,8 @@ struct TimelineRowView: View {
     let rowHeight: CGFloat
     let barHeight: CGFloat
     let canDrag: Bool
+    /// A phone's outline is narrow: the key is left to VoiceOver and the menu, and the title wraps to two lines (TL-3).
+    let isCompact: Bool
     /// The person may change dates: never a guest, who reads the Timeline (D-398).
     let mayChange: Bool
     let speech: TimelineSpeech
@@ -52,6 +54,14 @@ struct TimelineRowView: View {
 
     /// An outline deeper than this is drawn at this depth, so the title keeps its room.
     private static let deepestIndent = 6
+
+    private var wrapsTitle: Bool { isCompact || dynamicTypeSize.isAccessibilitySize }
+
+    /// Two wrapped lines of a phone's title have to fit the row, so it takes the footnote's size there.
+    private var titleFont: Font {
+        let base: Font = isCompact ? .footnote : .callout
+        return row.isParent ? base.weight(.semibold) : base
+    }
 
     private var tone: PurlayTone {
         status.map { ProjectToneMapping.tone(for: $0.tone) } ?? .neutral
@@ -113,8 +123,8 @@ struct TimelineRowView: View {
             } else {
                 Color.clear.frame(width: Spacing.space4)
             }
-            // At an accessibility text size the key gives its room to the title; VoiceOver still says it.
-            if let itemKey, !dynamicTypeSize.isAccessibilitySize {
+            // At an accessibility text size or on a phone the key gives its room to the title; VoiceOver still says it.
+            if let itemKey, !dynamicTypeSize.isAccessibilitySize, !isCompact {
                 Text(verbatim: itemKey)
                     .font(.caption.monospaced())
                     .foregroundStyle(Brand.inkSubtle)
@@ -122,9 +132,9 @@ struct TimelineRowView: View {
                     .fixedSize()
             }
             Text(row.item.title)
-                .font(row.isParent ? .callout.weight(.semibold) : .callout)
+                .font(titleFont)
                 .foregroundStyle(row.item.state == .done ? Brand.inkMuted : Brand.ink)
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                .lineLimit(wrapsTitle ? 2 : 1)
                 .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 0.8 : 1)
             Spacer(minLength: 0)
         }

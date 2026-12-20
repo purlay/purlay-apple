@@ -49,15 +49,17 @@ struct ProjectTimelineView: View {
     @Environment(\.undoManager) private var undoManager
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// From this width the tray stands beside the grid; narrower, under it.
     private static let trayBesideFrom: CGFloat = 900
 
-    /// The outline grows with an accessibility text size so titles stay readable (A11Y-03), up to half the screen.
+    /// A phone's outline is narrower, so the chart has the room, and grows with an accessibility text size so titles stay
+    /// readable (A11Y-03).
     private var outlineWidth: CGFloat {
-        let base = isCompact ? Size.sizeTimelineOutlinePhone : Size.sizeTimelineOutline
-        guard dynamicTypeSize.isAccessibilitySize, availableWidth > 0 else { return base }
-        return max(base, min(availableWidth * 0.5, base * 1.5))
+        TimelineOutline.width(
+            base: isCompact ? Size.sizeTimelineOutlinePhone : Size.sizeTimelineOutline, isCompact: isCompact,
+            availableWidth: availableWidth, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
     }
 
     /// The week the scale counts starts as the language says (D-397), 0 for Sunday.
@@ -75,19 +77,11 @@ struct ProjectTimelineView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.space3) {
-            toolbar
-            if !mayChange && model.me != nil {
-                Label {
-                    Text(ProjectsWords.timelineGuestNote)
-                } icon: {
-                    Image(systemName: "eye")
-                }
-                .font(.footnote)
-                .foregroundStyle(Brand.inkMuted)
-            }
-            if let plan {
-                content(plan)
+        Group {
+            if isCompact {
+                pinnedLayout
+            } else {
+                standardLayout
             }
         }
         .sheet(item: $datesItem) { target in
@@ -105,44 +99,119 @@ struct ProjectTimelineView: View {
         }
     }
 
+    /// A wide screen: the controls, then a card whose rows scroll under its own scale.
+    private var standardLayout: some View {
+        VStack(alignment: .leading, spacing: Spacing.space3) {
+            toolbar
+            guestNote
+            if let plan {
+                content(plan)
+            }
+        }
+    }
+
+    /// A phone: the page scrolls the rows (the title takes its place in the bar as on the other views), and the controls
+    /// and the scale stay pinned under the bar while it does (TL-1, TL-2).
+    private var pinnedLayout: some View {
+        LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+            Section {
+                VStack(alignment: .leading, spacing: Spacing.space3) {
+                    guestNote
+                    if let plan {
+                        content(plan)
+                    }
+                }
+                .padding(.top, Spacing.space2)
+            } header: {
+                VStack(alignment: .leading, spacing: 0) {
+                    toolbar
+                        .padding(.vertical, Spacing.space2)
+                    if let plan, plan.hasDates {
+                        head(plan, speech: TimelineSpeech(locale: locale, today: plan.today))
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Brand.workPage)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var guestNote: some View {
+        if !mayChange && model.me != nil {
+            Label {
+                Text(ProjectsWords.timelineGuestNote)
+            } icon: {
+                Image(systemName: "eye")
+            }
+            .font(.footnote)
+            .foregroundStyle(Brand.inkMuted)
+        }
+    }
+
     // MARK: Toolbar
 
     private var toolbar: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: Spacing.space2) {
                 zoomPicker
-                todayButton
+                todayButton(iconOnly: false)
                 Spacer(minLength: Spacing.space2)
                 trayToggle
             }
-            VStack(alignment: .leading, spacing: Spacing.space2) {
-                zoomPicker
-                HStack(spacing: Spacing.space2) {
-                    todayButton
-                    Spacer(minLength: Spacing.space2)
-                    trayToggle
-                }
+            // A phone keeps the three on one line, so the plan starts higher (IPD-06): the zoom becomes a menu and Go to
+            // Today its icon, which VoiceOver still reads by name.
+            HStack(spacing: Spacing.space2) {
+                zoomMenu
+                todayButton(iconOnly: true)
+                Spacer(minLength: Spacing.space2)
+                trayToggle
             }
-            // At a large text size nothing fits a line: the zoom becomes a menu and each control takes its own line,
-            // so none runs off the screen (A11Y-08).
+            // At a large text size nothing fits a line: each control takes its own line, so none runs off the screen
+            // (A11Y-08).
             VStack(alignment: .leading, spacing: Spacing.space2) {
                 zoomMenu
-                todayButton
+                todayButton(iconOnly: false)
                 trayToggle
             }
         }
     }
 
+    /// The zoom as a menu, where the segments do not fit: a chip like the filters' at a full touch target, with the
+    /// zoom in use as its words.
     private var zoomMenu: some View {
-        Picker(selection: Binding(get: { zoom }, set: { setZoom($0) })) {
-            ForEach(TimelineZoom.allCases, id: \.self) { option in
-                Text(title(of: option)).tag(option)
+        PurlayDropdownMenu(arrowEdge: .bottom, minWidth: 176) { isOpen in
+            ProjectsMenuChipLabel(isActive: isOpen, compact: true, minHeight: zoomMenuMinHeight) {
+                HStack(spacing: Spacing.space1) {
+                    Text(title(of: zoom))
+                    Image(systemName: "chevron.down")
+                        .font(.caption2)
+                        .rotationEffect(.degrees(isOpen ? 180 : 0))
+                        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isOpen)
+                        .accessibilityHidden(true)
+                }
             }
-        } label: {
-            Text(ProjectsWords.timelineZoom)
+        } content: { dismiss in
+            ForEach(TimelineZoom.allCases, id: \.self) { option in
+                PurlayDropdownItem(isSelected: zoom == option) {
+                    setZoom(option)
+                    dismiss()
+                } label: {
+                    Text(title(of: option))
+                }
+            }
         }
-        .pickerStyle(.menu)
-        .purlayActionButton(.secondary, compact: true, shape: .capsule)
+        .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
+        .accessibilityLabel(Text(ProjectsWords.timelineZoom))
+        .accessibilityValue(Text(title(of: zoom)))
+    }
+
+    private var zoomMenuMinHeight: Double {
+        #if os(macOS)
+        return Size.sizeControl
+        #else
+        return Size.sizeControlTouch
+        #endif
     }
 
     private var zoomPicker: some View {
@@ -153,33 +222,22 @@ struct ProjectTimelineView: View {
         .fixedSize()
     }
 
-    private var todayButton: some View {
+    private func todayButton(iconOnly: Bool) -> some View {
         Button(action: scrollToToday) {
             Label {
                 Text(ProjectsWords.timelineGoToToday)
             } icon: {
                 Image(systemName: "calendar.day.timeline.left")
             }
+            .labelStyle(WordsOrIconLabelStyle(iconOnly: iconOnly))
         }
-        .purlayActionButton(.secondary, compact: true, shape: .capsule)
+        .purlayActionButton(.secondary, compact: true, shape: iconOnly ? .circle : .capsule)
+        .help(Text(ProjectsWords.timelineGoToToday))
         .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
     }
 
     private var trayToggle: some View {
-        let count = plan?.undated.count ?? 0
-        return Toggle(isOn: $showsTray) {
-            HStack(spacing: Spacing.space1_5) {
-                Image(systemName: "tray")
-                    .accessibilityHidden(true)
-                Text(ProjectsWords.timelineNoDates)
-                PurlayBadge(Text(verbatim: "\(count)"), prominent: showsTray)
-                    .accessibilityHidden(true)
-            }
-        }
-        .toggleStyle(.button)
-        .purlayActionButton(showsTray ? .primary : .secondary, compact: true, shape: .capsule)
-        .accessibilityValue(Text(ProjectsWords.timelineUndatedCount(count)))
-        .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
+        NoDatesToggle(isOn: $showsTray, count: plan?.undated.count ?? 0)
     }
 
     private func title(of zoom: TimelineZoom) -> LocalizedStringResource {
@@ -228,82 +286,106 @@ struct ProjectTimelineView: View {
             onCopyID: copyID)
     }
 
+    @ViewBuilder
     private func grid(_ plan: TimelinePlan, speech: TimelineSpeech) -> some View {
-        let geometry = plan.geometry
-        let contentHeight = CGFloat(plan.rows.count) * rowHeight
+        if isCompact {
+            pageScrolledGrid(plan, speech: speech)
+        } else {
+            card(plan, speech: speech)
+        }
+    }
+
+    /// The outline's head and the scale over the days: one line that holds still over the rows.
+    private func head(_ plan: TimelinePlan, speech: TimelineSpeech) -> some View {
+        HStack(spacing: 0) {
+            outlineHead(count: plan.rows.count)
+            TimelineScaleHeader(
+                geometry: plan.geometry, zoom: zoom, today: plan.today, weekStart: plan.weekStart, speech: speech,
+                scroll: scroll)
+        }
+        .frame(height: headHeight)
+    }
+
+    /// The rows, the outline held at the left while the days scroll sideways.
+    private func rows(_ plan: TimelinePlan, speech: TimelineSpeech) -> some View {
         let statusByID = statusByID
         let canDrag = !isCompact
         let mayChange = mayChange
-        return VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                outlineHead(count: plan.rows.count)
-                TimelineScaleHeader(
-                    geometry: geometry, zoom: zoom, today: plan.today, weekStart: plan.weekStart, speech: speech,
-                    scroll: scroll)
+        return LazyVStack(alignment: .leading, spacing: 0) {
+            ForEach(plan.rows) { row in
+                TimelineRowView(
+                    row: row,
+                    itemKey: key(for: row.item),
+                    status: row.item.statusId.flatMap { statusByID[$0] },
+                    geometry: plan.geometry,
+                    outlineWidth: outlineWidth,
+                    rowHeight: rowHeight,
+                    barHeight: barHeight,
+                    canDrag: canDrag,
+                    isCompact: isCompact,
+                    mayChange: mayChange,
+                    speech: speech,
+                    focus: $focusedRow,
+                    onOpen: { open(row.id) },
+                    onToggle: { toggle(row.id) },
+                    onCopyID: { copyID(row.item) },
+                    onCopyLink: link(for: row.item).map { url in { copyLink(url, of: row.item) } },
+                    onCommit: { commit(row.id, to: $0) },
+                    onMoveToToday: { moveToToday(row.id) },
+                    onChangeDates: { datesItem = current(row.id).map(WorkItemDaysTarget.init) })
             }
-            .frame(height: headHeight)
+        }
+        .frame(width: outlineWidth + plan.geometry.width, alignment: .leading)
+    }
 
+    private func backdrop(_ plan: TimelinePlan, followsPage: Bool) -> some View {
+        TimelineGridBackdrop(
+            geometry: plan.geometry, zoom: zoom, today: plan.today, weekStart: plan.weekStart,
+            rowCount: plan.rows.count, rowHeight: rowHeight, followsPage: followsPage, scroll: scroll
+        )
+        .padding(.leading, outlineWidth)
+    }
+
+    /// The grid's scroll view with what every screen gives it: where it is scrolled to, the pinch that steps the zoom
+    /// keeping the day under the fingers (D-398), and what it reports of its scroll.
+    private func chart(_ scrollView: some View) -> some View {
+        scrollView
+            .scrollPosition($position)
+            .scrollIndicators(.automatic)
+            .simultaneousGesture(
+                MagnifyGesture().onEnded { value in
+                    pinch(value.magnification, at: value.startLocation.x)
+                }
+            )
+            .onScrollGeometryChange(for: TimelineScrollGeometry.self) { proxy in
+                TimelineScrollGeometry(
+                    visible: CGRect(origin: proxy.contentOffset, size: proxy.containerSize),
+                    contentWidth: proxy.contentSize.width)
+            } action: { _, now in
+                scroll.offset = now.visible.origin
+                scroll.viewport = now.visible.size
+                contentWidth = now.contentWidth
+                placeTodayOnce()
+                placePendingCenter()
+                if let id = pendingFocus {
+                    pendingFocus = nil
+                    focusedRow = id
+                }
+            }
+    }
+
+    /// A wide screen: the head and a grid that scrolls both ways inside a card, as tall as the page leaves it.
+    private func card(_ plan: TimelinePlan, speech: TimelineSpeech) -> some View {
+        let contentHeight = CGFloat(plan.rows.count) * rowHeight
+        return VStack(spacing: 0) {
+            head(plan, speech: speech)
             ZStack(alignment: .topLeading) {
-                TimelineGridBackdrop(
-                    geometry: geometry, zoom: zoom, today: plan.today, weekStart: plan.weekStart,
-                    rowCount: plan.rows.count, rowHeight: rowHeight, scroll: scroll
-                )
-                .padding(.leading, outlineWidth)
-
-                ScrollView([.horizontal, .vertical]) {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(plan.rows) { row in
-                            TimelineRowView(
-                                row: row,
-                                itemKey: key(for: row.item),
-                                status: row.item.statusId.flatMap { statusByID[$0] },
-                                geometry: geometry,
-                                outlineWidth: outlineWidth,
-                                rowHeight: rowHeight,
-                                barHeight: barHeight,
-                                canDrag: canDrag,
-                                mayChange: mayChange,
-                                speech: speech,
-                                focus: $focusedRow,
-                                onOpen: { open(row.id) },
-                                onToggle: { toggle(row.id) },
-                                onCopyID: { copyID(row.item) },
-                                onCopyLink: link(for: row.item).map { url in { copyLink(url, of: row.item) } },
-                                onCommit: { commit(row.id, to: $0) },
-                                onMoveToToday: { moveToToday(row.id) },
-                                onChangeDates: { datesItem = current(row.id).map(WorkItemDaysTarget.init) })
-                        }
-                    }
-                    .frame(width: outlineWidth + geometry.width, alignment: .leading)
-                }
-                .scrollPosition($position)
-                .scrollIndicators(.automatic)
-                // Two fingers on a trackpad or a screen step the zoom, keeping the day under them where it was (D-398).
-                .simultaneousGesture(
-                    MagnifyGesture().onEnded { value in
-                        pinch(value.magnification, at: value.startLocation.x)
-                    }
-                )
-                .onScrollGeometryChange(for: TimelineScrollGeometry.self) { proxy in
-                    TimelineScrollGeometry(
-                        visible: CGRect(origin: proxy.contentOffset, size: proxy.containerSize),
-                        contentWidth: proxy.contentSize.width)
-                } action: { _, now in
-                    scroll.offset = now.visible.origin
-                    scroll.viewport = now.visible.size
-                    contentWidth = now.contentWidth
-                    placeTodayOnce()
-                    placePendingCenter()
-                    if let id = pendingFocus {
-                        pendingFocus = nil
-                        focusedRow = id
-                    }
-                }
+                backdrop(plan, followsPage: false)
+                chart(ScrollView([.horizontal, .vertical]) { rows(plan, speech: speech) })
             }
             .containerRelativeFrame(.vertical, alignment: .top) { length, _ in
-                // A phone gives the grid the whole screen once the page above has scrolled away (IPD-06); a wider
-                // screen keeps the page's head in sight.
-                min(contentHeight + Stroke.strokeHairline, max(length * (isCompact ? 1 : 0.72), rowHeight * 6))
+                // A wide screen keeps the page's head in sight while the grid scrolls.
+                min(contentHeight + Stroke.strokeHairline, max(length * 0.72, rowHeight * 6))
             }
         }
         .background(Brand.workSurface)
@@ -314,6 +396,24 @@ struct ProjectTimelineView: View {
                     contrast == .increased ? Brand.borderStrong : Brand.workBorder,
                     lineWidth: Stroke.strokeHairline)
         }
+    }
+
+    /// A phone: the grid scrolls sideways only, its full height, and the page scrolls it up and down under the pinned head.
+    /// Its backdrop draws just the rows the page shows, so a long project never needs a screen-high canvas.
+    private func pageScrolledGrid(_ plan: TimelinePlan, speech: TimelineSpeech) -> some View {
+        chart(ScrollView(.horizontal) { rows(plan, speech: speech) })
+            .background(alignment: .top) { backdrop(plan, followsPage: true) }
+            .onGeometryChange(for: ClosedRange<CGFloat>.self) { [margin = rowHeight * 3] proxy in
+                TimelineRowsWindow.inSight(
+                    rows: proxy.frame(in: .scrollView(axis: .vertical)),
+                    page: proxy.bounds(of: .scrollView(axis: .vertical))?.height ?? 0, margin: margin)
+            } action: { sight in
+                scroll.rowsInSight = sight
+            }
+            .background(Brand.workSurface)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(Brand.workDivider).frame(height: Stroke.strokeHairline)
+            }
     }
 
     private func outlineHead(count: Int) -> some View {
@@ -419,19 +519,39 @@ struct ProjectTimelineView: View {
         let gridWidth = max(0, scroll.viewport.width - outlineWidth)
         let farthest = max(0, outlineWidth + geometry.width - scroll.viewport.width)
         let x = min(farthest, max(0, geometry.x(day) + geometry.dayWidth / 2 - gridWidth * fraction))
-        position.scrollTo(point: CGPoint(x: x, y: scroll.offset.y))
+        scrollChart(x: x, y: scroll.offset.y)
+    }
+
+    /// Scrolls the grid; a phone's scrolls sideways only, its rows being the page's.
+    private func scrollChart(x: CGFloat, y: CGFloat) {
+        if isCompact {
+            position.scrollTo(x: x)
+        } else {
+            position.scrollTo(point: CGPoint(x: x, y: y))
+        }
+    }
+
+    /// The height of rows in sight: the grid's own view less its head, or the part of the page's.
+    private var rowsHeightInSight: CGFloat {
+        if isCompact {
+            return scroll.rowsInSight.upperBound - scroll.rowsInSight.lowerBound
+        }
+        return scroll.viewport.height - headHeight
     }
 
     /// Scrolls the least that brings a row into sight, and its bar's start when the bar is out of sight sideways; false
     /// when it was in sight already.
     private func reveal(_ index: Int, in plan: TimelinePlan) -> Bool {
         let top = CGFloat(index) * rowHeight
-        let height = max(rowHeight, scroll.viewport.height - headHeight)
+        let height = max(rowHeight, rowsHeightInSight)
         var y = scroll.offset.y
-        if top < y {
-            y = top
-        } else if top + rowHeight > y + height {
-            y = top + rowHeight - height
+        // On a phone the page scrolls the rows into sight when one takes the focus, so only the days are moved here.
+        if !isCompact {
+            if top < y {
+                y = top
+            } else if top + rowHeight > y + height {
+                y = top + rowHeight - height
+            }
         }
         var x = scroll.offset.x
         if let start = plan.rows[index].span?.start ?? plan.rows[index].rollup?.start {
@@ -443,7 +563,7 @@ struct ProjectTimelineView: View {
             }
         }
         guard x != scroll.offset.x || y != scroll.offset.y else { return false }
-        position.scrollTo(point: CGPoint(x: x, y: y))
+        scrollChart(x: x, y: y)
         return true
     }
 
@@ -489,7 +609,7 @@ struct ProjectTimelineView: View {
     /// first and reach here only when they moved nothing.
     private func walkOutline(_ key: TimelineWalkKey) -> KeyPress.Result {
         guard let plan else { return .ignored }
-        let page = max(1, Int((scroll.viewport.height - headHeight) / max(rowHeight, 1)) - 1)
+        let page = max(1, Int(rowsHeightInSight / max(rowHeight, 1)) - 1)
         switch TimelineWalk.after(key, from: focusedRow, rows: plan.rows, page: page) {
         case .focus(let id):
             if let index = plan.rows.firstIndex(where: { $0.id == id }), reveal(index, in: plan) {

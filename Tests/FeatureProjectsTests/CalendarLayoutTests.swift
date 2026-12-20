@@ -145,14 +145,16 @@ struct CalendarLayoutTests {
         #expect(buckets.map(\.count) == [1, 0, 0, 0, 0, 0])
     }
 
-    @Test("what falls due in the week takes the first lanes, so a long span never hides a due day")
-    func dueFirstLanes() throws {
+    @Test("a span takes the first lanes so it stays one bar, and chips follow it, what falls due first")
+    func spansFirstLanes() throws {
         let weekStart = day("2026-12-14")
         let span = try #require(entry(item(number: 1, startsOn: "2026-12-14", dueOn: "2026-12-30")))
+        let later = try #require(entry(item(number: 3, dueOn: "2026-12-17")))
         let due = try #require(entry(item(number: 2, dueOn: "2026-12-16")))
-        let layout = CalendarLayout.layoutWeek(weekStart: weekStart, entries: [span, due], maxLanes: 2)
-        #expect(layout.segments.first { $0.entry.id == due.id }?.lane == 0)
-        #expect(layout.segments.first { $0.entry.id == span.id }?.lane == 1)
+        let layout = CalendarLayout.layoutWeek(weekStart: weekStart, entries: [later, due, span], maxLanes: 3)
+        #expect(layout.segments.first { $0.entry.id == span.id }?.lane == 0)
+        #expect(layout.segments.first { $0.entry.id == due.id }?.lane == 1)
+        #expect(layout.segments.first { $0.entry.id == later.id }?.lane == 1)
     }
 
     // MARK: "+n more"
@@ -180,21 +182,21 @@ struct CalendarLayoutTests {
     @Test("a span in the last lane over a day that needs +n more gives up that day and is drawn over the others")
     func overflowCutsSpanInLastLane() throws {
         let weekStart = day("2026-12-14")
-        // Monday and Tuesday each hold one due chip; a span Monday–Wednesday then sits in lane 1, the last.
-        let monday = try #require(entry(item(number: 1, dueOn: "2026-12-14")))
-        let tuesday = try #require(entry(item(number: 2, dueOn: "2026-12-15")))
-        let span = try #require(entry(item(number: 9, startsOn: "2026-12-14", dueOn: "2026-12-16")))
-        // Two more on Wednesday overflow it, so the span leaves Wednesday to its "+n more" and stays on Monday and Tuesday.
+        // Two spans Monday–Wednesday take both lanes; two chips on Wednesday overflow it, so the span in the last lane leaves
+        // Wednesday to its "+n more" and stays on Monday and Tuesday.
+        let first = try #require(entry(item(number: 1, startsOn: "2026-12-14", dueOn: "2026-12-16")))
+        let second = try #require(entry(item(number: 2, startsOn: "2026-12-14", dueOn: "2026-12-16")))
         let extra = try (3...4).map { try #require(entry(item(number: $0, dueOn: "2026-12-16"))) }
-        let layout = CalendarLayout.layoutWeek(
-            weekStart: weekStart, entries: [monday, tuesday, span] + extra, maxLanes: 2)
-        let drawn = try #require(layout.visible.first { $0.entry.id == span.id })
+        let layout = CalendarLayout.layoutWeek(weekStart: weekStart, entries: [first, second] + extra, maxLanes: 2)
+        let kept = try #require(layout.visible.first { $0.entry.id == first.id })
+        #expect(kept.from == 0 && kept.to == 2 && kept.lane == 0)
+        let drawn = try #require(layout.visible.first { $0.entry.id == second.id })
         #expect(drawn.from == 0 && drawn.to == 1 && drawn.lane == 1 && drawn.continuesAfter)
-        #expect(layout.more == [0, 0, 2, 0, 0, 0, 0])
+        #expect(layout.more == [0, 0, 3, 0, 0, 0, 0])
         #expect(layout.visible.allSatisfy { $0.lane == 0 || $0.to < 2 })
     }
 
-    @Test("a span across a full day is still drawn on the days with room, never leaving a day empty under +n more")
+    @Test("a span across a full day is one bar, never leaving a day of it empty under +n more")
     func spanAcrossFullDayKeepsItsOtherDays() throws {
         // The demo's week of 2026-12-20 (REG-04): eight items due Monday, a span from the week before and one starting on
         // Sunday both cross Monday. They were hidden from the whole week, so Sunday read "+2 more" over nothing.
@@ -205,14 +207,46 @@ struct CalendarLayoutTests {
         let layout = CalendarLayout.layoutWeek(weekStart: weekStart, entries: [before, sunday] + busy, maxLanes: 4)
 
         #expect(layout.more[0] == 0)
-        let onSunday = layout.visible.filter { $0.from == 0 }.map(\.entry.id)
-        #expect(Set(onSunday) == [before.id, sunday.id])
+        // Both spans are one bar through Monday; the day's chips go to "+n more" instead.
+        #expect(layout.visible.filter { $0.entry.id == before.id }.map { [$0.from, $0.to] } == [[0, 6]])
+        #expect(layout.visible.filter { $0.entry.id == sunday.id }.map { [$0.from, $0.to] } == [[0, 4]])
         #expect(layout.more[1] == 7)
         #expect(layout.visible.filter { $0.from <= 1 && $0.to >= 1 }.count == 3)
-        // Tuesday on has room again, and both spans are drawn there.
-        #expect(layout.visible.contains { $0.entry.id == before.id && $0.from == 2 && $0.continuesBefore })
-        #expect(layout.visible.contains { $0.entry.id == sunday.id && $0.from == 2 })
         #expect(layout.more[2...].allSatisfy { $0 == 0 })
+    }
+
+    @Test("a span across a busy day is one continuous bar in a week, its chips going to +n more", arguments: [3, 4])
+    func spanAcrossBusyDayIsOneBar(maxLanes: Int) throws {
+        // The iPad's week of 2026-12-20 (C-3): PRJ-101 (Dec 18-26) and PRJ-106 (Dec 21-25) cross Tuesday, which has eight
+        // items due. Each was a chip on Monday, nothing on Tuesday and a bar from Wednesday.
+        let weekStart = day("2026-12-20")
+        let long = try #require(entry(item(number: 101, startsOn: "2026-12-18", dueOn: "2026-12-26")))
+        let short = try #require(entry(item(number: 106, startsOn: "2026-12-21", dueOn: "2026-12-25")))
+        let busy = try (120...127).map { try #require(entry(item(number: $0, dueOn: "2026-12-22"))) }
+        let layout = CalendarLayout.layoutWeek(weekStart: weekStart, entries: busy + [short, long], maxLanes: maxLanes)
+
+        let longParts = layout.visible.filter { $0.entry.id == long.id }
+        #expect(longParts.map { [$0.from, $0.to] } == [[0, 6]])
+        #expect(longParts.first?.continuesBefore == true)
+        let shortParts = layout.visible.filter { $0.entry.id == short.id }
+        #expect(shortParts.map { [$0.from, $0.to] } == [[1, 5]])
+        // Tuesday shows both bars and the chips that fit above "+n more", and counts the rest.
+        #expect(layout.visible.filter { $0.from <= 2 && $0.to >= 2 }.count == maxLanes - 1)
+        #expect(layout.more[2] == 10 - (maxLanes - 1))
+    }
+
+    @Test("more spans than a week has lanes still draw on the days with room, never a day empty under +n more")
+    func spansBeyondTheLanesKeepTheDaysWithRoom() throws {
+        let weekStart = day("2026-12-20")
+        let spans = try (1...3).map { number in
+            try #require(entry(item(number: number, startsOn: "2026-12-21", dueOn: "2026-12-23")))
+        }
+        let late = try #require(entry(item(number: 9, startsOn: "2026-12-23", dueOn: "2026-12-25")))
+        let layout = CalendarLayout.layoutWeek(weekStart: weekStart, entries: spans + [late], maxLanes: 3)
+        // Three spans fill the three lanes Monday to Wednesday; on Wednesday the last of them and the span starting there
+        // do not fit, and the span still shows on the days after it, where a lane is free.
+        #expect(layout.more == [0, 0, 0, 2, 0, 0, 0])
+        #expect(layout.visible.contains { $0.entry.id == late.id && $0.from == 4 && $0.to == 5 })
     }
 
     @Test(

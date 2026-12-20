@@ -70,11 +70,11 @@ extension ProjectsWords {
     }
 
     public static func deleteItems(_ count: Int) -> LocalizedStringResource {
-        LocalizedStringResource("Delete \(count) Work Items", bundle: .module)
+        LocalizedStringResource("Delete \(count) Items", bundle: .module)
     }
 
     public static func deleteItemsConfirm(_ count: Int) -> LocalizedStringResource {
         LocalizedStringResource(
-            "This permanently removes \(count) work items and cannot be undone.", bundle: .module)
+            "This permanently removes \(count) items and cannot be undone.", bundle: .module)
     }
 }

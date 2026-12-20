@@ -96,7 +96,7 @@ struct WorkItemTableGroup<Rows: View>: View {
                             HStack(spacing: Spacing.space2) {
                                 Image(systemName: "plus")
                                     .purlayFont(Typography.control, weight: .semibold)
-                                Text(ProjectsWords.createItem)
+                                Text(ProjectsWords.newItem)
                                     .purlayFont(size: 13.5, weight: .medium)
                                 Spacer(minLength: 0)
                             }
@@ -156,7 +156,7 @@ struct WorkItemTableGroup<Rows: View>: View {
                     onAddItem()
                 } label: {
                     Label {
-                        Text(ProjectsWords.createItem)
+                        Text(ProjectsWords.newItem)
                     } icon: {
                         Image(systemName: "plus")
                     }

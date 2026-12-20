@@ -128,7 +128,7 @@ private struct DesktopMainScene: View {
     }
 }
 
-/// The toolbar's New Work Item, asked for in a project (or none): each ask is a sheet of its own.
+/// The toolbar's New Item, asked for in a project (or none): each ask is a sheet of its own.
 private struct NewWorkItemRequest: Identifiable {
     let id = UUID()
     let projectID: Uuid?

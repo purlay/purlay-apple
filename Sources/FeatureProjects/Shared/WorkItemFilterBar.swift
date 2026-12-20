@@ -15,13 +15,24 @@ struct WorkItemFilterBar: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    /// One row on a wide screen; at an accessibility text size the chips and menus grow past it, so they stack as on a
+    /// phone and the search keeps its width.
     private var isWideLayout: Bool {
         #if os(macOS)
         return true
         #else
-        return horizontalSizeClass == .regular
+        return horizontalSizeClass == .regular && !dynamicTypeSize.isAccessibilitySize
         #endif
+    }
+
+    /// The chips and the List's menus share a line, except at an accessibility text size, where the menus take their own
+    /// so the chips keep room to be read.
+    private var chipsAndOptionsLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space2))
+            : AnyLayout(HStackLayout(spacing: Spacing.space2))
     }
 
     private var chipMinHeight: Double {
@@ -74,7 +85,7 @@ struct WorkItemFilterBar: View {
                     }
                 }
 
-                HStack(spacing: Spacing.space2) {
+                chipsAndOptionsLayout {
                     ChipScrollRow {
                         filterChipsRow
                     }
@@ -219,26 +230,5 @@ struct WorkItemFilterBar: View {
 
     private func clearSearch() {
         viewModel.searchText = ""
-    }
-}
-
-/// A row of chips that scrolls sideways. While more of it lies past the trailing edge, that edge fades out, so a chip cut
-/// off there says that the row goes on.
-private struct ChipScrollRow<Chips: View>: View {
-    @ViewBuilder let chips: () -> Chips
-
-    @State private var viewport: CGFloat = 0
-    @State private var content: CGFloat = 0
-
-    private var overflows: Bool { content > viewport + 0.5 }
-
-    var body: some View {
-        ScrollView(.horizontal) {
-            chips()
-                .onGeometryChange(for: CGFloat.self, of: \.size.width) { content = $0 }
-        }
-        .scrollIndicators(.hidden)
-        .onGeometryChange(for: CGFloat.self, of: \.size.width) { viewport = $0 }
-        .chipRowTrailingFade(isActive: overflows)
     }
 }

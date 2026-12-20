@@ -119,7 +119,7 @@ struct PaletteSheet: View {
     /// Where Projects runs, the field says it finds work too.
     private var prompt: LocalizedStringKey {
         model.projectsAvailable
-            ? "Jump to a channel, a person, a project or a work item, or search"
+            ? "Jump to a channel, a person, a project or an item, or search"
             : "Jump to a channel or a person, or search"
     }
 }
