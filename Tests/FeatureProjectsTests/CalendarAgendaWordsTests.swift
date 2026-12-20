@@ -61,4 +61,10 @@ struct CalendarAgendaWordsTests {
         let entry = try #require(CalendarLayout.entry(for: item(startsOn: nil, dueOn: "2026-12-21"), showSpans: true))
         #expect(context("en_US").agendaDetail(entry, on: monday) == nil)
     }
+
+    @Test("a row of an item with only a start day says when it starts")
+    func startOnlyRowSaysStart() throws {
+        let entry = try #require(CalendarLayout.entry(for: item(startsOn: "2026-12-21", dueOn: nil), showSpans: true))
+        #expect(english(context("en_US").agendaDetail(entry, on: monday)) == "Starts on Dec 21")
+    }
 }

@@ -2159,6 +2159,17 @@
         }
       }
     },
+    "Loading items…": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İşler yükleniyor…"
+          }
+        }
+      }
+    },
     "Loading projects…": {
       "extractionState": "manual",
       "localizations": {
@@ -3528,6 +3539,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Başlangıç %@ · son tarih %@"
+          }
+        }
+      }
+    },
+    "Starts on %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlangıç %@"
           }
         }
       }

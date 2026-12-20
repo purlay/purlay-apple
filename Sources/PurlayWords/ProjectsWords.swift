@@ -94,6 +94,9 @@ public enum ProjectsWords {
     public static let loadProjectsFailed = LocalizedStringResource("Couldn’t load projects.", bundle: .module)
     public static let loadingProjects = LocalizedStringResource("Loading projects…", bundle: .module)
 
+    /// What a list of items says while its items come from the server.
+    public static let loadingItems = LocalizedStringResource("Loading items…", bundle: .module)
+
     // Priorities
     public static let priorityNone = LocalizedStringResource("No Priority", bundle: .module)
     public static let priorityLow = LocalizedStringResource("Low", bundle: .module)

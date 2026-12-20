@@ -119,7 +119,7 @@ struct ProjectDetailView: View {
                     }
 
                     if model.workItemsStatus == .loading && allItems.isEmpty {
-                        ProgressView(ProjectsWords.loadingProjects)
+                        ProgressView(ProjectsWords.loadingItems)
                             .frame(maxWidth: .infinity)
                             .padding(Spacing.space8)
                     } else if viewModel.hasActiveFilters && filteredItems.isEmpty {
@@ -216,7 +216,7 @@ struct ProjectDetailView: View {
     }
 
     /// A phone's header: the key, name and progress on one line and the description on the next, so the work starts
-    /// higher (IPD-06). New Work Item is the pinned bar's there, so the header does not repeat it.
+    /// higher (IPD-06). New Item is the pinned bar's there, so the header does not repeat it.
     private var usesCondensedHeader: Bool {
         #if os(iOS)
         return horizontalSizeClass != .regular && !dynamicTypeSize.isAccessibilitySize

@@ -89,7 +89,9 @@ struct ProjectViewModeTabBar: View {
             }
         }
         .accessibilityLabel(densityTitle)
-        .padding(.bottom, Spacing.space1_5)
+        // Centred on the tabs' own height, so the bar is as tall with the menu as without it and the tabs never move
+        // between the sections that have a density and those that do not.
+        .frame(minHeight: tabMinHeight)
     }
 
     /// The List's density is the row's (D-436); the Board's stays the card's.
