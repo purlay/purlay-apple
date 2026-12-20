@@ -51,7 +51,7 @@ public enum ProjectsWords {
     public static let bucketLater = LocalizedStringResource("Do Later", bundle: .module)
     public static let myWorkEmpty = LocalizedStringResource("Nothing Assigned to You", bundle: .module)
     public static let myWorkEmptyDescription = LocalizedStringResource(
-        "Work items assigned to you across projects appear here for personal planning.", bundle: .module)
+        "Items assigned to you across projects appear here for personal planning.", bundle: .module)
     public static let moveToBucket = LocalizedStringResource("Plan For…", bundle: .module)
     /// A My work item planned for another bucket, said back with its Undo: "Moved to Do Today".
     public static func myWorkMoved(_ bucket: String) -> LocalizedStringResource {
@@ -69,8 +69,8 @@ public enum ProjectsWords {
     public static let filterOverdueOnly = LocalizedStringResource("Overdue Only", bundle: .module)
     public static let hideCompleted = LocalizedStringResource("Hide Completed", bundle: .module)
     public static let filterByPriority = LocalizedStringResource("Priority", bundle: .module)
-    public static let searchWorkItemsPrompt = LocalizedStringResource("Filter work items", bundle: .module)
-    public static let noMatchingItems = LocalizedStringResource("No Matching Work Items", bundle: .module)
+    public static let searchWorkItemsPrompt = LocalizedStringResource("Filter items", bundle: .module)
+    public static let noMatchingItems = LocalizedStringResource("No Matching Items", bundle: .module)
     public static let noMatchingItemsHint = LocalizedStringResource(
         "Try adjusting or clearing your active filters.", bundle: .module)
     public static let resetFilters = LocalizedStringResource("Reset Filters Label", bundle: .module)
@@ -89,7 +89,7 @@ public enum ProjectsWords {
     public static let startDateLabel = LocalizedStringResource("Start Date", bundle: .module)
     public static let estimateLabel = LocalizedStringResource("Estimate", bundle: .module)
     public static let noDueDate = LocalizedStringResource("No Date", bundle: .module)
-    public static let deleteItem = LocalizedStringResource("Delete Work Item", bundle: .module)
+    public static let deleteItem = LocalizedStringResource("Delete Item", bundle: .module)
     public static let workItemUpdated = LocalizedStringResource("Updated", bundle: .module)
     public static let loadProjectsFailed = LocalizedStringResource("Couldn’t load projects.", bundle: .module)
     public static let loadingProjects = LocalizedStringResource("Loading projects…", bundle: .module)

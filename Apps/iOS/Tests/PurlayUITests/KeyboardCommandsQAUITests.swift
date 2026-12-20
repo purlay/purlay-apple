@@ -17,8 +17,9 @@ final class KeyboardCommandsQAUITests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
 
-        let project = labelled("PRJ · Purlay Mobile 2.4", in: app)
+        let project = app.labelled("PRJ · Purlay Mobile 2.4")
         XCTAssertTrue(project.waitForExistence(timeout: 15), "the sidebar listed no project")
+        app.revealInSidebar(project)
         project.tap()
         app.typeKey("n", modifierFlags: .command)
         XCTAssertTrue(app.navigationBars["New Item"].waitForExistence(timeout: 5), "⌘N in a project made no item")
@@ -37,7 +38,4 @@ final class KeyboardCommandsQAUITests: XCTestCase {
         XCTAssertEqual(after.value as? String, "Keep me", "⌘N over a typed sheet threw the title away")
     }
 
-    private func labelled(_ label: String, in app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
-    }
 }

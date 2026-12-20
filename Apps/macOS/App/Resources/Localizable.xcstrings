@@ -94,7 +94,7 @@
         }
       }
     },
-    "%@ assigned a work item to you": {
+    "%@ assigned an item to you": {
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -104,7 +104,7 @@
         }
       }
     },
-    "%@ commented on a work item": {
+    "%@ commented on an item": {
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -150,7 +150,7 @@
         }
       }
     },
-    "%@ mentioned you in a work item": {
+    "%@ mentioned you in an item": {
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -220,7 +220,7 @@
         }
       }
     },
-    "%@ unblocked a work item": {
+    "%@ unblocked an item": {
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -240,7 +240,7 @@
         }
       }
     },
-    "%@ updated a work item status": {
+    "%@ updated an item’s status": {
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -3916,7 +3916,7 @@
         }
       }
     },
-    "Jump to a channel, a person, a project or a work item, or search": {
+    "Jump to a channel, a person, a project or an item, or search": {
       "extractionState": "manual",
       "localizations": {
         "tr": {
@@ -5787,17 +5787,7 @@
         }
       }
     },
-    "Open the chosen message's thread": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seçilen mesajın konusunu aç"
-          }
-        }
-      }
-    },
-    "Open work item": {
+    "Open item": {
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -5807,12 +5797,22 @@
         }
       }
     },
-    "Open work item %@": {
+    "Open item %@": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "İşi aç: %@"
+          }
+        }
+      }
+    },
+    "Open the chosen message's thread": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçilen mesajın konusunu aç"
           }
         }
       }

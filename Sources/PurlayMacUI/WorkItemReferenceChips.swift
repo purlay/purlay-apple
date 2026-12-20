@@ -75,8 +75,8 @@ private struct WorkItemChipButton: View {
         .scaleEffect(hovering && !reduceMotion ? 1.02 : 1)
         .onHover { hovering = $0 }
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
-        .help("Open work item")
-        .accessibilityLabel(Text("Open work item \(label)"))
+        .help("Open item")
+        .accessibilityLabel(Text("Open item \(label)"))
     }
 }
 #endif

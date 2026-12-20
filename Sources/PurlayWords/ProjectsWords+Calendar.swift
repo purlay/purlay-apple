@@ -41,12 +41,12 @@ extension ProjectsWords {
 
     /// The "+" on a day.
     public static func calendarAddOn(_ date: String) -> LocalizedStringResource {
-        LocalizedStringResource("Add an item due \(date)", bundle: .module)
+        LocalizedStringResource("New item due \(date)", bundle: .module)
     }
 
     /// The day list's add line.
     public static func calendarAddPlaceholder(_ date: String) -> LocalizedStringResource {
-        LocalizedStringResource("New item due \(date)", bundle: .module)
+        LocalizedStringResource("New item title, due \(date)", bundle: .module)
     }
 
     /// A range with nothing dated in it.

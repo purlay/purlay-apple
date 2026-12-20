@@ -13,7 +13,7 @@ extension ProjectsWords {
 
     /// The create sheet's field for the project an item goes in.
     public static let createItemProject = LocalizedStringResource("Project", bundle: .module)
-    public static let discardItemTitle = LocalizedStringResource("Discard This Work Item?", bundle: .module)
+    public static let discardItemTitle = LocalizedStringResource("Discard This Item?", bundle: .module)
     public static let discardItemMessage = LocalizedStringResource("What you typed will be lost.", bundle: .module)
     public static let discardItem = LocalizedStringResource("Discard", bundle: .module)
     public static let keepEditing = LocalizedStringResource("Keep Editing", bundle: .module)

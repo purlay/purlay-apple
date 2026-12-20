@@ -15,7 +15,7 @@ final class KeyboardCommandsUITests: XCTestCase {
         app.launchEnvironment["PURLAY_DEMO_SIGNED_IN"] = "1"
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
-        XCTAssertTrue(labelled("Inbox", in: app).waitForExistence(timeout: 15), "the sidebar never appeared")
+        XCTAssertTrue(app.labelled("Inbox").waitForExistence(timeout: 15), "the sidebar never appeared")
 
         app.typeKey("n", modifierFlags: .command)
         XCTAssertTrue(app.navigationBars["New Message"].waitForExistence(timeout: 5), "⌘N in Inbox made no message")
@@ -28,14 +28,12 @@ final class KeyboardCommandsUITests: XCTestCase {
         app.typeKey("k", modifierFlags: .command)
         XCTAssertTrue(app.navigationBars["Search"].waitForExistence(timeout: 5), "⌘K did not open Search")
 
-        let project = labelled("PRJ · Purlay Mobile 2.4", in: app)
+        let project = app.labelled("PRJ · Purlay Mobile 2.4")
         XCTAssertTrue(project.waitForExistence(timeout: 5), "the sidebar listed no project")
+        app.revealInSidebar(project)
         project.tap()
         app.typeKey("n", modifierFlags: .command)
         XCTAssertTrue(app.navigationBars["New Item"].waitForExistence(timeout: 5), "⌘N in a project made no item")
     }
 
-    private func labelled(_ label: String, in app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
-    }
 }
