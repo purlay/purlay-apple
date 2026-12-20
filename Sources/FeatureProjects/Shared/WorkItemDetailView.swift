@@ -314,10 +314,7 @@ public struct WorkItemDetailView: View {
                 }
             }
             .environment(\.timeZone, workspaceZone)
-            .formStyle(.grouped)
-            .scrollContentBackground(.hidden)
-            .background(Brand.surface100)
-            .listRowBackground(Brand.workSurface)
+            .projectsGroupedForm()
         }
     }
 
