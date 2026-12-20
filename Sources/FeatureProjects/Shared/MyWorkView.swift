@@ -39,7 +39,7 @@ struct MyWorkView: View {
     }
 
     private var groupedBuckets: [MyWorkBucket: [WorkItem]] {
-        viewModel.groupMyWorkItems(filteredItems, placements: model.myWorkPlacements)
+        MyWorkGrouping.group(filteredItems, placements: model.myWorkPlacements)
     }
 
     private var controlMinHeight: Double {

@@ -175,16 +175,7 @@ struct ProjectCalendarView: View {
                 .fixedSize()
             }
 
-            Toggle(isOn: $showTray) {
-                HStack(spacing: Spacing.space1_5) {
-                    Image(systemName: "tray")
-                    Text(ProjectsWords.calendarNoDates)
-                    PurlayBadge(Text(verbatim: "\(undatedCount)"))
-                }
-            }
-            .toggleStyle(.button)
-            .fixedSize()
-            .accessibilityValue(Text(ProjectsWords.itemsCount(undatedCount)))
+            NoDatesToggle(isOn: $showTray, count: undatedCount)
 
             Spacer(minLength: 0)
         }

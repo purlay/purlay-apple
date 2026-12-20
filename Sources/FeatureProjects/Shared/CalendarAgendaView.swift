@@ -80,7 +80,7 @@ struct CalendarAgendaView: View {
     }
 
     private func headerTitle(_ day: Int) -> Text {
-        let date = context.format.long(day)
+        let date = context.format.dayHeading(day)
         if day == context.today {
             return Text(ProjectsWords.calendarAgendaToday(date))
         }
@@ -123,7 +123,7 @@ struct CalendarAgendaView: View {
                             .foregroundStyle(Brand.ink)
                             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     }
-                    if let detail = detail(entry, on: day) {
+                    if let detail = context.agendaDetail(entry, on: day) {
                         Text(detail)
                             .font(.caption)
                             .foregroundStyle(Brand.quietInk(contrast))
@@ -157,17 +157,6 @@ struct CalendarAgendaView: View {
         dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space0_5))
             : AnyLayout(HStackLayout(spacing: Spacing.space1_5))
-    }
-
-    /// What a row says of its days: due that day after starting earlier, or starting that day and due later.
-    private func detail(_ entry: CalendarEntry, on day: Int) -> LocalizedStringResource? {
-        if entry.due == day, let start = entry.start, start < day {
-            return ProjectsWords.calendarAgendaDue(context.format.short(start))
-        }
-        if entry.start == day, let due = entry.due, due > day {
-            return ProjectsWords.calendarAgendaStarts(context.format.short(due))
-        }
-        return nil
     }
 }
 

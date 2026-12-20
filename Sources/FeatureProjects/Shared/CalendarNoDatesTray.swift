@@ -17,7 +17,7 @@ struct CalendarNoDatesTray: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.space2) {
-            Text(ProjectsWords.calendarNoDates)
+            Text(ProjectsWords.noDates)
                 .font(.headline)
                 .foregroundStyle(Brand.ink)
                 .accessibilityAddTraits(.isHeader)

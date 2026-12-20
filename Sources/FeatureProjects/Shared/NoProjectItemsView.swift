@@ -56,7 +56,7 @@ struct NoProjectItemsView: View {
                     } trailing: {
                         Button(action: onNewWorkItem) {
                             Label {
-                                Text(ProjectsWords.newWorkItem)
+                                Text(ProjectsWords.newItem)
                             } icon: {
                                 Image(systemName: "plus")
                             }
@@ -99,7 +99,7 @@ struct NoProjectItemsView: View {
                             systemImage: "tray",
                             title: ProjectsWords.noProjectEmpty,
                             description: ProjectsWords.noProjectEmptyDescription,
-                            actionTitle: ProjectsWords.newWorkItem,
+                            actionTitle: ProjectsWords.newItem,
                             action: onNewWorkItem
                         )
                     } else {

@@ -193,20 +193,7 @@ struct ProjectTimelineView: View {
     }
 
     private var trayToggle: some View {
-        let count = plan?.undated.count ?? 0
-        return Toggle(isOn: $showsTray) {
-            HStack(spacing: Spacing.space1_5) {
-                Image(systemName: "tray")
-                    .accessibilityHidden(true)
-                Text(ProjectsWords.timelineNoDates)
-                PurlayBadge(Text(verbatim: "\(count)"), prominent: showsTray)
-                    .accessibilityHidden(true)
-            }
-        }
-        .toggleStyle(.button)
-        .purlayActionButton(showsTray ? .primary : .secondary, compact: true, shape: .capsule)
-        .accessibilityValue(Text(ProjectsWords.timelineUndatedCount(count)))
-        .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
+        NoDatesToggle(isOn: $showsTray, count: plan?.undated.count ?? 0)
     }
 
     private func title(of zoom: TimelineZoom) -> LocalizedStringResource {

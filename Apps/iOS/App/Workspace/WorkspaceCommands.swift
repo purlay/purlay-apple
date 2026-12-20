@@ -11,7 +11,7 @@ enum NewCommand: Equatable {
     var title: LocalizedStringResource {
         switch self {
         case .message: Words.newMessage
-        case .workItem: ProjectsWords.newWorkItem
+        case .workItem: ProjectsWords.newItem
         }
     }
 }

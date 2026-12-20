@@ -19,7 +19,7 @@ struct TimelineTrayView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.space2) {
             HStack(spacing: Spacing.space2) {
-                Text(ProjectsWords.timelineNoDates)
+                Text(ProjectsWords.noDates)
                     .font(.headline)
                     .foregroundStyle(Brand.ink)
                 PurlayBadge(Text(verbatim: "\(items.count)"))

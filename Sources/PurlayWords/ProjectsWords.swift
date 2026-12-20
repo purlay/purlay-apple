@@ -8,7 +8,7 @@ public enum ProjectsWords {
     public static let myWork = LocalizedStringResource("My Work", bundle: .module)
     public static let noProject = LocalizedStringResource("No Project", bundle: .module)
     public static let newProject = LocalizedStringResource("New Project", bundle: .module)
-    public static let newWorkItem = LocalizedStringResource("New Work Item", bundle: .module)
+    public static let newItem = LocalizedStringResource("New Item", bundle: .module)
     public static let createProject = LocalizedStringResource("Create Project", bundle: .module)
     public static let createItem = LocalizedStringResource("Create Item", bundle: .module)
     public static let projectName = LocalizedStringResource("Project Name", bundle: .module)
@@ -51,7 +51,7 @@ public enum ProjectsWords {
     public static let bucketLater = LocalizedStringResource("Do Later", bundle: .module)
     public static let myWorkEmpty = LocalizedStringResource("Nothing Assigned to You", bundle: .module)
     public static let myWorkEmptyDescription = LocalizedStringResource(
-        "Work items assigned to you across projects appear here for personal planning.", bundle: .module)
+        "Items assigned to you across projects appear here for personal planning.", bundle: .module)
     public static let moveToBucket = LocalizedStringResource("Plan For…", bundle: .module)
     /// A My work item planned for another bucket, said back with its Undo: "Moved to Do Today".
     public static func myWorkMoved(_ bucket: String) -> LocalizedStringResource {
@@ -69,15 +69,15 @@ public enum ProjectsWords {
     public static let filterOverdueOnly = LocalizedStringResource("Overdue Only", bundle: .module)
     public static let hideCompleted = LocalizedStringResource("Hide Completed", bundle: .module)
     public static let filterByPriority = LocalizedStringResource("Priority", bundle: .module)
-    public static let searchWorkItemsPrompt = LocalizedStringResource("Filter work items", bundle: .module)
-    public static let noMatchingItems = LocalizedStringResource("No Matching Work Items", bundle: .module)
+    public static let searchWorkItemsPrompt = LocalizedStringResource("Filter items", bundle: .module)
+    public static let noMatchingItems = LocalizedStringResource("No Matching Items", bundle: .module)
     public static let noMatchingItemsHint = LocalizedStringResource(
         "Try adjusting or clearing your active filters.", bundle: .module)
     public static let resetFilters = LocalizedStringResource("Reset Filters Label", bundle: .module)
-    public static let quickAddPlaceholder = LocalizedStringResource("Add a work item…", bundle: .module)
+    public static let quickAddPlaceholder = LocalizedStringResource("New item title", bundle: .module)
 
     // Work Item Detail
-    public static let itemTitlePlaceholder = LocalizedStringResource("Work item title", bundle: .module)
+    public static let itemTitlePlaceholder = LocalizedStringResource("Item title", bundle: .module)
     public static let itemDescription = LocalizedStringResource("Description", bundle: .module)
     public static let itemDescriptionPlaceholder = LocalizedStringResource(
         "Add context, acceptance criteria or notes…", bundle: .module)
@@ -89,7 +89,7 @@ public enum ProjectsWords {
     public static let startDateLabel = LocalizedStringResource("Start Date", bundle: .module)
     public static let estimateLabel = LocalizedStringResource("Estimate", bundle: .module)
     public static let noDueDate = LocalizedStringResource("No Date", bundle: .module)
-    public static let deleteItem = LocalizedStringResource("Delete Work Item", bundle: .module)
+    public static let deleteItem = LocalizedStringResource("Delete Item", bundle: .module)
     public static let workItemUpdated = LocalizedStringResource("Updated", bundle: .module)
     public static let loadProjectsFailed = LocalizedStringResource("Couldn’t load projects.", bundle: .module)
     public static let loadingProjects = LocalizedStringResource("Loading projects…", bundle: .module)
@@ -123,7 +123,7 @@ public enum ProjectsWords {
     }
 
     public static let fixed: [LocalizedStringResource] = [
-        projects, overview, myWork, noProject, newProject, newWorkItem, createProject, createItem,
+        projects, overview, myWork, noProject, newProject, newItem, createProject, createItem,
         projectName, projectKey, template, templateSoftware, templateProduct, templateOperations,
         activeProjectsHeading, archivedProjectsHeading, listMode, boardMode, density, densityCompact,
         densityComfortable, densitySpacious, onTrack, atRisk, offTrack, activeProjectsCountLabel,

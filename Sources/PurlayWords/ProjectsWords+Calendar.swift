@@ -11,7 +11,6 @@ extension ProjectsWords {
     public static let calendarNextMonth = LocalizedStringResource("Next Month", bundle: .module)
     public static let calendarPreviousWeek = LocalizedStringResource("Previous Week", bundle: .module)
     public static let calendarNextWeek = LocalizedStringResource("Next Week", bundle: .module)
-    public static let calendarNoDates = LocalizedStringResource("No Dates", bundle: .module)
     public static let calendarNoDatesHint = LocalizedStringResource(
         "Items without a start or a due date. Drag one onto a day to make it due then.", bundle: .module)
     public static let calendarNoDatesHintRead = LocalizedStringResource(
@@ -42,12 +41,12 @@ extension ProjectsWords {
 
     /// The "+" on a day.
     public static func calendarAddOn(_ date: String) -> LocalizedStringResource {
-        LocalizedStringResource("Add an item due \(date)", bundle: .module)
+        LocalizedStringResource("New item due \(date)", bundle: .module)
     }
 
     /// The day list's add line.
     public static func calendarAddPlaceholder(_ date: String) -> LocalizedStringResource {
-        LocalizedStringResource("New item due \(date)", bundle: .module)
+        LocalizedStringResource("New item title, due \(date)", bundle: .module)
     }
 
     /// A range with nothing dated in it.
@@ -93,16 +92,6 @@ extension ProjectsWords {
     /// The agenda's header of today.
     public static func calendarAgendaToday(_ date: String) -> LocalizedStringResource {
         LocalizedStringResource("Today, \(date)", bundle: .module)
-    }
-
-    /// An agenda row of an item due that day that started before.
-    public static func calendarAgendaDue(_ started: String) -> LocalizedStringResource {
-        LocalizedStringResource("Due · started \(started)", bundle: .module)
-    }
-
-    /// An agenda row of an item starting that day, due later.
-    public static func calendarAgendaStarts(_ due: String) -> LocalizedStringResource {
-        LocalizedStringResource("Starts · due \(due)", bundle: .module)
     }
 
     /// A day of the phone's month with an open item past its due day, for VoiceOver (A11Y-11).

@@ -106,7 +106,7 @@ struct ProjectSectionPickerBar: View {
                 onCreateWorkItem()
             } label: {
                 Label {
-                    Text(ProjectsWords.newWorkItem)
+                    Text(ProjectsWords.newItem)
                 } icon: {
                     Image(systemName: "plus.square")
                 }

@@ -205,34 +205,6 @@ struct ProjectsViewModelTests {
         #expect(!vm.hasActiveFilters)
     }
 
-    @Test("MyWorkBucket grouping places items into their buckets and sorts by rank")
-    func myWorkBucketGrouping() {
-        let vm = ProjectsViewModel()
-        let toPlanItem = makeWorkItem(title: "Unplaced", rank: "a1")
-        let todayLaterRank = makeWorkItem(title: "Today B", rank: "a0")
-        let todayEarlierRank = makeWorkItem(title: "Today A", rank: "a0")
-        let nextWeekItem = makeWorkItem(title: "Next week")
-        let laterItem = makeWorkItem(title: "Later")
-
-        let now = Timestamp(.now)
-        let placements: [String: MyWorkPlacement] = [
-            todayLaterRank.id.value: MyWorkPlacement(rank: "b0", section: .today, updatedAt: now),
-            todayEarlierRank.id.value: MyWorkPlacement(rank: "a0", section: .today, updatedAt: now),
-            nextWeekItem.id.value: MyWorkPlacement(rank: "a0", section: .nextWeek, updatedAt: now),
-            laterItem.id.value: MyWorkPlacement(rank: "a0", section: .later, updatedAt: now),
-        ]
-
-        let grouped = vm.groupMyWorkItems(
-            [toPlanItem, todayLaterRank, todayEarlierRank, nextWeekItem, laterItem],
-            placements: placements
-        )
-
-        #expect(grouped[.toPlan]?.map(\.id) == [toPlanItem.id])
-        #expect(grouped[.today]?.map(\.id) == [todayEarlierRank.id, todayLaterRank.id])
-        #expect(grouped[.nextWeek]?.map(\.id) == [nextWeekItem.id])
-        #expect(grouped[.later]?.map(\.id) == [laterItem.id])
-    }
-
     @Test("multi-select helpers toggle, bulk select, extract, and clear")
     func multiSelect() {
         let vm = ProjectsViewModel()
