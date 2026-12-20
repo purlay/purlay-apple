@@ -224,10 +224,7 @@ public struct CreateWorkItemSheet: View {
                         }
                     }
                     .environment(\.timeZone, workspaceZone)
-                    .formStyle(.grouped)
-                    .scrollContentBackground(.hidden)
-                    .background(Brand.surface100)
-                    .listRowBackground(Brand.workSurface)
+                    .projectsGroupedForm()
                     .onChange(of: isDateRangeValid) { _, isValid in
                         guard !isValid else { return }
                         // The check sits under the second picker, often below the sheet's fold: bring it into sight
@@ -239,7 +236,7 @@ public struct CreateWorkItemSheet: View {
                     }
                 }
             }
-            .background(Brand.surface100)
+            .background(Brand.surface000)
             .navigationTitle(ProjectsWords.newItem)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

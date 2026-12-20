@@ -220,7 +220,7 @@ struct ProjectsOverviewView: View {
     }
 
     private var healthBreakdownStrip: some View {
-        ScrollView(.horizontal) {
+        ChipScrollRow {
             HStack(spacing: Spacing.space1_5) {
                 ForEach(OverviewHealth.known, id: \.rawValue) { health in
                     let count = activeRows.filter { $0.health == health }.count
@@ -232,7 +232,6 @@ struct ProjectsOverviewView: View {
                 }
             }
         }
-        .scrollIndicators(.hidden)
     }
 
     private func reloadOverview() {

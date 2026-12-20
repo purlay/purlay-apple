@@ -138,12 +138,9 @@ public struct CreateProjectSheet: View {
                         }
                     }
                 }
-                .formStyle(.grouped)
-                .scrollContentBackground(.hidden)
-                .background(Brand.surface100)
-                .listRowBackground(Brand.workSurface)
+                .projectsGroupedForm()
             }
-            .background(Brand.surface100)
+            .background(Brand.surface000)
             .navigationTitle(ProjectsWords.newProject)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

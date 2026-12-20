@@ -3479,6 +3479,17 @@
         }
       }
     },
+    "Stage: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aşama: %@"
+          }
+        }
+      }
+    },
     "Star": {
       "localizations": {
         "tr": {

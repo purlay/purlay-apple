@@ -27,6 +27,17 @@ public struct PurlayDropdownMenu<Label: View, Content: View>: View {
         self.content = content
     }
 
+    /// A Mac popover opens on the side its caller names. On iPhone and iPad the same edge puts the arrow, not the card, on
+    /// that side, so a menu near the top of the screen opened upward into the space under the status bar and lost its
+    /// last rows. There the system picks the side with room, as it does for every other popover.
+    private var popoverArrowEdge: Edge? {
+        #if os(macOS)
+        arrowEdge
+        #else
+        nil
+        #endif
+    }
+
     public var body: some View {
         Button {
             PurlayFocus.clear()
@@ -38,7 +49,7 @@ public struct PurlayDropdownMenu<Label: View, Content: View>: View {
         }
         .buttonStyle(.plain)
         .disabled(isDisabled)
-        .popover(isPresented: $isOpen, arrowEdge: arrowEdge) {
+        .popover(isPresented: $isOpen, arrowEdge: popoverArrowEdge) {
             PurlayDropdownSurface(arrowEdge: arrowEdge, minWidth: minWidth) {
                 content {
                     withAnimation(Motion.snappy.animation(reduceMotion: reduceMotion)) {
