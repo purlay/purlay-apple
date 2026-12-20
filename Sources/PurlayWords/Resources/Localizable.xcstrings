@@ -1980,6 +1980,17 @@
         }
       }
     },
+    "Item title": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İş başlığı"
+          }
+        }
+      }
+    },
     "Items on %@": {
       "extractionState": "manual",
       "localizations": {
@@ -4214,17 +4225,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Durum"
-          }
-        }
-      }
-    },
-    "Work item title": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İş başlığı"
           }
         }
       }

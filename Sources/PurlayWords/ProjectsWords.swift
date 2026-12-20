@@ -77,7 +77,7 @@ public enum ProjectsWords {
     public static let quickAddPlaceholder = LocalizedStringResource("New item title", bundle: .module)
 
     // Work Item Detail
-    public static let itemTitlePlaceholder = LocalizedStringResource("Work item title", bundle: .module)
+    public static let itemTitlePlaceholder = LocalizedStringResource("Item title", bundle: .module)
     public static let itemDescription = LocalizedStringResource("Description", bundle: .module)
     public static let itemDescriptionPlaceholder = LocalizedStringResource(
         "Add context, acceptance criteria or notes…", bundle: .module)
