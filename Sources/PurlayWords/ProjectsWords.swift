@@ -8,7 +8,7 @@ public enum ProjectsWords {
     public static let myWork = LocalizedStringResource("My Work", bundle: .module)
     public static let noProject = LocalizedStringResource("No Project", bundle: .module)
     public static let newProject = LocalizedStringResource("New Project", bundle: .module)
-    public static let newWorkItem = LocalizedStringResource("New Work Item", bundle: .module)
+    public static let newItem = LocalizedStringResource("New Item", bundle: .module)
     public static let createProject = LocalizedStringResource("Create Project", bundle: .module)
     public static let createItem = LocalizedStringResource("Create Item", bundle: .module)
     public static let projectName = LocalizedStringResource("Project Name", bundle: .module)
@@ -74,7 +74,7 @@ public enum ProjectsWords {
     public static let noMatchingItemsHint = LocalizedStringResource(
         "Try adjusting or clearing your active filters.", bundle: .module)
     public static let resetFilters = LocalizedStringResource("Reset Filters Label", bundle: .module)
-    public static let quickAddPlaceholder = LocalizedStringResource("Add a work item…", bundle: .module)
+    public static let quickAddPlaceholder = LocalizedStringResource("New item title", bundle: .module)
 
     // Work Item Detail
     public static let itemTitlePlaceholder = LocalizedStringResource("Work item title", bundle: .module)
@@ -123,7 +123,7 @@ public enum ProjectsWords {
     }
 
     public static let fixed: [LocalizedStringResource] = [
-        projects, overview, myWork, noProject, newProject, newWorkItem, createProject, createItem,
+        projects, overview, myWork, noProject, newProject, newItem, createProject, createItem,
         projectName, projectKey, template, templateSoftware, templateProduct, templateOperations,
         activeProjectsHeading, archivedProjectsHeading, listMode, boardMode, density, densityCompact,
         densityComfortable, densitySpacious, onTrack, atRisk, offTrack, activeProjectsCountLabel,

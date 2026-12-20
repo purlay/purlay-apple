@@ -20,7 +20,7 @@ extension EnvironmentValues {
         set { self[RequestCreateProjectKey.self] = newValue }
     }
 
-    /// Asks the app to open its New Work Item sheet, in the project given (nil: no project): the toolbar's way to it on a
+    /// Asks the app to open its New Item sheet, in the project given (nil: no project): the toolbar's way to it on a
     /// Projects screen, the sheet being the Projects module's, which this package does not see.
     public var requestCreateWorkItem: (@MainActor @Sendable (Uuid?) -> Void)? {
         get { self[RequestCreateWorkItemKey.self] }

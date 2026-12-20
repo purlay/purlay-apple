@@ -8,7 +8,6 @@ extension ProjectsWords {
     public static let timelineZoomMonth = LocalizedStringResource("Month", bundle: .module)
     public static let timelineZoomQuarter = LocalizedStringResource("Quarter", bundle: .module)
     public static let timelineGoToToday = LocalizedStringResource("Go to Today", bundle: .module)
-    public static let timelineNoDates = LocalizedStringResource("No Dates", bundle: .module)
     public static let timelineOutline = LocalizedStringResource("Item", bundle: .module)
     public static let timelineTrayHint = LocalizedStringResource(
         "Items without a start or a due date. Give one a date in its panel to place it.", bundle: .module)
@@ -56,11 +55,6 @@ extension ProjectsWords {
     /// How many items are under a stage that are done, after `itemsCount` says how many there are.
     public static func timelineItemsDone(_ count: Int) -> LocalizedStringResource {
         LocalizedStringResource("\(count) items done", bundle: .module)
-    }
-
-    /// The No dates switch's count, said in full.
-    public static func timelineUndatedCount(_ count: Int) -> LocalizedStringResource {
-        LocalizedStringResource("\(count) items have no dates", bundle: .module)
     }
 
     /// Copy ID, said back: "Copied KMY-7".

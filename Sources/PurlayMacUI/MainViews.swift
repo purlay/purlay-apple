@@ -206,7 +206,7 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
                     requestCreateWorkItem(shownProjectID)
                     dismiss()
                 } label: {
-                    Text(ProjectsWords.newWorkItem)
+                    Text(ProjectsWords.newItem)
                 }
             }
             if let requestCreateProject {
@@ -218,7 +218,7 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
                 }
             }
         }
-        .help("New work item or project")
+        .help("New item or project")
     }
 
     /// The window's title on a Projects screen: the page or the project shown, never the app's name.

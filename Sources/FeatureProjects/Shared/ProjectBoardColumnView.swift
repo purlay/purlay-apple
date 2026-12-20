@@ -306,14 +306,14 @@ struct ProjectBoardColumnView: View {
                 if model.mayChangeWorkItems {
                     Button(action: onAddItem) {
                         Label {
-                            Text(ProjectsWords.createItem)
+                            Text(ProjectsWords.newItem)
                         } icon: {
                             Image(systemName: "plus")
                         }
                     }
                     .labelStyle(.iconOnly)
                     .purlayActionButton(.ghost, compact: true, shape: .circle)
-                    .help(Text(ProjectsWords.createItem))
+                    .help(Text(ProjectsWords.newItem))
                 }
 
                 columnMenu
@@ -386,7 +386,7 @@ struct ProjectBoardColumnView: View {
             if model.mayChangeWorkItems {
                 Button(action: onAddItem) {
                     Label {
-                        Text(ProjectsWords.createItem)
+                        Text(ProjectsWords.newItem)
                     } icon: {
                         Image(systemName: "plus")
                     }
@@ -432,7 +432,7 @@ struct ProjectBoardColumnView: View {
             HStack(spacing: Spacing.space1_5) {
                 Image(systemName: "plus")
                     .purlayFont(Typography.control, weight: .semibold)
-                Text(ProjectsWords.createItem)
+                Text(ProjectsWords.newItem)
                     .purlayFont(Typography.control, weight: .medium)
             }
             .foregroundStyle(isAddHovered ? Brand.ink : Brand.inkMuted)

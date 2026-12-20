@@ -240,7 +240,7 @@ public struct CreateWorkItemSheet: View {
                 }
             }
             .background(Brand.surface100)
-            .navigationTitle(ProjectsWords.newWorkItem)
+            .navigationTitle(ProjectsWords.newItem)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     DiscardChangesCloseButton(

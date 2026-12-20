@@ -192,7 +192,7 @@ struct ProjectDetailView: View {
         )
     }
 
-    /// At an accessibility text size the New Work Item button goes under the title, at its own width; otherwise it
+    /// At an accessibility text size the New Item button goes under the title, at its own width; otherwise it
     /// stands beside it and drops to its icon where its words do not fit (A11Y-07).
     private var pageHeaderLayout: AnyLayout {
         dynamicTypeSize.isAccessibilitySize
@@ -264,7 +264,7 @@ struct ProjectDetailView: View {
             onNewWorkItem(sortedStatuses.first?.id)
         } label: {
             Label {
-                Text(ProjectsWords.newWorkItem)
+                Text(ProjectsWords.newItem)
                     .lineLimit(1)
             } icon: {
                 Image(systemName: "plus")
@@ -273,7 +273,7 @@ struct ProjectDetailView: View {
         }
         .purlayActionButton(.primary, shape: iconOnly ? .circle : .capsule)
         .fixedSize()
-        .help(Text(ProjectsWords.newWorkItem))
+        .help(Text(ProjectsWords.newItem))
     }
 
     private var uncategorizedFilteredItems: [WorkItem] {
@@ -292,8 +292,8 @@ struct ProjectDetailView: View {
                 ProjectsEmptyStateCard(
                     systemImage: "tray",
                     title: ProjectsWords.openWork,
-                    description: ProjectsWords.quickAddPlaceholder,
-                    actionTitle: ProjectsWords.newWorkItem,
+                    description: ProjectsWords.projectNoItems,
+                    actionTitle: ProjectsWords.newItem,
                     action: { onNewWorkItem(nil) }
                 )
             } else {
@@ -551,7 +551,7 @@ struct ProjectDetailView: View {
     }
 }
 
-/// The New Work Item button's label: words and icon, or the icon alone (VoiceOver still reads the words).
+/// The New Item button's label: words and icon, or the icon alone (VoiceOver still reads the words).
 private struct NewItemLabelStyle: LabelStyle {
     let iconOnly: Bool
 

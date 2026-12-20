@@ -647,17 +647,6 @@
         }
       }
     },
-    "Add a work item…": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bir iş ekleyin…"
-          }
-        }
-      }
-    },
     "Add an item due %@": {
       "extractionState": "manual",
       "localizations": {
@@ -1048,7 +1037,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sıkışık Kartlar"
+            "value": "Kompakt Kartlar"
           }
         }
       }
@@ -1059,7 +1048,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sıkışık Satırlar"
+            "value": "Kompakt Satırlar"
           }
         }
       }
@@ -1743,6 +1732,17 @@
         }
       }
     },
+    "Due %@ · started %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son tarih %@ · başlangıç %@"
+          }
+        }
+      }
+    },
     "Due Date": {
       "extractionState": "manual",
       "localizations": {
@@ -1772,17 +1772,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Son tarih %@"
-          }
-        }
-      }
-    },
-    "Due · started %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Son tarih · başlangıç %@"
           }
         }
       }
@@ -2373,6 +2362,17 @@
         }
       }
     },
+    "New Item": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni İş"
+          }
+        }
+      }
+    },
     "New Project": {
       "extractionState": "manual",
       "localizations": {
@@ -2384,17 +2384,6 @@
         }
       }
     },
-    "New Work Item": {
-      "extractionState": "manual",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yeni İş"
-          }
-        }
-      }
-    },
     "New item due %@": {
       "extractionState": "manual",
       "localizations": {
@@ -2402,6 +2391,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ için yeni iş"
+          }
+        }
+      }
+    },
+    "New item title": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni işin başlığı"
           }
         }
       }
@@ -3499,13 +3499,13 @@
         }
       }
     },
-    "Starts · due %@": {
+    "Starts %@ · due %@": {
       "extractionState": "manual",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Başlangıç · son tarih %@"
+            "value": "Başlangıç %@ · son tarih %@"
           }
         }
       }
@@ -3851,6 +3851,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu resim Purlay'in kabul edebileceğinden büyük."
+          }
+        }
+      }
+    },
+    "This project has no items yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu projede henüz iş yok."
           }
         }
       }

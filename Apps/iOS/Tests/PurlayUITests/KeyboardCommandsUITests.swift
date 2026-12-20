@@ -32,7 +32,7 @@ final class KeyboardCommandsUITests: XCTestCase {
         XCTAssertTrue(project.waitForExistence(timeout: 5), "the sidebar listed no project")
         project.tap()
         app.typeKey("n", modifierFlags: .command)
-        XCTAssertTrue(app.navigationBars["New Work Item"].waitForExistence(timeout: 5), "⌘N in a project made no item")
+        XCTAssertTrue(app.navigationBars["New Item"].waitForExistence(timeout: 5), "⌘N in a project made no item")
     }
 
     private func labelled(_ label: String, in app: XCUIApplication) -> XCUIElement {

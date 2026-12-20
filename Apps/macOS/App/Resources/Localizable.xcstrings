@@ -4926,23 +4926,23 @@
         }
       }
     },
-    "New line": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yeni satır"
-          }
-        }
-      }
-    },
-    "New work item or project": {
+    "New item or project": {
       "extractionState": "manual",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Yeni iş ya da proje"
+          }
+        }
+      }
+    },
+    "New line": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni satır"
           }
         }
       }
