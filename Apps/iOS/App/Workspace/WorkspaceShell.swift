@@ -126,6 +126,7 @@ struct WorkspaceShell: View {
                     onDismiss: { showingDrawer = false },
                     onCreateWorkspace: { showingCreateWorkspace = true },
                     onOpenAccount: { showingAccount = true },
+                    openProjectSection: Self.drawerSelection(tab: selectedTab, projectSection: projectSection),
                     onSelectProjectSection: { section in
                         openProjectSection(section)
                     },
@@ -393,6 +394,12 @@ struct WorkspaceShell: View {
     /// Whether the projects are loaded for the sidebar: only an iPad's has a row for each.
     nonisolated static func listsProjectsInSidebar(regular: Bool, projectsAvailable: Bool) -> Bool {
         regular && projectsAvailable
+    }
+
+    /// The Projects section the drawer marks as open: the one on screen, and only while Projects is the tab in front, so a
+    /// project left behind is not marked while the person is in Chat.
+    nonisolated static func drawerSelection(tab: ShellTab?, projectSection: ProjectSection) -> ProjectSection? {
+        tab == .feature(.projects) ? projectSection : nil
     }
 
     private func listsProjectsInSidebar(_ model: AppModel) -> Bool {

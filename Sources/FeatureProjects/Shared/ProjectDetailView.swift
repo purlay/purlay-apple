@@ -21,6 +21,11 @@ struct ProjectDetailView: View {
     @State private var isFailedBannerDismissed = false
     /// The word after a Timeline or Calendar change, at the foot of the screen with its Undo (IPD-09).
     @State private var undoNotice: ProjectsUndoNotice?
+    /// The name's bottom edge in the page's content, and whether it has scrolled under the bars (PA-1).
+    @State private var titleBottom: CGFloat = 0
+    @State private var showsTitleInBar = false
+
+    nonisolated private static let scrollContentSpace = "projectDetail.content"
 
     private var detail: ProjectDetail? {
         model.projectDetails[projectID]
@@ -163,6 +168,15 @@ struct ProjectDetailView: View {
                 .padding(.horizontal, horizontalPadding)
                 .padding(.vertical, isCompact ? Spacing.space2_5 : Spacing.space4)
                 .purlayCanvasBackgroundTap(minHeight: proxy.size.height, action: onDismissBackground)
+                .coordinateSpace(name: Self.scrollContentSpace)
+            }
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                ScrolledTitle.showsInBar(
+                    visibleTop: geometry.contentOffset.y + geometry.contentInsets.top,
+                    titleBottom: titleBottom
+                )
+            } action: { _, shows in
+                showsTitleInBar = shows
             }
             .scrollDismissesKeyboard(.interactively)
             .scrollIndicators(.automatic)
@@ -171,6 +185,7 @@ struct ProjectDetailView: View {
         .onChange(of: viewModel.viewMode) { _, _ in
             undoNotice = nil
         }
+        .scrolledTitleInBar(projectName, isShown: showsTitleInBar)
         .purlayBottomBar {
             if viewModel.isSelecting && viewModel.viewMode == .list {
                 selectionBar
@@ -200,63 +215,107 @@ struct ProjectDetailView: View {
             : AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.space3))
     }
 
+    /// A phone's header: the key, name and progress on one line and the description on the next, so the work starts
+    /// higher (IPD-06). New Work Item is the pinned bar's there, so the header does not repeat it.
+    private var usesCondensedHeader: Bool {
+        #if os(iOS)
+        return horizontalSizeClass != .regular && !dynamicTypeSize.isAccessibilitySize
+        #else
+        return false
+        #endif
+    }
+
+    @ViewBuilder
     private var pageHeader: some View {
-        pageHeaderLayout {
-            VStack(alignment: .leading, spacing: Spacing.space1_5) {
-                HStack(spacing: Spacing.space2) {
+        if usesCondensedHeader {
+            VStack(alignment: .leading, spacing: Spacing.space1) {
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.space2) {
                     if let projectKey {
                         PurlayBadge(Text(projectKey), prominent: true)
                     }
-
+                    projectTitle
+                    Spacer(minLength: Spacing.space2)
                     if let counts = detail?.itemCounts {
-                        let total = max(1, counts.total)
-                        let fraction = Double(min(counts.done, total)) / Double(total)
-                        HStack(spacing: Spacing.space2) {
-                            GeometryReader { barProxy in
-                                ZStack(alignment: .leading) {
-                                    Capsule()
-                                        .fill(Brand.progressTrack)
-                                    if counts.done > 0 {
-                                        Capsule()
-                                            .fill(Brand.accent)
-                                            .frame(width: max(6, barProxy.size.width * fraction))
-                                    }
-                                }
-                            }
-                            .frame(width: Size.sizeProgressSm, height: 6)
-
-                            Text("\(counts.done)/\(counts.total)")
-                                .font(.caption.weight(.medium))
-                                .monospacedDigit()
-                                .foregroundStyle(Brand.inkSubtle)
-                                .lineLimit(1)
-                        }
-                        .fixedSize()
+                        progressMeter(counts)
                     }
                 }
+                projectDescriptionText(lineLimit: 1)
+            }
+        } else {
+            pageHeaderLayout {
+                VStack(alignment: .leading, spacing: Spacing.space1_5) {
+                    HStack(spacing: Spacing.space2) {
+                        if let projectKey {
+                            PurlayBadge(Text(projectKey), prominent: true)
+                        }
+                        if let counts = detail?.itemCounts {
+                            progressMeter(counts)
+                        }
+                    }
+                    projectTitle
+                    projectDescriptionText(lineLimit: 2)
+                }
 
-                Text(projectName)
-                    .purlayType(titleStyle)
-                    .foregroundStyle(Brand.ink)
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Spacer(minLength: Spacing.space2)
+                }
 
-                if !projectDescription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    MessagePreview.text(projectDescription)
-                        .font(.callout)
-                        .foregroundStyle(Brand.inkMuted)
-                        .lineLimit(2)
+                ViewThatFits(in: .horizontal) {
+                    newWorkItemButton(iconOnly: false)
+                    newWorkItemButton(iconOnly: true)
+                }
+                .layoutPriority(dynamicTypeSize.isAccessibilitySize ? 0 : 1)
+            }
+        }
+    }
+
+    /// The project's name, whose bottom edge says when it has scrolled under the bars and goes to the navigation bar.
+    private var projectTitle: some View {
+        Text(projectName)
+            .purlayType(titleStyle)
+            .foregroundStyle(Brand.ink)
+            .accessibilityAddTraits(.isHeader)
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.frame(in: .named(Self.scrollContentSpace)).maxY
+            } action: { bottom in
+                titleBottom = bottom
+            }
+    }
+
+    @ViewBuilder
+    private func projectDescriptionText(lineLimit: Int) -> some View {
+        if !projectDescription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            MessagePreview.text(projectDescription)
+                .font(.callout)
+                .foregroundStyle(Brand.inkMuted)
+                .lineLimit(lineLimit)
+        }
+    }
+
+    private func progressMeter(_ counts: ProjectItemCounts) -> some View {
+        let total = max(1, counts.total)
+        let fraction = Double(min(counts.done, total)) / Double(total)
+        return HStack(spacing: Spacing.space2) {
+            GeometryReader { barProxy in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(Brand.progressTrack)
+                    if counts.done > 0 {
+                        Capsule()
+                            .fill(Brand.accent)
+                            .frame(width: max(6, barProxy.size.width * fraction))
+                    }
                 }
             }
+            .frame(width: Size.sizeProgressSm, height: 6)
 
-            if !dynamicTypeSize.isAccessibilitySize {
-                Spacer(minLength: Spacing.space2)
-            }
-
-            ViewThatFits(in: .horizontal) {
-                newWorkItemButton(iconOnly: false)
-                newWorkItemButton(iconOnly: true)
-            }
-            .layoutPriority(dynamicTypeSize.isAccessibilitySize ? 0 : 1)
+            Text("\(counts.done)/\(counts.total)")
+                .font(.caption.weight(.medium))
+                .monospacedDigit()
+                .foregroundStyle(Brand.inkSubtle)
+                .lineLimit(1)
         }
+        .fixedSize()
     }
 
     private func newWorkItemButton(iconOnly: Bool) -> some View {
@@ -269,7 +328,7 @@ struct ProjectDetailView: View {
             } icon: {
                 Image(systemName: "plus")
             }
-            .labelStyle(NewItemLabelStyle(iconOnly: iconOnly))
+            .labelStyle(WordsOrIconLabelStyle(iconOnly: iconOnly))
         }
         .purlayActionButton(.primary, shape: iconOnly ? .circle : .capsule)
         .fixedSize()
@@ -547,21 +606,6 @@ struct ProjectDetailView: View {
     private func reloadProject() {
         Task {
             await model.reloadProjectsData(for: .project(projectID))
-        }
-    }
-}
-
-/// The New Work Item button's label: words and icon, or the icon alone (VoiceOver still reads the words).
-private struct NewItemLabelStyle: LabelStyle {
-    let iconOnly: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        if iconOnly {
-            Label(configuration)
-                .labelStyle(.iconOnly)
-        } else {
-            Label(configuration)
-                .labelStyle(.titleAndIcon)
         }
     }
 }

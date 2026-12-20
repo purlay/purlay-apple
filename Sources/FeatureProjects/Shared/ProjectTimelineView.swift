@@ -111,38 +111,63 @@ struct ProjectTimelineView: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: Spacing.space2) {
                 zoomPicker
-                todayButton
+                todayButton(iconOnly: false)
                 Spacer(minLength: Spacing.space2)
                 trayToggle
             }
-            VStack(alignment: .leading, spacing: Spacing.space2) {
-                zoomPicker
-                HStack(spacing: Spacing.space2) {
-                    todayButton
-                    Spacer(minLength: Spacing.space2)
-                    trayToggle
-                }
+            // A phone keeps the three on one line, so the plan starts higher (IPD-06): the zoom becomes a menu and Go to
+            // Today its icon, which VoiceOver still reads by name.
+            HStack(spacing: Spacing.space2) {
+                zoomMenu
+                todayButton(iconOnly: true)
+                Spacer(minLength: Spacing.space2)
+                trayToggle
             }
-            // At a large text size nothing fits a line: the zoom becomes a menu and each control takes its own line,
-            // so none runs off the screen (A11Y-08).
+            // At a large text size nothing fits a line: each control takes its own line, so none runs off the screen
+            // (A11Y-08).
             VStack(alignment: .leading, spacing: Spacing.space2) {
                 zoomMenu
-                todayButton
+                todayButton(iconOnly: false)
                 trayToggle
             }
         }
     }
 
+    /// The zoom as a menu, where the segments do not fit: a chip like the filters' at a full touch target, with the
+    /// zoom in use as its words.
     private var zoomMenu: some View {
-        Picker(selection: Binding(get: { zoom }, set: { setZoom($0) })) {
-            ForEach(TimelineZoom.allCases, id: \.self) { option in
-                Text(title(of: option)).tag(option)
+        Menu {
+            Picker(selection: Binding(get: { zoom }, set: { setZoom($0) })) {
+                ForEach(TimelineZoom.allCases, id: \.self) { option in
+                    Text(title(of: option)).tag(option)
+                }
+            } label: {
+                Text(ProjectsWords.timelineZoom)
             }
+            .pickerStyle(.inline)
         } label: {
-            Text(ProjectsWords.timelineZoom)
+            ProjectsMenuChipLabel(compact: true, minHeight: zoomMenuMinHeight) {
+                HStack(spacing: Spacing.space1) {
+                    Text(title(of: zoom))
+                    Image(systemName: "chevron.down")
+                        .font(.caption2)
+                        .accessibilityHidden(true)
+                }
+            }
         }
-        .pickerStyle(.menu)
-        .purlayActionButton(.secondary, compact: true, shape: .capsule)
+        .menuIndicator(.hidden)
+        .buttonStyle(.plain)
+        .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
+        .accessibilityLabel(Text(ProjectsWords.timelineZoom))
+        .accessibilityValue(Text(title(of: zoom)))
+    }
+
+    private var zoomMenuMinHeight: Double {
+        #if os(macOS)
+        return Size.sizeControl
+        #else
+        return Size.sizeControlTouch
+        #endif
     }
 
     private var zoomPicker: some View {
@@ -153,15 +178,17 @@ struct ProjectTimelineView: View {
         .fixedSize()
     }
 
-    private var todayButton: some View {
+    private func todayButton(iconOnly: Bool) -> some View {
         Button(action: scrollToToday) {
             Label {
                 Text(ProjectsWords.timelineGoToToday)
             } icon: {
                 Image(systemName: "calendar.day.timeline.left")
             }
+            .labelStyle(WordsOrIconLabelStyle(iconOnly: iconOnly))
         }
-        .purlayActionButton(.secondary, compact: true, shape: .capsule)
+        .purlayActionButton(.secondary, compact: true, shape: iconOnly ? .circle : .capsule)
+        .help(Text(ProjectsWords.timelineGoToToday))
         .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
     }
 

@@ -33,7 +33,9 @@ struct ProjectSectionPickerBar: View {
 
     var body: some View {
         HStack(spacing: Spacing.space2) {
-            ScrollView(.horizontal) {
+            // The row scrolls sideways on a phone: an end with more past it fades out, and the trailing one before the
+            // round buttons keeps clear, rather than cutting a chip off against them.
+            ChipScrollRow(hiddenTail: Spacing.space6) {
                 HStack(spacing: Spacing.space1_5) {
                     ProjectSectionChip(
                         title: ProjectsWords.overview,
@@ -99,10 +101,6 @@ struct ProjectSectionPickerBar: View {
                     }
                 }
             }
-            .scrollIndicators(.hidden)
-            // The row scrolls sideways on a phone: its trailing edge fades out before the round buttons rather than
-            // cutting a chip off against them, so more reads as more and the buttons keep a clean round edge.
-            .chipRowTrailingFade(hiddenTail: Spacing.space6)
 
             Button {
                 onCreateWorkItem()

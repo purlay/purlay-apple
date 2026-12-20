@@ -39,11 +39,10 @@ struct ProjectsMenuChipLabel<Content: View>: View {
 
     var body: some View {
         content()
-            .font(
-                .system(
-                    size: compact ? Typography.control.size : 13.5,
-                    weight: isProminent || isActive ? .semibold : .medium
-                )
+            // Grows with the person's text size on iOS, as the chips beside it do; fixed on the Mac.
+            .purlayFont(
+                size: compact ? Typography.control.size : 13.5,
+                weight: isProminent || isActive ? .semibold : .medium
             )
             .foregroundStyle(foregroundColor)
             .padding(.horizontal, compact ? Spacing.space3_5 : Spacing.space4)

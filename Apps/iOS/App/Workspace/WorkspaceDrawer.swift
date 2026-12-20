@@ -30,6 +30,8 @@ struct WorkspaceDrawer: View {
     let onDismiss: () -> Void
     let onCreateWorkspace: () -> Void
     let onOpenAccount: () -> Void
+    /// The Projects section on screen, marked in the list; nil while another tab is in front.
+    var openProjectSection: ProjectSection?
     var onSelectProjectSection: (ProjectSection) -> Void = { _ in }
     var onCreateProject: () -> Void = {}
     var onOpenUtility: (WorkspaceUtilityPage) -> Void = { _ in }
@@ -281,6 +283,7 @@ struct WorkspaceDrawer: View {
             VStack(spacing: 0) {
                 drawerRowButton(
                     title: Text(ProjectsWords.overview),
+                    isSelected: openProjectSection == .overview,
                     symbol: "square.grid.2x2"
                 ) {
                     onDismiss()
@@ -290,6 +293,7 @@ struct WorkspaceDrawer: View {
                 rowDivider
                 drawerRowButton(
                     title: Text(ProjectsWords.myWork),
+                    isSelected: openProjectSection == .myWork,
                     symbol: "checklist"
                 ) {
                     onDismiss()
@@ -299,6 +303,7 @@ struct WorkspaceDrawer: View {
                 rowDivider
                 drawerRowButton(
                     title: Text(ProjectsWords.noProject),
+                    isSelected: openProjectSection == .noProject,
                     symbol: "tray"
                 ) {
                     onDismiss()
@@ -309,6 +314,7 @@ struct WorkspaceDrawer: View {
                     rowDivider
                     drawerRowButton(
                         title: Text(verbatim: project.name),
+                        isSelected: openProjectSection == .project(project.id),
                         symbol: "folder",
                         trailingText: project.key
                     ) {
@@ -443,6 +449,7 @@ struct WorkspaceDrawer: View {
 
     private func drawerRowButton(
         title: Text,
+        isSelected: Bool = false,
         symbol: String,
         trailingText: String? = nil,
         badgeCount: Int = 0,
@@ -453,10 +460,12 @@ struct WorkspaceDrawer: View {
             HStack(spacing: Spacing.space3) {
                 Image(systemName: symbol)
                     .font(.body)
-                    .foregroundStyle(accent ? Brand.accentText : Brand.quietInk(contrast))
+                    // The open place reads by more than its tint: its symbol fills and its name goes bold.
+                    .symbolVariant(isSelected ? .fill : .none)
+                    .foregroundStyle(accent || isSelected ? Brand.accentText : Brand.quietInk(contrast))
                     .frame(width: 24)
                 title
-                    .font(.body)
+                    .font(.body.weight(isSelected ? .semibold : .regular))
                     .foregroundStyle(accent ? Brand.accentText : Brand.ink)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                 Spacer(minLength: 0)
@@ -471,10 +480,18 @@ struct WorkspaceDrawer: View {
             }
             .padding(Spacing.space3)
             .frame(minHeight: Size.sizeTouch)
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: Radius.radiusControl, style: .continuous)
+                        .fill(Brand.navSelected)
+                        .padding(Spacing.space1)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .hoverEffect(.highlight)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func quickActionsSection(model: AppModel, myRole: UserRole?) -> some View {
