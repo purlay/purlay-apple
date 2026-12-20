@@ -49,6 +49,7 @@ struct ProjectTimelineView: View {
     @Environment(\.undoManager) private var undoManager
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// From this width the tray stands beside the grid; narrower, under it.
     private static let trayBesideFrom: CGFloat = 900
@@ -179,27 +180,27 @@ struct ProjectTimelineView: View {
     /// The zoom as a menu, where the segments do not fit: a chip like the filters' at a full touch target, with the
     /// zoom in use as its words.
     private var zoomMenu: some View {
-        Menu {
-            Picker(selection: Binding(get: { zoom }, set: { setZoom($0) })) {
-                ForEach(TimelineZoom.allCases, id: \.self) { option in
-                    Text(title(of: option)).tag(option)
-                }
-            } label: {
-                Text(ProjectsWords.timelineZoom)
-            }
-            .pickerStyle(.inline)
-        } label: {
-            ProjectsMenuChipLabel(compact: true, minHeight: zoomMenuMinHeight) {
+        PurlayDropdownMenu(arrowEdge: .bottom, minWidth: 176) { isOpen in
+            ProjectsMenuChipLabel(isActive: isOpen, compact: true, minHeight: zoomMenuMinHeight) {
                 HStack(spacing: Spacing.space1) {
                     Text(title(of: zoom))
                     Image(systemName: "chevron.down")
                         .font(.caption2)
+                        .rotationEffect(.degrees(isOpen ? 180 : 0))
+                        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: isOpen)
                         .accessibilityHidden(true)
                 }
             }
+        } content: { dismiss in
+            ForEach(TimelineZoom.allCases, id: \.self) { option in
+                PurlayDropdownItem(isSelected: zoom == option) {
+                    setZoom(option)
+                    dismiss()
+                } label: {
+                    Text(title(of: option))
+                }
+            }
         }
-        .menuIndicator(.hidden)
-        .buttonStyle(.plain)
         .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
         .accessibilityLabel(Text(ProjectsWords.timelineZoom))
         .accessibilityValue(Text(title(of: zoom)))
