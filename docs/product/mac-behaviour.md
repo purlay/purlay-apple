@@ -154,7 +154,9 @@ and each membership's grant; `AppModel.hasModule(_:)` decides what a workspace h
   server older than 0.16.0 sends no limit: the generator's `requiredSince` table reads it as none.
   - **Departure from web D-406, Calendar spans**: when a multi-day item finds no free lane over all the days of a week,
     the web hides it from the whole week. The apps draw it on the days that have room and count it in "+n more" only on
-    the days that are full (`CalendarLayout`, REG-04), so a span is never missing from a day that could show it.
+    the days that are full (`CalendarLayout`, REG-04), so a span is never missing from a day that could show it. A span also takes the
+    first lanes of its week, so it is one bar across the week and a busy day pushes its chips to "+n more" rather than
+    cutting the bar in pieces; the web puts due chips first.
 - **Quiet hours** (`AppModel+QuietHours`): read and written at `/api/me/quiet-hours`, so every device holds the same.
 - **Away** (server D-257): `setAway`, and `away` on presence; away people are not shown as available. The app tells the server
   when the person uses it, so a person at the keyboard does not show as away.

@@ -101,8 +101,12 @@ struct CalendarContext {
     }
 
     /// What an agenda row under a day says of its days, both of them: starting that day and due later, or due that day
-    /// after starting earlier. A row of a single day says nothing more: its heading is the day.
+    /// after starting earlier, or starting that day with no due day. A row of a single due day says nothing more: its
+    /// heading is the day.
     func agendaDetail(_ entry: CalendarEntry, on day: Int) -> LocalizedStringResource? {
+        if entry.start == day, entry.due == nil {
+            return ProjectsWords.calendarAgendaStarts(format.short(day))
+        }
         if entry.start == day, let due = entry.due, due > day {
             return ProjectsWords.calendarAgendaStartsDue(start: format.short(day), due: format.short(due))
         }

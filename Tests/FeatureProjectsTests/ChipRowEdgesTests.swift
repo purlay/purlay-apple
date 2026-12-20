@@ -38,3 +38,20 @@ struct ChipRowEdgesTests {
         #expect(ChipRowEdges.of(offset: 0, viewport: 0, content: 500) == .none)
     }
 }
+
+@Suite("A sideways chip row never shows a sliver of a chip against the buttons beside it")
+struct ChipRowMaskTests {
+    @Test("a trailing end with more past it hides its last points whole and fades the ones before")
+    func trailingClears() {
+        let reach = ChipRowMask.trailingReach(ChipRowEdges(leading: false, trailing: true))
+        #expect(reach == ChipRowMask.fade + ChipRowMask.clearTail)
+        #expect(ChipRowMask.clearTail > 0)
+    }
+
+    @Test("a leading end only fades, and an end the row has reached masks nothing")
+    func leadingAndReached() {
+        #expect(ChipRowMask.leadingReach(ChipRowEdges(leading: true, trailing: false)) == ChipRowMask.fade)
+        #expect(ChipRowMask.trailingReach(ChipRowEdges(leading: true, trailing: false)) == 0)
+        #expect(ChipRowMask.leadingReach(.none) == 0)
+    }
+}

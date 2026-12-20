@@ -106,7 +106,7 @@ struct MyWorkView: View {
                     WorkItemFilterBar(viewModel: viewModel, showMineToggle: false)
 
                     if model.myWorkStatus == .loading && model.myWorkItems.isEmpty {
-                        ProgressView(ProjectsWords.loadingProjects)
+                        ProgressView(ProjectsWords.loadingItems)
                             .frame(maxWidth: .infinity)
                             .padding(Spacing.space8)
                     } else if model.myWorkItems.isEmpty {

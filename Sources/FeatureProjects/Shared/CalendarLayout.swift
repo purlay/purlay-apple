@@ -177,9 +177,14 @@ struct CalendarCut {
             continuesAfter: columns.upperBound < to || continuesAfter, lane: lane)
     }
 
-    /// What ends in the week takes the first lanes, so a long span never hides a due day (D-406); what goes on past it, the
-    /// longer first. Ties by number.
+    /// Whether the item is drawn over more than one day, whatever part of it this week holds.
+    var isSpan: Bool { entry.first < entry.last }
+
+    /// A span takes the first lanes, so it is one continuous bar across the week and a busy day never cuts it in pieces
+    /// (that day's chips go to "+n more"); among spans and among chips what ends in the week comes first, so a due day is
+    /// kept before one that goes on (D-406); what goes on past it, the longer first. Ties by number.
     static func precedes(_ left: CalendarCut, _ right: CalendarCut) -> Bool {
+        if left.isSpan != right.isSpan { return left.isSpan }
         if left.continuesAfter != right.continuesAfter { return !left.continuesAfter }
         if left.continuesAfter {
             if left.from != right.from { return left.from < right.from }
@@ -285,10 +290,11 @@ enum CalendarDayKey: Sendable {
 ///
 /// - What an item is drawn as: from its start to its due day when it has both and "Show spans" is on, else on its due day,
 ///   else on its start. A container (a type that `contains`) is never drawn; an item with neither day is in No dates.
-/// - A week's lanes: each item that touches the week is cut to it, laid in the first lane free for all its days, what falls
-///   due in the week first so a long span never hides a due day. A month's week holds as many lanes as its height does, the
-///   last one kept for "+n more" on a day that has more than it can show. One that finds no lane free over all its days is
-///   drawn over the days that have room and counted in "+n more" on the others; the web hides it from the whole week.
+/// - A week's lanes: each item that touches the week is cut to it, laid in the first lane free for all its days, a span
+///   first so it is one bar across the week, then what falls due in the week. A month's week holds as many lanes as its
+///   height does, the last one kept for "+n more" on a day that has more than it can show. One that finds no lane free over
+///   all its days is drawn over the days that have room and counted in "+n more" on the others; the web hides it from the
+///   whole week.
 /// - A move shifts both days by the same number of days, so an item keeps its length.
 enum CalendarLayout {
     /// A month is drawn as six weeks, so switching months never changes the grid's height.

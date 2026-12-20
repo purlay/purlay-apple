@@ -1,7 +1,7 @@
 import Foundation
 
-/// Projects words settled in the polish-b pass: the No Dates switch the Timeline and the Calendar share, the agenda's rows
-/// with both their days, and an empty project's line.
+/// Projects words for the No Dates switch the Timeline and the Calendar share, the agenda's rows
+/// with both their days or only their start, and an empty project's line.
 extension ProjectsWords {
     /// The Timeline's and the Calendar's No Dates switch, and their trays' heads.
     public static let noDates = LocalizedStringResource("No Dates", bundle: .module)
@@ -22,5 +22,10 @@ extension ProjectsWords {
     /// An agenda row of an item due that day that started before: both its days.
     public static func calendarAgendaDueStarted(due: String, started: String) -> LocalizedStringResource {
         LocalizedStringResource("Due \(due) · started \(started)", bundle: .module)
+    }
+
+    /// An agenda row of an item that only has a start day: when it starts, as its day gives no other word.
+    public static func calendarAgendaStarts(_ start: String) -> LocalizedStringResource {
+        LocalizedStringResource("Starts on \(start)", bundle: .module)
     }
 }
