@@ -100,6 +100,7 @@ land, headed "Unreleased" until it ships, under New, Improved, Fixed or Security
 
 ### Fixed
 
+- At the largest text sizes, a project item's reference and Mark as Done stand one under the other; the words broke in the middle.
 - The icons of Delete Account, Delete Item and Leave Channel are red like their words.
 - On iPad, a message opened from Inbox, Open Questions, Saved, Search or another page shows its channel; the page came up blank.
 - On iPad, a thread beside its channel has its own name and Close button; Close stood at the far side of the page.
