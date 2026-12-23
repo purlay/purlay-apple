@@ -100,6 +100,7 @@ land, headed "Unreleased" until it ships, under New, Improved, Fixed or Security
 
 ### Fixed
 
+- The icons of Delete Account, Delete Item and Leave Channel are red like their words.
 - On iPad, a message opened from Inbox, Open Questions, Saved, Search or another page shows its channel; the page came up blank.
 - On iPad, a thread beside its channel has its own name and Close button; Close stood at the far side of the page.
 - A server's update requirement for iPhone and iPad is the one the app follows; the Mac's no longer applies to it.
