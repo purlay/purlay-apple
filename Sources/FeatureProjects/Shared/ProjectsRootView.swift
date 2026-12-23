@@ -11,6 +11,8 @@ public struct ProjectsRootView: View {
     private let model: AppModel
     private let externalSection: Binding<ProjectSection>?
     private let externalShowCreateProject: Binding<Bool>?
+    /// Set by a host that opens the New Project form itself; this view then opens none. Two presenters of one form open neither.
+    private let onCreateProject: (() -> Void)?
     private let onOpenInspector: ((WorkItem) -> Void)?
 
     @State private var activeSection: ProjectSection
@@ -25,11 +27,13 @@ public struct ProjectsRootView: View {
         model: AppModel,
         section: Binding<ProjectSection>? = nil,
         showCreateProject: Binding<Bool>? = nil,
+        onCreateProject: (() -> Void)? = nil,
         onOpenInspector: ((WorkItem) -> Void)? = nil
     ) {
         self.model = model
         self.externalSection = section
         self.externalShowCreateProject = showCreateProject
+        self.onCreateProject = onCreateProject
         self.onOpenInspector = onOpenInspector
         _activeSection = State(initialValue: section?.wrappedValue ?? model.projectSection)
         _isCreatingProject = State(initialValue: showCreateProject?.wrappedValue ?? false)
@@ -50,7 +54,7 @@ public struct ProjectsRootView: View {
                             activeSection: $activeSection,
                             activeProjects: model.activeProjects,
                             allProjects: model.projects,
-                            onCreateProject: { isCreatingProject = true },
+                            onCreateProject: createProject,
                             onCreateWorkItem: {
                                 createWorkItemContext = WorkItemCreationContext(projectID: currentProjectID)
                             }
@@ -116,6 +120,10 @@ public struct ProjectsRootView: View {
         }
     }
 
+    private func createProject() {
+        if let onCreateProject { onCreateProject() } else { isCreatingProject = true }
+    }
+
     private var sectionContent: some View {
         Group {
             switch activeSection {
@@ -125,9 +133,7 @@ public struct ProjectsRootView: View {
                     onSelectProject: { projectID in
                         activeSection = .project(projectID)
                     },
-                    onCreateProject: {
-                        isCreatingProject = true
-                    },
+                    onCreateProject: createProject,
                     onDismissBackground: handleBackgroundDismiss
                 )
             case .myWork:
