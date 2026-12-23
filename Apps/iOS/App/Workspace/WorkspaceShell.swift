@@ -501,7 +501,7 @@ struct WorkspaceShell: View {
                         ProjectsRootView(
                             model: model,
                             section: $projectSection,
-                            showCreateProject: $showingCreateProject,
+                            onCreateProject: { showingCreateProject = true },
                             onOpenInspector: { item in model.selectedWorkItem = item }
                         )
                         .toolbar { workspaceItem }
@@ -576,7 +576,7 @@ struct WorkspaceShell: View {
                                 ProjectsRootView(
                                     model: model,
                                     section: $projectSection,
-                                    showCreateProject: $showingCreateProject,
+                                    onCreateProject: { showingCreateProject = true },
                                     onOpenInspector: { item in model.selectedWorkItem = item }
                                 )
                             }
@@ -650,7 +650,7 @@ struct WorkspaceShell: View {
                 ProjectsRootView(
                     model: model,
                     section: $projectSection,
-                    showCreateProject: $showingCreateProject,
+                    onCreateProject: { showingCreateProject = true },
                     onOpenInspector: { item in model.selectedWorkItem = item }
                 )
             }

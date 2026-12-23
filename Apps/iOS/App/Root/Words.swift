@@ -258,6 +258,10 @@ enum Words {
     static let aboutThisApp = LocalizedStringResource("About This App")
     static let connectedServer = LocalizedStringResource("Connected Server")
     static let appVersion = LocalizedStringResource("App Version")
+    /// Under the field that confirms an erasure: what goes and what stays, as the privacy policy says it.
+    static let eraseConsequences = LocalizedStringResource(
+        "This cannot be undone. Your profile, email address, sign-ins, devices and saved items are removed. Messages you wrote stay in their conversations, shown as written by a deleted user."
+    )
     static let deleteAccountMenu = LocalizedStringResource("Delete Account…")
     static let typeUsernameToConfirm = LocalizedStringResource("Type your username to confirm")
     static let eraseAccountButton = LocalizedStringResource("Erase Account")
@@ -448,7 +452,8 @@ enum Words {
         jobTitle, statusMessage, saveProfile, savingChanges, signedInDevices, thisDevice, signOutDevice,
         youAreOwner, youAreAdmin, youAreMember, manageOnWeb, deleteYourAccount, workspaceOwner,
         workspaceAdmin, workspaceMember, devicePreferences, accountAndSecurity, aboutThisApp,
-        connectedServer, appVersion, deleteAccountMenu, typeUsernameToConfirm, eraseAccountButton,
+        connectedServer, appVersion, deleteAccountMenu, typeUsernameToConfirm, eraseConsequences,
+        eraseAccountButton,
         signOutOfPurlay, openDeviceSettings, appLanguage, noActiveDevices, devicesLoadFailed,
         viewSourceCode, privacyPolicy, termsOfService, getSupport, manageByGitHubNote, reauthenticateToErase,
         channelInfo, channelTopic, channelNotifications, everyMessage, mentionsOnly, muteNotifications,
