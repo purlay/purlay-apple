@@ -25,7 +25,7 @@ Swift code; Android shares only the server's contract bundle ([0004](0004-the-co
 - *A project generator (XcodeGen, Tuist):* a pinned tool and a regenerate step, and Xcode Cloud refuses a generated project; the
   JSON format gives the readable, mergeable diff a generator was wanted for.
 - *Several local packages:* their settings drift apart; one manifest states them once.
-- *One version for every platform:* the Mac ships through Sparkle while iOS waits for Q-001 ([0007](0007-releases-per-platform.md)).
+- *One version for every platform:* the Mac ships through Sparkle and iOS through the App Store ([0007](0007-releases-per-platform.md)).
 
 **Consequences.**
 - An engine change and its screens are one pull request, checked once on every platform it reaches.

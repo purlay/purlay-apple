@@ -56,7 +56,7 @@ If a rule is in the way, change the decision first (its record, in the same pull
 Strings are in each app's string catalogue (`Localizable.xcstrings`), English and Turkish. Every control has an accessibility
 label, text uses Dynamic Type, and nothing is said by colour alone. Use the newest API behind `PurlayDesign`'s modifiers, with the
 older path beside it. Each app keeps its own version (`MARKETING_VERSION` in `Config/iOS.xcconfig` and `Config/macOS.xcconfig`),
-with a section in its changelog, its own tag and its own release ([`docs/development/releasing.md`](docs/development/releasing.md)).
+made from its changelog by `scripts/version`, its own tag and its own release ([`docs/development/releasing.md`](docs/development/releasing.md)).
 
 ## Dependencies and security
 

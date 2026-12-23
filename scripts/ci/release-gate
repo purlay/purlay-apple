@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# What must be true before a platform's release is built: the tag names the version the configuration states, the changelog has
-# that version's entry, and the commit already passed CI on main. A release never runs the tests again; it trusts that run, so it
+# What must be true before a platform's release is built: the tag names the version the configuration states, the changelog makes
+# that version (scripts/version) and dates it, and the commit already passed CI on main. A release never runs the tests again; it trusts that run, so it
 # refuses a commit that has none.
 #
 #   scripts/ci/release-gate macos|ios     (GITHUB_REPOSITORY, GITHUB_REF, GITHUB_SHA and GH_TOKEN, as a workflow has them)
@@ -43,7 +43,10 @@ else
   grep -qE "^## \[?$(printf '%s' "$version" | sed 's/\./\\./g')\]?( |$)" "$changelog" \
     || fail "$changelog has no '## [$version]' entry"
 fi
+scripts/version check || fail "the changelogs and the versions do not agree"
 echo "ok  the changelog has $version"
+grep -qE "^## \[$(printf '%s' "$version" | sed 's/\./\\./g')\] — [0-9]{4}-[0-9]{2}-[0-9]{2}$" "$changelog" \
+  || condition "$changelog has not dated $version: scripts/version ship $platform, in a pull request"
 
 # The run main made for this commit succeeded, and its simulator lane with it: no pull request waits for the simulator, so main's
 # run is where a release learns the iOS tests passed. Skipped is not passed: on a push to main every lane runs.

@@ -9,16 +9,27 @@ CI already passed.
 | Version | `MARKETING_VERSION` in `Config/macOS.xcconfig` | `MARKETING_VERSION` in `Config/iOS.xcconfig` |
 | Changelog | `Apps/macOS/CHANGELOG.md` (it is also the release notes, rendered by `scripts/release-notes`) | `Apps/iOS/CHANGELOG.md` |
 | Tag | `macos/vX.Y.Z` | `ios/vX.Y.Z` |
-| Workflow | `release-macos.yml`: signed, notarized, stapled, a signed Sparkle appcast, a GitHub release, the stable feed | `release-ios.yml`: an unsigned Release archive (until Q-001) |
+| Workflow | `release-macos.yml`: signed, notarized, stapled, a signed Sparkle appcast, a GitHub release, the stable feed | `release-ios.yml`: an unsigned Release archive (until TD-005) |
 | Runbook | [release-macos.md](../runbooks/release-macos.md) | below |
 | Expected time | 4–6 minutes from the tag, after the environment is approved | 3–5 minutes |
-| Blocker | TD-019: no release until installed Macs have a feed that moves (owner: DNS for `updates.purlay.app`, then the 0.3.2 bridge from the `v0.3.1` tag; [runbook](../runbooks/mac-update-feed.md)) | TD-005, Q-001 |
+| Blocker | TD-019: no release until installed Macs have a feed that moves (owner: DNS for `updates.purlay.app`, then the bridge, 0.3.2 in purlay-macos, from its `v0.3.1` tag; [runbook](../runbooks/mac-update-feed.md)) | TD-005 |
 
 ## Versions, changelogs and build numbers
 
-- A version is raised in the pull request that starts it: `MARKETING_VERSION` and a `## [X.Y.Z] — Unreleased` section in the
-  changelog together. `scripts/ci/changelog-versions` (in CI's `changes` job) refuses a version with no section, and Mac notes that cannot be published.
-- At release, the section's "Unreleased" becomes the date (`## [X.Y.Z] — YYYY-MM-DD`). The Mac's notes accept only paragraphs,
+- **Write the change, not the number.** A change goes into the newest section under one of the template's headings, in this order:
+  **New**, **Improved**, **Fixed**, **Security**. After a release, open the next section as `## [Unreleased]`.
+- **`scripts/version set ios|macos` makes the version** and writes it to the changelog and to `MARKETING_VERSION`, counting from the
+  last released section:
+
+  | The section holds | Version | Example |
+  |---|---|---|
+  | anything under New | the middle number goes up | 0.3.1 → 0.4.0 |
+  | only Improved, Fixed or Security | the last number goes up | 0.3.1 → 0.3.2 |
+  | whatever it holds, when the owner asks for a major version | `scripts/version major ios\|macos` | 0.4.2 → 1.0.0 |
+
+- `scripts/ci/changelog-versions` (in CI's `changes` job) refuses a changelog that leaves the template, a version that does not
+  follow it, and Mac notes that cannot be published.
+- At release, `scripts/version ship ios|macos` dates the section; the gate refuses a tag on a version with no date. The Mac's notes accept only paragraphs,
   level-three headings, bullets and bold text; check them with `scripts/release-notes X.Y.Z "$(mktemp -d)"`.
 - The build number is the commit count at the tagged commit (`scripts/build-number`), the same for both apps, and always above
   11, the Mac's 0.3.1 (Sparkle offers only a higher build).
@@ -30,9 +41,10 @@ version's section, and **the tagged commit has a successful `ci.yml` run on main
 the GitHub API: no pull request waits for the simulator, so main's run is where a release learns the iOS tests passed). A run by hand that
 is not on a tag is a rehearsal: the tag and CI conditions become warnings, and nothing is published.
 
-## The iPhone and iPad app, until Q-001
+## The iPhone and iPad app, until its upload is built
 
-Distribution waits for the licensing decision (Q-001, TD-005). Meanwhile an `ios/vX.Y.Z` tag on a commit that passed CI makes an
+How it will ship is decided ([0013](../decisions/0013-the-app-store-build-has-its-own-licence.md)): TestFlight, then the same build
+to App Review, live when Apple approves it. The upload is not built yet (TD-005). Meanwhile an `ios/vX.Y.Z` tag on a commit that passed CI makes an
 unsigned Release archive for `generic/platform=iOS`, kept as the run's artefact for 14 days with its digest; *Actions → Release
 iOS → Run workflow* rehearses the same from any branch. The archive is a proof that the release path works, not something to
 install.

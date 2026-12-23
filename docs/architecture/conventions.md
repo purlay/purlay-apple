@@ -32,7 +32,8 @@ module rules are in [modules-and-layers.md](modules-and-layers.md).
   changes (the Keychain and Sparkle depend on it).
 - Icons are generated: `scripts/icon` writes both apps' icon sets and the iOS launch mark from `Design/purlay.svg`. Change the
   SVG and run the script; never edit a PNG.
-- Each app's version is `MARKETING_VERSION` in `Config/iOS.xcconfig` or `Config/macOS.xcconfig`; the build number is the commit
+- Each app's version is `MARKETING_VERSION` in `Config/iOS.xcconfig` or `Config/macOS.xcconfig`, made from its changelog by
+  `scripts/version`; the build number is the commit
   count, written by `scripts/build-number` into the ignored `Config/BuildNumber.xcconfig`.
 
 ## Layers and state

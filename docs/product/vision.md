@@ -43,7 +43,7 @@ closed.
 
 | Platform | Floor | Built with | Distribution |
 |---|---|---|---|
-| iPhone and iPad (one app) | iOS 18 | the iOS 27 SDK; Liquid Glass from iOS 26, a system material before | Not yet: blocked by Q-001 |
+| iPhone and iPad (one app) | iOS 18 | the iOS 27 SDK; Liquid Glass from iOS 26, a system material before | Not yet: its upload is not built (TD-005) |
 | Mac | macOS 26, Apple silicon only | the macOS 27 SDK | Developer ID, notarized, updated by Sparkle |
 
 Apple Watch (inside the iOS app) and Vision Pro (running the iPad app) are later; the structure makes room for both
@@ -82,8 +82,9 @@ Adoption and retention targets are not set: Q-002.
 ## Constraints
 
 - **iOS distribution is undecided.** The App Store's terms and the AGPL do not sit together, and iOS has no other channel for
-  an ordinary person. Until the owner settles the licensing basis (Q-001, server decision D-338), the iOS app is built,
-  tested and archived unsigned, not published.
+  an ordinary person. The iOS app is released by the copyright holder under its own licence
+  ([0013](../decisions/0013-the-app-store-build-has-its-own-licence.md)); until its upload is built it is archived unsigned, not
+  published.
 - **Personal data:** the apps hold a session cookie (Keychain), preferences, drafts and the outbox. No analytics or tracking
   SDK, and no third-party code beyond Sparkle in the Mac app.
 - **The contract** is the server's; the apps generate from its published bundle and never write a wire type by hand

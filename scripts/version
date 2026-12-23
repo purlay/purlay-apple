@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""The version of each app, taken from its changelog, so nobody picks a number.
+
+The last released section (one with a date) is the base. What the unreleased section holds decides the next version:
+
+  New            the middle number goes up, the last returns to 0        0.3.1 -> 0.4.0
+  anything else  the last number goes up                                 0.3.1 -> 0.3.2
+  major          only by hand, when the owner asks for it                0.4.2 -> 1.0.0
+
+A section's changes stand under the template's headings, each at most once, in this order: New, Improved, Fixed, Security.
+
+Usage:
+  scripts/version                          say each app's version and what the changelog makes it
+  scripts/version check                    fail unless every changelog keeps the template and every version is the one it makes (CI)
+  scripts/version set ios|macos            write that version to Config/ and to the unreleased section's heading
+  scripts/version major ios|macos          the same, for the next major version
+  scripts/version ship ios|macos [DATE]    set the version and date the section, for the release's pull request
+"""
+from datetime import date
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parent.parent
+APPS = {"ios": "iOS", "macos": "macOS"}
+TEMPLATE = ["New", "Improved", "Fixed", "Security"]
+HEADING = re.compile(r"^## \[(\d+\.\d+\.\d+|Unreleased)\](?: — (Unreleased|\d{4}-\d{2}-\d{2}))?$")
+
+
+class Problem(Exception):
+    pass
+
+
+class App:
+    def __init__(self, key: str, root: Path = ROOT):
+        self.key, self.name = key, APPS[key]
+        self.config = root / "Config" / f"{self.name}.xcconfig"
+        self.changelog = root / "Apps" / self.name / "CHANGELOG.md"
+        self.text = self.changelog.read_text()
+        self.stated = re.search(r"^MARKETING_VERSION = (.*)$", self.config.read_text(), re.M)[1]
+        self.sections = []  # (version, "Unreleased" or a date, lines)
+        for number, line in enumerate(self.text.splitlines(), 1):
+            if line.startswith("## "):
+                match = HEADING.match(line)
+                if not match:
+                    raise Problem(f"{self.where(number)}: not '## [X.Y.Z] — YYYY-MM-DD' or '— Unreleased': {line}")
+                state = "Unreleased" if match[1] == "Unreleased" else match[2]
+                if not state:
+                    raise Problem(f"{self.where(number)}: neither a date nor Unreleased: {line}")
+                self.sections.append((match[1], state, []))
+            elif self.sections:
+                self.sections[-1][2].append((number, line))
+        if not self.sections:
+            raise Problem(f"{self.changelog.name} of {self.name} has no version")
+
+    def where(self, number: int) -> str:
+        return f"Apps/{self.name}/CHANGELOG.md:{number}"
+
+    @property
+    def unreleased(self) -> bool:
+        return self.sections[0][1] == "Unreleased"
+
+    def headings(self, lines) -> list:
+        return [(number, line[4:].strip()) for number, line in lines if line.startswith("### ")]
+
+    def problems(self) -> list:
+        found = []
+        for index, (version, state, lines) in enumerate(self.sections):
+            if index and state == "Unreleased":
+                found.append(f"Apps/{self.name}/CHANGELOG.md: {version} is unreleased below a newer section")
+            last = -1
+            for number, heading in self.headings(lines):
+                if heading not in TEMPLATE:
+                    found.append(f"{self.where(number)}: '{heading}' is not one of {', '.join(TEMPLATE)}")
+                elif TEMPLATE.index(heading) <= last:
+                    found.append(f"{self.where(number)}: '{heading}' is repeated or out of order ({', '.join(TEMPLATE)})")
+                else:
+                    last = TEMPLATE.index(heading)
+        if self.unreleased:
+            under = None
+            for number, line in self.sections[0][2]:
+                if line.startswith("### "):
+                    under = line
+                elif line.startswith("- ") and under is None:
+                    found.append(f"{self.where(number)}: a change under no heading")
+        if not found and self.stated != self.sections[0][0]:
+            found.append(f"Config/{self.name}.xcconfig states {self.stated}, the changelog's newest section {self.sections[0][0]}")
+        if not found and self.stated not in (self.next(), self.major()):
+            found.append(f"{self.name} states {self.stated}, and its changelog makes it {self.next()}: scripts/version set {self.key}")
+        return found
+
+    def base(self):
+        for version, state, _ in self.sections:
+            if state != "Unreleased":
+                return tuple(int(part) for part in version.split("."))
+        return None
+
+    def next(self) -> str:
+        base = self.base()
+        if not self.unreleased:
+            return self.sections[0][0]
+        if base is None:  # nothing has shipped: the first release is the version stated
+            return self.stated
+        major, minor, patch = base
+        return f"{major}.{minor + 1}.0" if self.has("New") else f"{major}.{minor}.{patch + 1}"
+
+    def major(self):
+        base = self.base()
+        return f"{base[0] + 1}.0.0" if base and self.unreleased else None
+
+    def has(self, wanted: str) -> bool:
+        under = None
+        for _, line in self.sections[0][2]:
+            if line.startswith("### "):
+                under = line[4:].strip()
+            elif line.startswith("- ") and under == wanted:
+                return True
+        return False
+
+    def write(self, version: str, state: str) -> None:
+        if not self.unreleased:
+            raise Problem(f"{self.name} has no unreleased section: nothing has changed since {self.sections[0][0]}")
+        text = re.sub(r"^## \[.*$", f"## [{version}] — {state}", self.text, count=1, flags=re.M)
+        self.changelog.write_text(text)
+        config = re.sub(r"^MARKETING_VERSION = .*$", f"MARKETING_VERSION = {version}", self.config.read_text(), flags=re.M)
+        self.config.write_text(config)
+        print(f"{self.name} {version} — {state}")
+
+
+def main(arguments: list) -> int:
+    command, rest = (arguments[0], arguments[1:]) if arguments else ("say", [])
+    if command == "say" and not rest:
+        for key in APPS:
+            app = App(key)
+            print(f"{app.name}: {app.stated}, {'unreleased' if app.unreleased else 'released'}; the changelog makes it {app.next()}")
+        return 0
+    if command == "check" and not rest:
+        failed = 0
+        for key in APPS:
+            try:
+                problems = App(key).problems()
+            except Problem as problem:
+                problems = [str(problem)]
+            for problem in problems:
+                print(f"FAIL: {problem}", file=sys.stderr)
+            if not problems:
+                app = App(key)
+                note = " (a major version: only when the owner asked for it)" if app.stated == app.major() else ""
+                print(f"ok  {app.name} {app.stated}: the template is kept and the version follows it{note}")
+            failed |= bool(problems)
+        return failed
+    if command in ("set", "major", "ship") and rest and rest[0] in APPS and len(rest) <= (2 if command == "ship" else 1):
+        app = App(rest[0])
+        version = app.major() if command == "major" else app.next()
+        # A major version the owner asked for stays when the release is dated.
+        if command == "ship" and app.stated == app.major():
+            version = app.stated
+        if version is None:
+            raise Problem(f"{app.name} has nothing released to count a major version from")
+        state = "Unreleased"
+        if command == "ship":
+            state = date.fromisoformat(rest[1]).isoformat() if len(rest) == 2 else date.today().isoformat()
+        app.write(version, state)
+        return 0
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except (Problem, ValueError) as problem:
+        sys.exit(f"FAIL: {problem}")

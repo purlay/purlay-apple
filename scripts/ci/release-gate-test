@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
-stub="$(mktemp -d)"; trap 'rm -rf "$stub"' EXIT
+stub="$(mktemp -d)"; trap 'rm -rf "$stub" "${dated:-}"' EXIT
 # The stand-in answers the runs query with $STUB_RUN and the jobs query with $STUB_SIMULATOR; STUB_FAIL=1 makes every call fail.
 # With $STUB_JOBS (the API's JSON of a run's jobs), the jobs query applies the gate's own --jq filter to it, so the job the gate
 # picks by name is tested too, not only what it does with the answer.
@@ -25,10 +25,13 @@ chmod +x "$stub/gh"
 
 ios_version="$(sed -n 's/^MARKETING_VERSION = //p' Config/iOS.xcconfig)"
 failed=0
+# A release is dated, so the cases run where the iOS version is, whatever it is here.
+dated="$(mktemp -d)"; cp -R scripts Config Apps "$dated/"
+if grep -m1 '^## ' "$dated/Apps/iOS/CHANGELOG.md" | grep -q Unreleased; then "$dated/scripts/version" ship ios 2026-01-01 >/dev/null; fi
 expect() { # description, pass|fail, then the environment of the case
   local description="$1" want="$2" got; shift 2
   if env PATH="$stub:$PATH" GITHUB_REPOSITORY=purlay/purlay-apple GITHUB_SHA=0123456789abcdef GITHUB_OUTPUT=/dev/null "$@" \
-    scripts/ci/release-gate ios >/dev/null 2>&1; then got=pass; else got=fail; fi
+    "$dated/scripts/ci/release-gate" ios >/dev/null 2>&1; then got=pass; else got=fail; fi
   if [ "$got" = "$want" ]; then echo "ok    $description"; else echo "FAIL  $description: $got, not $want" >&2; failed=1; fi
 }
 tag="GITHUB_REF=refs/tags/ios/v$ios_version"
@@ -59,4 +62,7 @@ else
   echo "ok    a rehearsal with no changelog entry fails"
 fi
 rm -rf "$work"
+# A tag on a version still headed Unreleased.
+sed -i.bak -E '1,/^## /s/^(## \[[0-9.]+\]) — .*/\1 — Unreleased/' "$dated/Apps/iOS/CHANGELOG.md"
+expect "a tag on a version that is not dated" fail "$tag" STUB_RUN=42 STUB_SIMULATOR=success
 exit "$failed"
