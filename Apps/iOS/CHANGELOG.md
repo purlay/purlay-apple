@@ -3,7 +3,7 @@
 Changes a person notices in Purlay for iPhone and iPad. Requires iOS 18 or later. A version's section is written as its changes
 land, headed "Unreleased" until it ships, under New, Improved, Fixed or Security; `scripts/version` makes the version from them.
 
-## [0.1.0] — Unreleased
+## [0.1.0] — 2026-12-23
 
 ### New
 
