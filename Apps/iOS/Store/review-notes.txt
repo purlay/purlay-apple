@@ -1,0 +1,23 @@
+Purlay is a chat and project app for teams. A person joins a workspace by invitation, so the app has no sign-up. Please use the demo account given here.
+
+SIGNING IN
+1. Open the app and tap "Sign In". The server's own page opens in a secure browser sheet (ASWebAuthenticationSession); the app never sees the password.
+2. Enter the demo account's email and password and continue. No invitation, code or second factor is needed.
+3. The workspace "Purlay Demo" opens, with sample channels, messages and the project "Hotel order".
+
+USER CONTENT (GUIDELINE 1.2)
+- Terms: the sign-in screen names and links the terms, which allow no objectionable content or abusive behaviour.
+- Report a message: touch and hold a message from another person, then Report. Report a person: tap their picture, then Report.
+- Block a person: from the same two places. Their messages are hidden at once. Settings > Blocked People lists them, with Unblock.
+- Filter: a message with a word the workspace forbids is refused before it is sent.
+- Reports go to the workspace's administrators and to us. We look at them within 24 hours, remove the content and remove the person who posted it.
+- Contact: support@purlay.app
+
+DELETING AN ACCOUNT (GUIDELINE 5.1.1(v))
+Tap your picture at the top right (on iPad, your name at the foot of the sidebar), then Delete Account. It is done in the app.
+
+NOTIFICATIONS
+The app asks for permission from a card in Inbox, not at launch. It works without them.
+
+PAYMENTS
+The app sells nothing, and has no link to buy anything elsewhere.

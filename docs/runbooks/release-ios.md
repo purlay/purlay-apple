@@ -24,10 +24,15 @@ iPad: sign in, send a message, receive a notification, open a project, delete th
 
 ## To App Review
 
-1. **The listing.** Its texts, categories, age rating and content rights are in `Apps/iOS/Store/listing.json`: change them there, in a
+1. **The listing.** Its texts, copyright line, categories, age rating and content rights are in `Apps/iOS/Store/listing.json`: change them there, in a
    pull request, then `scripts/app-store listing X.Y.Z` writes them to the version's page. `scripts/app-store ready X.Y.Z` names
    everything the API can see that a review would refuse: texts, screenshots, the privacy and support addresses, the age rating,
    the content rights answer, the reviewer's contact, notes and demo account. The privacy answers and the EU trader status are checked by hand.
+   - **Pictures:** `scripts/app-store pictures X.Y.Z FOLDER` replaces them with `FOLDER/<language>/iphone|ipad/*.png`, in the order of
+     their names. iPhone 1320 × 2868, iPad 2064 × 2752 or on its side, without transparency.
+   - **For the reviewer:** the notes are in `Apps/iOS/Store/review-notes.txt`. The contact and the demo account are not in the
+     repository: write them in a JSON file (`contactFirstName`, `contactLastName`, `contactPhone`, `contactEmail`, `demoAccountName`,
+     `demoAccountPassword`) that only you can read, run `scripts/app-store review X.Y.Z FILE`, and delete the file.
 2. **The demo account** signs in without an invitation or a second factor, and its workspace has channels, messages and a project.
    The server stays up during the review.
 3. **Submit:** `gh workflow run submit-ios.yml --ref ios/vX.Y.Z`, then approve the environment. It submits nothing while something
