@@ -4,6 +4,9 @@ User-facing changes to Purlay for macOS. Releases require macOS 26 or later.
 
 ## [0.4.0] — Unreleased
 
+**Coming from 0.3.1 or earlier? Download this version once by hand:** those versions cannot install it as an update. Later
+versions arrive by themselves.
+
 ### New
 
 - **Server 0.16.0.** Projects gain **Timeline** and **Calendar** views beside List and Board; Board columns take a

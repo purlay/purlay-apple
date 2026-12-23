@@ -41,7 +41,7 @@
 	<key>SUFeedURL</key>
 	<string>$(PURLAY_UPDATE_FEED_URL)</string>
 	<key>SUPublicEDKey</key>
-	<string>W0hbYeVlGR/cbI5emxJY2goo3jnMWYMQhuI2NXOfILI=</string>
+	<string>RSVSoTCWj65sFbytTc/Q1frTNn/t0vq7a6qm0nSYiJo=</string>
 	<key>SUEnableInstallerLauncherService</key>
 	<true/>
 	<key>SURequireSignedFeed</key>

@@ -11,7 +11,7 @@ Do the steps in this order: each makes the next safe, and no Mac is ever pointed
 **Status (2026-11-28):** step 1.3 (Pages from GitHub Actions, custom domain `updates.purlay.app`) and step 1.4 (the
 `macos/v*` tag pattern on `github-pages`) are done. Owed by the owner: the domain verification (1.1), the `CNAME` at
 Cloudflare (1.2), *Enforce HTTPS* once the certificate is issued, and the release secrets in the `release` environment
-([release-macos.md](release-macos.md)). The owner chose the bridge appcast (step 3, second option).
+([release-macos.md](release-macos.md)).
 
 ## 1. The address (the owner)
 
@@ -33,30 +33,11 @@ Cloudflare (1.2), *Enforce HTTPS* once the certificate is issued, and the releas
    `https://updates.purlay.app/macos/appcast.xml` offers that version. Check by hand:
    `curl -s https://updates.purlay.app/macos/appcast.xml | grep shortVersionString`.
 
-## 3. The bridge (in the repository installed Macs read today)
+## 3. Macs with 0.3.1 or earlier
 
-purlay-macos released 0.3.1 (build 11) on 2026-11-27 without moving the feed: its app and its appcast still name
-`https://github.com/purlay/purlay-macos/releases/latest/download/appcast.xml`. Installed Macs (0.3.1 and earlier) read that
-address, so the bridge is still owed, and it can no longer be numbered 0.3.1. This repository's next Mac version is 0.4.0
-(`Config/macOS.xcconfig`), so 0.3.2 is free for the bridge. The owner chooses one of two bridges:
-
-- **A bridge release from purlay-macos, 0.3.2.** In that repository, branch from the `v0.3.1` tag (`f4185e7`), not from `main`:
-  `main` there has changes this repository's next release may not carry, and a bridge that shipped them would see them taken
-  away again by the release after it. On that branch change only the feed its app reads (`SUFeedURL`) to
-  `https://updates.purlay.app/macos/appcast.xml`, set the version to 0.3.2 and add the changelog entry, tag it `v0.3.2`, and
-  release it with that repository's own workflow. Its build (that repository numbers builds by run, in the tens) stays below the release of step 2
-  (this one numbers builds by commit count, in the hundreds). No version is used
-  twice: this repository goes from 0.3.1 to 0.4.0.
-- **A bridge appcast, no new build there.** Release this repository's 0.4.0 (step 2) first. Then publish one more release in
-  purlay-macos, marked latest, whose only asset is an `appcast.xml` that offers that 0.4.0 archive (signed with the same
-  Sparkle key: `scripts/sign-release` signs it). Installed Macs update straight to 0.4.0, which reads the stable feed. purlay-macos
-  is frozen, so this needs the owner's approval for a release there.
-
-Either way:
-
-1. Check on a Mac with 0.3.1: Check for Updates… offers the bridge (or 0.4.0); after it, Check for Updates… reads
-   `https://updates.purlay.app/macos/appcast.xml`.
-2. Archive purlay-macos after a week with no problem reports. Its releases stay, so a Mac that skipped the bridge still finds it.
+They cannot be moved by an update. The feed they read, in purlay-macos, answers 404, and the private key their app trusts was lost
+([rotate-sparkle-key.md](rotate-sparkle-key.md)). Their owners download 0.4.0 once from this repository's releases; it reads the
+stable feed, and every later version reaches them by itself. Say so at the top of 0.4.0's release notes.
 
 ## Afterwards
 
