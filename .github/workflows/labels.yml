@@ -1,13 +1,13 @@
 # Labels as code: .github/labels.yml is every label of the repository; a pull request labels itself by its paths
-# (.github/labeler.yml). Neither checks out or runs the pull request's code.
+# (.github/labeler.yml). Nothing of the pull request's code is checked out or run.
 name: Labels
 on:
   push:
     branches: [main]
     paths: [.github/labels.yml, scripts/ci/sync-labels]
-  # pull_request_target runs with the base branch's workflow and configuration, so a pull request from a fork can be labelled.
-  # It is safe here because nothing of the pull request is checked out or run: the labeler reads only the list of changed paths.
-  pull_request_target:
+  # Not pull_request_target, which GitHub refuses on public repositories by default. A pull request from a fork has a token that
+  # cannot write, so it stays without labels until a person sets them.
+  pull_request:
     types: [opened, synchronize, reopened]
   workflow_dispatch:
 
@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   sync:
-    if: github.event_name != 'pull_request_target'
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -35,7 +35,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
   label:
-    if: github.event_name == 'pull_request_target'
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:

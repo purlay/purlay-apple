@@ -1,0 +1,38 @@
+# A CI run that failed because a machine did (a lost runner, a network that did not answer) has its failed jobs run once more by
+# itself; a run that failed for its change stays red (scripts/ci/heal decides). It runs main's copy of the script with a token that
+# can start jobs, so it never checks out or runs anything of the run it judges. Design: docs/development/ci.md.
+name: CI heal
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: ci-heal-${{ github.event.workflow_run.id }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  heal:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      checks: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+      - name: Run the failed jobs again, if only machines failed
+        run: scripts/ci/heal "$RUN"
+        env:
+          RUN: ${{ github.event.workflow_run.id }}
+          GH_TOKEN: ${{ github.token }}

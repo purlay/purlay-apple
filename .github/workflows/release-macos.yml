@@ -36,6 +36,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      pull-requests: read
     outputs:
       version: ${{ steps.gate.outputs.version }}
       publish: ${{ steps.mode.outputs.publish }}
@@ -275,7 +276,7 @@ jobs:
       - name: The feed offers this version
         run: |
           for _ in 1 2 3 4 5 6; do
-            if curl --fail --silent --show-error --location "$FEED" | grep -q "<sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>"; then
+            if grep -q "<sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>" <<<"$(curl --fail --silent --show-error --location "$FEED")"; then
               echo "ok  $FEED offers $VERSION"; exit 0
             fi
             sleep 10

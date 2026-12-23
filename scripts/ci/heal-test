@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# scripts/ci/heal against a stand-in for `gh`: which failed runs are run again, and which stay red. The rules lane runs it.
+#
+#   scripts/ci/heal-test
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+stub="$(mktemp -d)"; trap 'rm -rf "$stub"' EXIT
+cat >"$stub/gh" <<'GH'
+#!/usr/bin/env bash
+case "$*" in
+  *rerun-failed-jobs*) echo again >>"$STUB/reruns" ;;
+  *"/annotations "*) cat "$STUB/said-$(sed -E 's#.*check-runs/([0-9]+)/.*#\1#' <<<"$*")" 2>/dev/null ;;
+  *"/logs"*) cat "$STUB/log-$(sed -E 's#.*jobs/([0-9]+)/logs.*#\1#' <<<"$*")" 2>/dev/null ;;
+  *"/jobs?"*) filter=""; previous=""; for a in "$@"; do [ "$previous" = --jq ] && filter="$a"; previous="$a"; done; jq -r "$filter" "$STUB/jobs" ;;
+  *"/actions/runs/"*) echo "$STUB_STATE" ;;
+  *) echo "unexpected gh $*" >&2; exit 1 ;;
+esac
+GH
+chmod +x "$stub/gh"
+failed=0
+job() { printf '{"id":%s,"name":"%s","conclusion":"%s"}' "$1" "$2" "$3"; }
+expect() { # description, again|left, state, the jobs; the logs and annotations are written before
+  local got=left
+  rm -f "$stub/reruns"; printf '{"jobs":[%s]}' "$4" >"$stub/jobs"
+  env PATH="$stub:$PATH" STUB="$stub" STUB_STATE="$3" GITHUB_REPOSITORY=purlay/purlay-apple scripts/ci/heal 5 >"$stub/out" 2>&1 || got=error
+  [ ! -f "$stub/reruns" ] || got=again
+  if [ "$got" = "$2" ]; then echo "ok    $1"; else echo "FAIL  $1: $got, not $2 ($(tail -n 1 "$stub/out"))" >&2; failed=1; fi
+}
+echo "The hosted runner lost communication with the server." >"$stub/said-1"
+echo "2026-12-23T08:00:00.1Z curl: (56) Recv failure: Connection reset by peer" >"$stub/log-2"
+echo "2026-12-23T08:00:00.1Z ✘ Test everything() recorded an issue" >"$stub/log-3"
+{ cat "$stub/log-2"; echo "2026-12-23T08:00:01.1Z /a/B.swift:1:2: error: no such module"; } >"$stub/log-4"
+echo "2026-12-23T08:00:00.1Z Process completed with exit code 1." >"$stub/log-5"
+{ cat "$stub/log-2"; echo "2026-12-23T08:00:01.1Z FAIL: a second Swift package"; } >"$stub/log-6"
+expect "a lost runner" again "1 failure" "$(job 1 ios failure),$(job 9 verify failure)"
+expect "a network failure" again "1 failure" "$(job 2 packages failure)"
+expect "both at once" again "1 failure" "$(job 1 ios failure),$(job 2 packages failure)"
+expect "a failed test" left "1 failure" "$(job 3 packages failure)"
+expect "a lost runner beside a failed test" left "1 failure" "$(job 1 ios failure),$(job 3 packages failure)"
+expect "a compile error in a log that also has a network failure" left "1 failure" "$(job 4 ios failure)"
+expect "a broken rule in a log that also has a network failure" left "1 failure" "$(job 6 rules failure)"
+expect "a reason nobody knows" left "1 failure" "$(job 5 macos failure)"
+expect "a second attempt is the last" left "2 failure" "$(job 1 ios failure)"
+expect "a cancelled run" left "1 cancelled" "$(job 1 ios cancelled)"
+exit "$failed"

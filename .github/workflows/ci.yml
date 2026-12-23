@@ -10,7 +10,8 @@ on:
     types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
-  # Every night: main builds every lane, the simulator's included, so each day's compilation caches start warm.
+  # Every night, for a main that has not passed yet, or whose week has no compilation cache: otherwise there is nothing new to
+  # learn, and every lane is left out (scripts/ci/already-tested).
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
@@ -37,6 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
+      actions: read
       contents: read
       pull-requests: read
     outputs:
@@ -72,9 +74,20 @@ jobs:
             # A list that cannot be read (a diff too large for the API) is empty, and an empty list runs every lane.
             files="$(gh pr diff "$PR" --name-only --repo "$GITHUB_REPOSITORY")" || files=""
           fi
-          printf '%s\n' "$files" | scripts/ci/changes "$EVENT" | tee -a "$GITHUB_OUTPUT"
+          # What GitHub's record proves this very tree passed already is not run again; without a proof, everything runs.
+          case "$EVENT:$ACTION:$NEW_BASE" in
+            push:*) already="$(scripts/ci/already-tested push "$GITHUB_SHA")" ;;
+            schedule:*) already="$(scripts/ci/already-tested nightly "$GITHUB_SHA")" ;;
+            # Only the title or the text was edited. A pull request moved onto another branch is a new merge, so it is tested.
+            pull_request:edited:) already="$(scripts/ci/already-tested edited "$HEAD")" ;;
+            *) already="" ;;
+          esac
+          printf '%s\n' "$files" | ALREADY="$already" scripts/ci/changes "$EVENT" | tee -a "$GITHUB_OUTPUT"
         env:
           EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          NEW_BASE: ${{ github.event.changes.base.ref.from }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
           PR: ${{ github.event.pull_request.number }}
           GH_TOKEN: ${{ github.token }}
 
@@ -251,8 +264,8 @@ jobs:
       - name: The contract, the generated code and the generator
         run: scripts/verify generated
 
-  # The iOS tests on a simulator: on every push to main, every night and by hand, beside the other lanes, so that main's run (which
-  # a release requires, simulator included) ends as early as it can. The simulator boots after the build, not beside it
+  # The iOS tests on a simulator: on a push to main whose pull request had not finished them on the same tree, and by hand, beside
+  # the other lanes, so that main's run (which a release requires) ends as early as it can. The simulator boots after the build, not beside it
   # (scripts/verify says why). Its steps are `simulator-pr`'s too.
   simulator:
     needs: changes
@@ -309,11 +322,10 @@ jobs:
       contents: read
     steps: *simulator-steps
 
-  # A red simulator on main opens one issue labelled broken, or brings the open one up to date: never a second one.
-  simulator-red-on-main:
-    needs: simulator
-    # The simulator's own result: failure() is also true when `changes` failed and the simulator never ran.
-    if: always() && needs.simulator.result == 'failure' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+  # A lane that is red on main opens one issue labelled broken, or brings it up to date; the lane's next green run closes it.
+  main-health:
+    needs: [changes, security, rules, packages, ios, macos, generated, simulator]
+    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -324,9 +336,10 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: scripts/ci
-      - name: The one issue for a red simulator on main
-        run: scripts/ci/red-main-issue simulator
+      - name: One issue for each lane that is red on main
+        run: scripts/ci/main-health
         env:
+          NEEDS: ${{ toJSON(needs) }}
           GH_TOKEN: ${{ github.token }}
 
   # The one required check: every lane passed, or was skipped because `changes` said it was not needed. The simulator is not

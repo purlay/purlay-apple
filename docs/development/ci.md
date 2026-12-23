@@ -27,13 +27,14 @@ Every run shows the target and where the time went, on the run's summary page an
 
 | Workflow | When | What |
 |---|---|---|
-| `ci.yml` | every pull request to main, every push to main, nightly at 03:17 UTC, by hand | the lanes, and `verify` |
+| `ci.yml` | every pull request to main, every push to main, nightly at 03:17 UTC, by hand | the lanes, less what this very tree already passed ([below](#nothing-is-tested-twice)), and `verify` |
 | `ci-cancel.yml` | a pull request closed or merged | cancels that pull request's `ci.yml` run in flight (below) |
+| `ci-heal.yml` | a `ci.yml` run that failed on its first attempt | runs its failed jobs once more when only machines failed ([below](#what-heals-itself)) |
 | `release-macos.yml` | a `macos/v*` tag; by hand, `publish` off, for a rehearsal | [the Mac release](../runbooks/release-macos.md) |
 | `release-ios.yml` | an `ios/v*` tag; by hand | an unsigned Release archive, kept 14 days |
 | `contract-drift.yml` | Mondays 04:41 UTC, by hand | one issue when the server has released past the pin ([runbook](../runbooks/contract-drift.md)) |
 | `scorecard.yml` | every push to main, Mondays, by hand | the OpenSSF Scorecard, under Security → Code scanning |
-| `labels.yml` | a change to `.github/labels.yml`; every pull request | syncs the labels; labels a pull request by its paths |
+| `labels.yml` | a change to `.github/labels.yml`; every pull request | syncs the labels; labels a pull request by its paths (not a fork's: its token cannot write) |
 | `dependency-review.yml` | every pull request to main | GitHub's dependency review: refuses a pull request that adds a dependency with a known vulnerability of high severity or worse. Not required |
 | `dependabot-auto-merge.yml` | a Dependabot pull request | turns on auto-merge (squash) for a patch update; `verify` still decides |
 
@@ -43,19 +44,19 @@ Every run shows the target and where the time went, on the run's summary page an
 |---|---|---|---|---|
 | `changes` | Linux | always | each changelog keeps the template and each version follows it (`scripts/ci/changelog-versions`); the branch name (`scripts/check-branch`); the pull request's title as a conventional commit, because it becomes the squash commit (`scripts/ci/check-pr-title`, judged again when the title is edited); which lanes the change needs (`scripts/ci/changes`) | 5–10 s |
 | `security` | Linux | always, a documents-only pull request included | gitleaks over the whole history (`scripts/verify security`) | 5–8 s |
-| `rules` | Linux | any code change | `scripts/verify rules`: the architecture rules and their demonstration, actionlint and shellcheck at the versions `scripts/install-lint-tools` pins (digests checked), the strings, and the tests of CI's own scripts: the lanes (`changes-test`), the demonstration's verdicts (`enforcement-demo-verdicts-test`), the SDK's sentence calls checked on CI whatever Xcode is selected (`sentence-calls-ci-test`), a test run's summary (`test-summary-test`, `test-summary-injection-test`), the cache folder's trust (`cache-trust-folders-test`), the title (`check-pr-title-test`), the release gate (`release-gate-test`) and every job's condition (`job-conditions-test`) | 19–22 s, plus the tools' download |
+| `rules` | Linux | any code change | `scripts/verify rules`: the architecture rules and their demonstration, actionlint and shellcheck at the versions `scripts/install-lint-tools` pins (digests checked), the strings, and the tests of CI's own scripts: the lanes (`changes-test`), the demonstration's verdicts (`enforcement-demo-verdicts-test`), the SDK's sentence calls checked on CI whatever Xcode is selected (`sentence-calls-ci-test`), a test run's summary (`test-summary-test`, `test-summary-injection-test`), the cache folder's trust (`cache-trust-folders-test`), the title (`check-pr-title-test`), the release gate (`release-gate-test`), what need not run again (`already-tested-test`), what heals itself (`heal-test`, `main-health-test`) and every job's condition (`job-conditions-test`) | 19–22 s, plus the tools' download |
 | `packages` | `xcode-27` | any code change but the scripts and `Design/` alone | the layer rule (with the SDK's sentence calls checked against this Xcode, and the manifest cache trusted only in the user's own folder: `enforcement-cache-trust-test`), format, and every package test on macOS (`TestPlans/macOS.xctestplan`, targets side by side), the Mac screens drawn | 111–179 s |
 | `ios` | `xcode-27` | the package, `Config/`, the project or `Apps/iOS` change | the package and the iOS app built for the simulator (Debug; Debug and Release on main) | 75–143 s |
 | `macos` | `xcode-27` | the package, `Config/`, the project or `Apps/macOS` change | the Mac app built (Debug; Debug and Release on main), its ATS and entitlements checked | 68–122 s (main: more, unmeasured) |
 | `generated` | `xcode-27` | `Contract/`, `Tools/`, `Sources/*/Generated` or their scripts change | the pinned bundle, `scripts/generate --check`, the generator's tests | 57–100 s |
-| `simulator` | `xcode-27` | every push to main, nightly, by hand: beside the other lanes | the tests that need iOS (`TestPlans/iOS.xctestplan`: `PurlayTests`, `PurlayUITests`, `PurlayDesignTests`), built for testing, then the simulator booted, then tested without building. A release requires it on main | 369–594 s: over the target (below) |
+| `simulator` | `xcode-27` | a push to main whose pull request had not finished it on the same tree, and by hand: beside the other lanes | the tests that need iOS (`TestPlans/iOS.xctestplan`: `PurlayTests`, `PurlayUITests`, `PurlayDesignTests`), built for testing, then the simulator booted, then tested without building. A release requires it on main, or the pull request's on the same tree | 369–594 s: over the target (below) |
 | `simulator (pull request)` (`simulator-pr`) | `xcode-27` | a pull request that changes `Apps/iOS`, `Sources/PurlayDesign`, `Tests/PurlayDesignTests`, `TestPlans/iOS.xctestplan` or the simulator's scripts, **once `verify` has passed** | the same steps as `simulator` (one YAML anchor, `simulator-steps`; `scripts/ci/job-conditions-test` holds the two jobs' runner, timeout and permissions equal). **Not required**; cancelled when the pull request is merged or closed | as `simulator`, after `verify` (run 45935368669: `verify` green 03:47:58, this job 03:48:54–03:56:31, 55 tests, 0 failed; every lane ran in that run, so the case its status function exists for, an iOS-only change with lanes skipped before `verify`, is held by `job-conditions-test` and not yet seen on a run: the first such pull request shows it) |
-| `simulator-red-on-main` | Linux | the simulator failed on main | opens the one issue labelled `broken`, or brings the open one up to date (`scripts/ci/red-main-issue`) | 5–10 s |
+| `main-health` | Linux | every run on main, after every lane | for each lane that is red, one issue labelled `broken`, opened or brought up to date, and closed when the lane is green again (`scripts/ci/main-health`) | 5–10 s |
 | `verify` | Linux | always, after every lane but the simulator | the timing summary; every lane passed or was not needed (`scripts/ci/verify-needs`) | 5–10 s |
 
 The exact mapping from paths to lanes is `scripts/ci/changes`, which a person can run: `git diff --name-only main | scripts/ci/changes
 pull_request`. A path it does not know runs every lane; a workflow, the `Makefile`, `scripts/verify` or `scripts/ci` runs every lane;
-any event but a pull request runs every lane, so main always checks and caches everything. A workflow, the `Makefile`,
+any event but a pull request runs every lane, less what the tree already passed (next section). A workflow, the `Makefile`,
 `scripts/verify` or `scripts/ci` alone runs every lane but the simulator; `scripts/ci/changes-test`, run by `rules`, holds the
 mapping to the cases that matter.
 
@@ -74,9 +75,41 @@ nothing else: `permissions: {}`, nothing checked out, one job whose name is no r
 `ci.yml`, because that run would post every job's check onto the pull request's head, skipped, `verify`'s included; a skipped
 check counts as passed, so a reopened pull request (or Dependabot's auto-merge after a reopen) would read as green until its new
 run's `verify` existed. Cancelling on a merge is not yet seen on a run. A fork's pull request is the exception: its `ci-cancel.yml` run, like every workflow a fork starts, waits for an approval (*Require approval for all external contributors*, [settings.md](../../.github/settings.md)) that nobody gives to a closed pull request, so a fork's simulator run keeps its runner to the end, 6–10 minutes. That is accepted: `pull_request_target` would cancel it, at the price of running with the repository's token on a fork's event. A person who wants its result before merging waits for it; nothing makes them. A change can
-therefore merge with the iOS tests red; main's run catches it on the push, `simulator-red-on-main` opens (or updates) one
+therefore merge with the iOS tests red; main's run catches it on the push, `main-health` opens (or updates) one
 `broken` issue, and no release ships from a commit whose main run, simulator included, did not pass
 ([releasing.md](releasing.md#what-every-release-workflow-does-first-the-gate)). Whoever reads that issue fixes main first.
+
+## Nothing is tested twice
+
+`scripts/ci/already-tested` asks GitHub's own record which lanes this very tree has passed, and `changes` leaves those out. It needs
+a proof; an unanswered question, or any doubt, runs every lane.
+
+| Run | Left out | The proof |
+|---|---|---|
+| a push to main | `packages`, `generated`, `simulator` | the pull request's head contained the commit main stood on and has the merged tree, so its run tested these files |
+| the night | everything | main already passed on this commit, and this week's compilation caches are saved |
+| a pull request whose title or text was edited | every lane its head passed | that run |
+
+- **Main always builds `ios` and `macos`:** there it also builds Release, which no pull request does, and a release relies on that.
+- **The first merge of a day runs everything**, because main saves each lane's compilation cache once a day; so does each week's
+  first night, which also meets a new runner image.
+- **The release gate asks for the same proof again** when main's run left the simulator out (`scripts/ci/release-gate`).
+
+Before this, the nightly run tested one unchanged commit 12 times and another 7 (December 2026), and each merge repeated its pull
+request's package and simulator tests.
+
+## What heals itself
+
+| What happened | What is done |
+|---|---|
+| a simulator that would not boot, or a download that did not arrive | the step runs once more on the spot (`scripts/ci/retry-infra`) |
+| every failed job of a run was the machine's fault, a lost runner included | the failed jobs run once more on new machines (`scripts/ci/heal`) |
+| a lane is red on main | one issue, closed by the lane's next green run (`scripts/ci/main-health`) |
+| a night's run failed or was cancelled | the next night tests that commit again |
+
+A failed test, a compile error or a broken rule is never run again (`scripts/ci/failure-signatures`): a flaky test stays visible
+([runbook](../runbooks/flaky-test.md)). A pull request merges by itself once `verify` passes when its author turns auto-merge on
+(`gh pr merge --auto --squash`).
 
 ## Where a pull request's time goes
 
@@ -202,12 +235,12 @@ release resolves the same code; Dependabot does not read the project's packages,
 ## Hardening
 
 - Top-level `permissions: {}`; each job asks for what it uses (`contents: read` for most; `pull-requests: read` for `changes`;
-  `actions: read` for the summary; `issues: write` for `simulator-red-on-main` alone). No job of `ci.yml` can write to the code.
+  `actions: read` for the summary; `issues: write` for `main-health` alone). No job of `ci.yml` can write to the code.
 - Every action is pinned by its full commit, with the version in a comment; Dependabot proposes updates weekly.
 - `persist-credentials: false` on every checkout: no later step holds the token in `.git/config`.
 - Inputs a person controls (branch names, pull request fields) reach a script through `env:`, never by `${{ }}` inside `run:`.
-- No `pull_request_target` checks out or runs a pull request's code; `labels.yml` uses it only for the labeler, which reads the
-  list of changed paths.
+- No workflow uses `pull_request_target`, which GitHub refuses on public repositories by default.
+- `ci-heal.yml` holds `actions: write` and runs main's copy of `scripts/ci/heal`; it checks out nothing of the run it judges.
 - A pull request from a fork needs approval before its workflows run (`.github/settings.md`).
 - `scripts/ci/retry-infra` runs a step once more only when the log shows the machine failed (a simulator that would not boot, a
   download that did not arrive), never when a test failed, and says so as a warning on the run.
@@ -229,4 +262,4 @@ release resolves the same code; Dependabot does not read the project's packages,
 - **A change that makes the check slower** says why in its description, with the run's times.
 - **A new lane** is a job that `verify` needs and `scripts/ci/changes` maps, or it is not checked. The simulator is the one
   exception: main and the release gate check it, `verify` does not wait for it, and on a pull request it waits for `verify`.
-- **A `broken` issue:** main's simulator is red. Fix main before anything else; until it is green no release can ship.
+- **A `broken` issue:** a lane is red on main. Fix main before anything else; until it is green no release can ship.

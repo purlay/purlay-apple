@@ -37,7 +37,8 @@ CI already passed.
 ## What every release workflow does first: the gate
 
 `scripts/ci/release-gate` refuses to go on unless the tag is `<platform>/v` plus the configured version, the changelog has that
-version's section, and **the tagged commit has a successful `ci.yml` run on main whose `simulator` job passed** (both read from
+version's section, and **the tagged commit has a successful `ci.yml` run on main whose `simulator` job passed, or was left out because the pull request
+passed it on the same tree** (both read from
 the GitHub API: no pull request waits for the simulator, so main's run is where a release learns the iOS tests passed). A run by hand that
 is not on a tag is a rehearsal: the tag and CI conditions become warnings, and nothing is published.
 

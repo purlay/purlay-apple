@@ -49,7 +49,8 @@ grep -qE "^## \[$(printf '%s' "$version" | sed 's/\./\\./g')\] — [0-9]{4}-[0-9
   || condition "$changelog has not dated $version: scripts/version ship $platform, in a pull request"
 
 # The run main made for this commit succeeded, and its simulator lane with it: no pull request waits for the simulator, so main's
-# run is where a release learns the iOS tests passed. Skipped is not passed: on a push to main every lane runs.
+# run is where a release learns the iOS tests passed. Skipped is passed only with the proof that let main leave it out: the pull
+# request ran it on this very tree (scripts/ci/already-tested), asked again here.
 run="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&branch=main&event=push&status=success&per_page=1" \
   --jq '.workflow_runs[0].id // ""')" || fail "the CI runs of $GITHUB_SHA could not be read"
 if [ -z "$run" ]; then
@@ -60,6 +61,8 @@ else
     --jq '[.jobs[] | select(.name == "simulator") | .conclusion] | first // "missing"')" || fail "the jobs of run $run could not be read"
   if [ "$simulator" = success ]; then
     echo "ok  its simulator lane passed"
+  elif [ "$simulator" = skipped ] && grep -qx simulator <<<"$(scripts/ci/already-tested tree "$GITHUB_SHA")"; then
+    echo "ok  the simulator lane passed on this very tree, in the pull request"
   else
     condition "the simulator lane of run $run is '$simulator', not success: a release needs main's iOS tests to have passed"
   fi

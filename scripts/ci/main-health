@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""One open issue, labelled broken, for each lane that is red on main; closed by itself when the lane is green again.
+
+Usage: NEEDS='${{ toJSON(needs) }}' scripts/ci/main-health      (GH_TOKEN, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_SHA)
+
+A lane that failed opens its issue, or brings the open one up to date, so a lane that stays red never opens a second one. A lane
+that passed, or was left out because this tree had passed it already (`changes` said false), closes its issue. A lane that was
+cancelled, or skipped for another reason, says nothing either way.
+"""
+import json
+import os
+import subprocess
+import sys
+
+LABEL = "broken"
+
+
+def gh(*arguments: str) -> str:
+    done = subprocess.run(["gh", *arguments, "--repo", os.environ["GITHUB_REPOSITORY"]], capture_output=True, text=True)
+    if done.returncode != 0:
+        sys.exit(f"FAIL: gh {' '.join(arguments[:2])}: {done.stderr.strip()}")
+    return done.stdout
+
+
+def main() -> None:
+    needs = json.loads(os.environ["NEEDS"])
+    wanted = needs.get("changes", {}).get("outputs", {})
+    server = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
+    run = f"{server}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+    # The repository's issue list, not the search, which is indexed with a delay: a second red run would open a second issue.
+    listed = json.loads(gh("issue", "list", "--label", LABEL, "--state", "open", "--limit", "100", "--json", "number,title"))
+    numbers = {issue["title"]: str(issue["number"]) for issue in listed}
+    for lane, job in sorted(needs.items()):
+        title, result = f"The {lane} lane is red on main", job.get("result")
+        number = numbers.get(title)
+        if result == "failure":
+            body = (f"The `{lane}` lane of CI failed on main.\n\n- Latest red run: {run}\n- Commit: {os.environ['GITHUB_SHA']}\n\n"
+                    "No release can ship until it is green again (`scripts/ci/release-gate`). Read the run's summary for the phase "
+                    "that failed. A machine's failure is run again by itself (`scripts/ci/heal`), and this issue closes by itself "
+                    "when the lane passes on main.")
+            if number:
+                gh("issue", "edit", number, "--body", body)
+                print(f"{lane}: red, brought #{number} up to date")
+            else:
+                # The label is in .github/labels.yml; made here too, in case main went red before the labels were synced.
+                gh("label", "create", LABEL, "--force", "--color", "b60205", "--description", "A lane is red on main")
+                gh("issue", "create", "--title", title, "--label", LABEL, "--body", body)
+                print(f"{lane}: red, opened an issue")
+        elif number and (result == "success" or (result == "skipped" and wanted.get(lane) == "false")):
+            gh("issue", "close", number, "--comment", f"Green again on main: {run}")
+            print(f"{lane}: green, closed #{number}")
+
+
+if __name__ == "__main__":
+    main()
