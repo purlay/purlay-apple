@@ -32,6 +32,8 @@ struct PrivacyManifestTests {
             Set(types) == [
                 "NSPrivacyCollectedDataTypeName", "NSPrivacyCollectedDataTypeEmailAddress",
                 "NSPrivacyCollectedDataTypeUserID", "NSPrivacyCollectedDataTypeOtherUserContent",
+                "NSPrivacyCollectedDataTypeEmailsOrTextMessages", "NSPrivacyCollectedDataTypePhotosorVideos",
+                "NSPrivacyCollectedDataTypeDeviceID",
             ])
         for entry in collected {
             #expect(entry["NSPrivacyCollectedDataTypeTracking"] as? Bool == false)

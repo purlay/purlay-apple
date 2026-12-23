@@ -210,6 +210,8 @@ final class FakeServer: HTTPTransport {
         var versions: [String: [MessageVersion]] = [:]
         var deviceSessions: [DeviceSession] = []
         var endedSessions: [String] = []
+        /// What `GET /api/instance` answers; nil is a server that cannot say.
+        var instance: InstanceInfo?
     }
 
     let state = Mutex(State())
@@ -470,6 +472,9 @@ final class FakeServer: HTTPTransport {
         switch (request.method, path) {
         case ("GET", "/api/client"):
             return json(snapshot.infoStatus, snapshot.clientInfo)
+        case ("GET", "/api/instance"):
+            guard let instance = snapshot.instance else { return json(500, "{}") }
+            return json(200, Self.encoded(instance))
         case ("POST", "/api/native/token"):
             if snapshot.tokenStatus != 204 {
                 return json(snapshot.tokenStatus, #"{"error":{"code":"NATIVE_CODE_NOT_FOUND","message":"x"}}"#)

@@ -153,7 +153,8 @@ jobs:
           path: ${{ env.PURLAY_CACHE_DIR }}
           key: ${{ steps.keys.outputs.key }}
 
-  # The package and the iOS app, built for the simulator.
+  # The package and the iOS app, built for the simulator: Debug for a pull request; Debug and Release on main, because an
+  # optimised build can fail to link where Debug does not, and a release trusts main's run.
   ios:
     needs: changes
     if: needs.changes.outputs.ios == 'true'
@@ -161,6 +162,8 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+    env:
+      CONFIGURATIONS: ${{ github.ref == 'refs/heads/main' && 'Debug Release' || 'Debug' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -180,7 +183,7 @@ jobs:
             ${{ steps.keys.outputs.this_week }}
             ${{ github.ref != 'refs/heads/main' && steps.keys.outputs.last_week || '' }}
       - name: Build for iOS
-        run: scripts/verify ios
+        run: scripts/verify ios "$CONFIGURATIONS"
       # Main keeps it; so does a pull request that found nothing at all to restore (main not yet warm, or a new Xcode), so that
       # its next push is warm. GitHub scopes a pull request's cache to that pull request: no other branch can read it.
       - name: Keep the compilation cache

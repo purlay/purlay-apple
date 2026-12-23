@@ -27,6 +27,8 @@ struct AccountSheet: View {
     @State private var quietStartDate = QuietHoursClock.date(minutes: 22 * 60)
     @State private var quietEndDate = QuietHoursClock.date(minutes: 8 * 60)
 
+    @State private var serverLinks: ServerLinks?
+
     private var model: AppModel { sessions.active }
 
     var body: some View {
@@ -88,6 +90,7 @@ struct AccountSheet: View {
                 await model.loadQuietHours()
                 syncQuietDates()
             }
+            .task { serverLinks = await model.serverLinks() }
             // An alert and not a popover, so Cancel is always there to see.
             .alert(Text(Words.signOutOfPurlay), isPresented: $confirmingSignOutChoice) {
                 Button(role: .destructive) {
@@ -525,6 +528,22 @@ struct AccountSheet: View {
         }
     }
 
+    /// A row that opens an address the server publishes; no row while it publishes none.
+    @ViewBuilder
+    private func linkRow(_ url: URL?, _ title: LocalizedStringResource, systemImage: String) -> some View {
+        if let url {
+            Button {
+                openURL(url)
+            } label: {
+                Label {
+                    Text(title)
+                } icon: {
+                    Image(systemName: systemImage)
+                }
+            }
+        }
+    }
+
     private var aboutSection: some View {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0"
         return Section {
@@ -551,35 +570,9 @@ struct AccountSheet: View {
                     }
                 }
             }
-            if let origin = model.webFrontDoor {
-                Button {
-                    openURL(origin.appending(path: "privacy"))
-                } label: {
-                    Label {
-                        Text(Words.privacyPolicy)
-                    } icon: {
-                        Image(systemName: "hand.raised")
-                    }
-                }
-                Button {
-                    openURL(origin.appending(path: "terms"))
-                } label: {
-                    Label {
-                        Text(Words.termsOfService)
-                    } icon: {
-                        Image(systemName: "doc.text")
-                    }
-                }
-                Button {
-                    openURL(origin)
-                } label: {
-                    Label {
-                        Text(Words.getSupport)
-                    } icon: {
-                        Image(systemName: "lifepreserver")
-                    }
-                }
-            }
+            linkRow(serverLinks?.privacy, Words.privacyPolicy, systemImage: "hand.raised")
+            linkRow(serverLinks?.terms, Words.termsOfService, systemImage: "doc.text")
+            linkRow(serverLinks?.support, Words.getSupport, systemImage: "lifepreserver")
         } header: {
             Text(Words.aboutThisApp)
         }

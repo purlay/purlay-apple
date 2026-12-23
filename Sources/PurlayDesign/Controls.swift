@@ -194,17 +194,20 @@ private struct DimWhenInactiveModifier: ViewModifier {
     }
 }
 
-extension ToolbarContent {
-    /// Removes the shared glass background pill behind a custom avatar button on iOS 26 and tightens margins on iOS 27+.
-    @ToolbarContentBuilder
-    public func purlayToolbarAvatarChrome() -> some ToolbarContent {
+extension View {
+    /// Adds the bar item that is a person's avatar, without the shared glass pill behind it on iOS 26 and with the bar's
+    /// margins tightened on iOS 27 and later.
+    ///
+    /// The OS version is asked about here, on the view, and never inside a `ToolbarContentBuilder`: an `#available` there needs
+    /// a SwiftUI symbol the iOS 27.2 SDK does not export, and an optimised build then fails to link.
+    @ViewBuilder
+    public func purlayAvatarToolbar(@ToolbarContentBuilder _ avatar: () -> some ToolbarContent) -> some View {
         if #available(iOS 27, macOS 27, *) {
-            sharedBackgroundVisibility(.hidden)
-                .contentMarginsRemoved()
+            toolbar { avatar().sharedBackgroundVisibility(.hidden).contentMarginsRemoved() }
         } else if #available(iOS 26, macOS 26, *) {
-            sharedBackgroundVisibility(.hidden)
+            toolbar { avatar().sharedBackgroundVisibility(.hidden) }
         } else {
-            self
+            toolbar(content: avatar)
         }
     }
 }
