@@ -29,7 +29,16 @@ def inline(text: str) -> str:
 def render(body: str, version: str) -> str:
     blocks = []
     in_list = False
+    # A bullet or a paragraph may be wrapped: a bullet's further lines are indented by two spaces, a paragraph's are not.
+    joined = []
     for line in body.splitlines():
+        wrapped_bullet = line.startswith("  ") and line.strip() and joined and joined[-1].startswith("- ")
+        wrapped_paragraph = line[:1].isalnum() and joined and joined[-1][:1].isalnum()
+        if wrapped_bullet or wrapped_paragraph:
+            joined[-1] += " " + line.strip()
+        else:
+            joined.append(line)
+    for line in joined:
         if not line.startswith("- ") and in_list:
             blocks.append("</ul>")
             in_list = False

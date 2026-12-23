@@ -15,4 +15,11 @@ for pair in Config/iOS.xcconfig:Apps/iOS/CHANGELOG.md Config/macOS.xcconfig:Apps
     echo "FAIL: $config states $version, and $changelog has no '## [$version]' section" >&2; failed=1
   fi
 done
+# The Mac's section is also its release notes: what cannot be rendered would stop the release at its gate.
+version="$(sed -n 's/^MARKETING_VERSION = //p' Config/macOS.xcconfig)"
+if scripts/release-notes "$version" "$(mktemp -d)" >/dev/null; then
+  echo "ok  the Mac's notes for $version can be published"
+else
+  echo "FAIL: scripts/release-notes cannot publish the Mac's $version section" >&2; failed=1
+fi
 exit "$failed"

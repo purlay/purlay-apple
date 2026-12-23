@@ -14,15 +14,19 @@ to the tests and 357 s to a cold signed build, and notarization took 35 s).
 - A release does not run the tests again. It refuses a commit whose CI run on main did not succeed, builds Release from the
   compilation cache main keeps warm, and does only what a release adds: sign, notarize, staple, sign the appcast, publish, and
   attest the archive's provenance.
-- Signing material lives only in the `release` environment, which needs the owner's approval for each run; the job that
+- A release is signed only in the `release` environment, which needs the owner's approval for each run; the job that
   publishes holds no secret; the job that signs cannot write to the repository. Notarization uses an App Store Connect API key.
+- The owner's Macs hold the same credentials in their keychains, installed by `scripts/signing` from one encrypted disk image in
+  the owner's iCloud Drive, whose passphrase is kept apart from it. It is the backup, and it signs what is not a release.
 - The Mac's update feed is one address, stated once in `Config/macOS.xcconfig` (`PURLAY_UPDATE_FEED_URL`); a release fails
   unless the built app reads it. The stable feed is `https://updates.purlay.app/macos/appcast.xml`, served by this repository's
   GitHub Pages.
 - Release tags cannot be moved or deleted: a wrong release is superseded by the next patch version.
 - iOS, until Q-001: the tag makes an unsigned Release archive, kept as a workflow artefact, so the path stays working.
 
-**Rejected.** *One version and tag for both platforms:* they ship on different channels and schedules. *Re-running every lane at
+**Rejected.** *Leaving each Mac to iCloud Keychain:* it syncs passwords, not a certificate's private key. *A new certificate per
+Mac:* a team has few Developer ID certificates. *The credentials in a private repository:* one leaked token would give them away
+with their history. *One version and tag for both platforms:* they ship on different channels and schedules. *Re-running every lane at
 release:* minutes of repeated work for a commit that already passed. *The run number as the build number:* it restarts with a new
 workflow or repository; the commit count does not. *Xcode Cloud now:* it cannot publish the Sparkle feed or a GitHub release; the
 checked-in project keeps it possible later. *The feed at a GitHub releases address:* "latest" follows whichever release is newest,
