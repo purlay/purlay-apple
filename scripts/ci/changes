@@ -40,6 +40,8 @@ lanes_for() {
     scripts/ci/boot-simulator | scripts/ci/simulator-destination) echo "rules simulator" ;;
     .github/workflows/* | Makefile | scripts/verify | scripts/ci/*) echo "rules packages ios macos generated" ;;
     Sources/*/Generated/* | Contract/* | Tools/* | scripts/generate | scripts/contract | scripts/prepare-contract) echo "rules packages ios macos generated" ;;
+    # The App Store listing is not built into the app; the rules lane checks that its texts fit.
+    Apps/iOS/Store/*) echo "rules" ;;
     Apps/iOS/*) echo "rules packages ios simulator" ;;
     Apps/macOS/*) echo "rules packages macos" ;;
     Sources/PurlayDesign/*) echo "rules packages ios macos simulator" ;;
@@ -56,6 +58,8 @@ lanes_for() {
     # Read by scripts/enforcement alone (logo-swift also by scripts/icon, whose output is Swift and mapped as such).
     scripts/lib/* | scripts/logo-swift) echo "rules" ;;
     scripts/sign-release | scripts/release-notes) echo "rules macos" ;;
+    # Run by the release workflows alone; the rules lane lints them and runs scripts/ci/app-store-test.
+    scripts/app-store | scripts/archive-ios | scripts/version | scripts/signing) echo "rules" ;;
     *) echo all ;;
   esac
 }

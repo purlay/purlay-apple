@@ -99,7 +99,7 @@ does not register its token yet, FR-030) and a local store for cold start (A-003
 | Screens | `Apps/iOS/App`: one screen per phase of `AppModel`, decided from a pure value (`RootScreen`) | `Sources/PurlayMacUI`, every screen and control; the app target is a shell of scenes, commands and system adapters |
 | Design | `PurlayDesign` | `PurlayMacUI`'s `TokenBinding` and `NativePalette`, until it moves onto `PurlayDesign` |
 | Sentences | `Apps/iOS/App/Root/Words.swift` and `Apps/iOS/App/Resources/Localizable.xcstrings`; the engine's from `PurlayWords` | `Sources/PurlayMacUI/Strings.swift` and `Apps/macOS/App/Resources/Localizable.xcstrings`; the engine's from `PurlayWords` |
-| Distribution | none yet (TD-005); `release-ios.yml` makes an unsigned archive | Developer ID, notarized, Sparkle (`Apps/macOS/App/Updates`) |
+| Distribution | TestFlight, then the App Store (`release-ios.yml`, `submit-ios.yml`); nothing is submitted yet (TD-005) | Developer ID, notarized, Sparkle (`Apps/macOS/App/Updates`) |
 
 The Mac app outlives its last window (`applicationShouldTerminateAfterLastWindowClosed` is false), so the socket stays open and a
 notice can arrive; work that must survive a closed window starts in the app, not in a view's `.task`.

@@ -37,6 +37,8 @@ expect pull_request "Tests/PurlayKitTests/EngineTests.swift,docs/x.md" "rules pa
 expect pull_request "TestPlans/macOS.xctestplan" "rules packages"
 expect pull_request ".github/workflows/ci.yml,scripts/verify,scripts/ci/summary,Makefile" "rules packages ios macos generated"
 expect pull_request "Apps/macOS/App/PurlayApp.swift" "rules packages macos"
+expect pull_request "scripts/app-store,scripts/archive-ios,scripts/version,scripts/signing" "rules"
+expect pull_request "Apps/iOS/Store/listing.json" "rules"
 # A path no rule knows runs every lane.
 expect pull_request "Somewhere/new.swift" "$every"
 # What this very tree passed already is left out, whatever the event; nothing else is.

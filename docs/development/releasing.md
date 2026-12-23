@@ -9,10 +9,10 @@ CI already passed.
 | Version | `MARKETING_VERSION` in `Config/macOS.xcconfig` | `MARKETING_VERSION` in `Config/iOS.xcconfig` |
 | Changelog | `Apps/macOS/CHANGELOG.md` (it is also the release notes, rendered by `scripts/release-notes`) | `Apps/iOS/CHANGELOG.md` |
 | Tag | `macos/vX.Y.Z` | `ios/vX.Y.Z` |
-| Workflow | `release-macos.yml`: signed, notarized, stapled, a signed Sparkle appcast, a GitHub release, the stable feed | `release-ios.yml`: an unsigned Release archive (until TD-005) |
-| Runbook | [release-macos.md](../runbooks/release-macos.md) | below |
+| Workflow | `release-macos.yml`: signed, notarized, stapled, a signed Sparkle appcast, a GitHub release, the stable feed | `release-ios.yml`: signed, checked, uploaded to TestFlight; then `submit-ios.yml`: the same build to App Review |
+| Runbook | [release-macos.md](../runbooks/release-macos.md) | [release-ios.md](../runbooks/release-ios.md) |
 | Expected time | 4–6 minutes from the tag, after the environment is approved | 3–5 minutes |
-| Blocker | TD-019: no release until the stable feed answers (owner: DNS for `updates.purlay.app`; [runbook](../runbooks/mac-update-feed.md)) | TD-005 |
+| Blocker | TD-019: no release until the stable feed answers (owner: DNS for `updates.purlay.app`; [runbook](../runbooks/mac-update-feed.md)) | TD-005: what App Review still lacks |
 
 ## Versions, changelogs and build numbers
 
@@ -42,23 +42,18 @@ passed it on the same tree** (both read from
 the GitHub API: no pull request waits for the simulator, so main's run is where a release learns the iOS tests passed). A run by hand that
 is not on a tag is a rehearsal: the tag and CI conditions become warnings, and nothing is published.
 
-## The iPhone and iPad app, until its upload is built
+## The iPhone and iPad app: TestFlight, then App Review
 
-How it will ship is decided ([0013](../decisions/0013-the-app-store-build-has-its-own-licence.md)): TestFlight, then the same build
-to App Review, live when Apple approves it. The upload is not built yet (TD-005). Meanwhile an `ios/vX.Y.Z` tag on a commit that passed CI makes an
-unsigned Release archive for `generic/platform=iOS`, kept as the run's artefact for 14 days with its digest; *Actions → Release
-iOS → Run workflow* rehearses the same from any branch. The archive is a proof that the release path works, not something to
-install.
-
-```sh
-git switch main && git pull
-git tag ios/vX.Y.Z && git push origin ios/vX.Y.Z
-```
+Two workflows, because a person tries the build between them. `release-ios.yml` runs on the tag: `scripts/archive-ios` archives, signs
+and exports the app, and reads from the finished package that push is set for production, no debugger may attach, transport
+security is not relaxed, and the privacy manifest and the encryption answer are there; `scripts/app-store` then has Apple check
+the package and uploads it. `submit-ios.yml` runs by hand from the same tag, so it submits exactly the build that was tried. It
+submits nothing while the listing lacks something App Review asks for ([release-ios.md](../runbooks/release-ios.md)).
 
 ## The `release` environment
 
-The Mac's signing material exists only as secrets of the `release` environment, which requires the owner's approval for each
-run and accepts only `main` and `macos/v*` tags ([.github/settings.md](../../.github/settings.md)):
+The signing material reaches a workflow only as secrets of the `release` environment, which requires the owner's approval for each
+run and accepts only `main`, `macos/v*` and `ios/v*` tags ([.github/settings.md](../../.github/settings.md)):
 
 | Secret | What |
 |---|---|
@@ -67,6 +62,9 @@ run and accepts only `main` and `macos/v*` tags ([.github/settings.md](../../.gi
 | `APP_STORE_CONNECT_API_KEY_P8` | an App Store Connect API key for notarization (the `.p8` file, base64), Developer role |
 | `APP_STORE_CONNECT_KEY_ID` | that key's id |
 | `APP_STORE_CONNECT_ISSUER_ID` | the issuer id of the team's keys |
+| `IOS_CERTIFICATE_P12`, `IOS_CERTIFICATE_PASSWORD` | the Apple Distribution certificate and key, PKCS#12, base64; its password |
+| `IOS_PROVISIONING_PROFILE` | the App Store profile of `dev.purlay.ios`, base64 |
+| `APP_STORE_SUBMIT_KEY_P8`, `APP_STORE_SUBMIT_KEY_ID` | a second API key, App Manager role: the upload and the submission |
 | `SPARKLE_PRIVATE_KEY` | Sparkle's EdDSA private key; its public half is `SUPublicEDKey` in `Apps/macOS/Info.plist` |
 
 The job that uses them builds and signs, and cannot write to the repository; the job that publishes holds no secret. The keychain

@@ -43,7 +43,7 @@ closed.
 
 | Platform | Floor | Built with | Distribution |
 |---|---|---|---|
-| iPhone and iPad (one app) | iOS 18 | the iOS 27 SDK; Liquid Glass from iOS 26, a system material before | Not yet: its upload is not built (TD-005) |
+| iPhone and iPad (one app) | iOS 18 | the iOS 27 SDK; Liquid Glass from iOS 26, a system material before | TestFlight, then the App Store; not submitted yet (TD-005) |
 | Mac | macOS 26, Apple silicon only | the macOS 27 SDK | Developer ID, notarized, updated by Sparkle |
 
 Apple Watch (inside the iOS app) and Vision Pro (running the iPad app) are later; the structure makes room for both

@@ -25,7 +25,7 @@ to the tests and 357 s to a cold signed build, and notarization took 35 s).
   unless the built app reads it. The stable feed is `https://updates.purlay.app/macos/appcast.xml`, served by this repository's
   GitHub Pages.
 - Release tags cannot be moved or deleted: a wrong release is superseded by the next patch version.
-- iOS, until its upload is built (TD-005): the tag makes an unsigned Release archive, kept as a workflow artefact, so the path stays working.
+- iOS: the tag uploads a signed build to TestFlight; a second run, started by hand from the same tag, submits that build to App Review.
 
 **Rejected.** *Leaving each Mac to iCloud Keychain:* it syncs passwords, not a certificate's private key. *A new certificate per
 Mac:* a team has few Developer ID certificates. *The credentials in a private repository:* one leaked token would give them away
