@@ -9,6 +9,7 @@ import importlib.machinery
 import importlib.util
 import os
 import sys
+import tempfile
 
 sys.dont_write_bytecode = True
 path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app-store")
@@ -43,6 +44,33 @@ CASES = [
 ]
 
 
+def png(width: int, height: int, colour: int = 2) -> bytes:
+    return b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR" + width.to_bytes(4, "big") + height.to_bytes(4, "big") + bytes([8, colour, 0, 0, 0])
+
+
+def pictures_are_judged() -> bool:
+    """A folder with every picture is read in order; a wrong size, a transparent one and a missing one stop it before anything is sent."""
+    cases = [("every picture there", {}, None), ("a picture of the wrong size", {"en/iphone/2.png": png(1290, 2796)}, "2.png: (1290, 2796)"),
+             ("a transparent picture", {"en/ipad/1.png": png(2752, 2064, 6)}, "without transparency"),
+             ("no picture for a device", {"en/ipad/1.png": None}, "en/ipad: 0 pictures")]
+    fine = True
+    for label, changes, says in cases:
+        with tempfile.TemporaryDirectory() as folder:
+            for name, data in {"en/iphone/2.png": png(1320, 2868), "en/iphone/1.png": png(1320, 2868), "en/ipad/1.png": png(2752, 2064), **changes}.items():
+                os.makedirs(os.path.join(folder, os.path.dirname(name)), exist_ok=True)
+                if data:
+                    with open(os.path.join(folder, name), "wb") as file:
+                        file.write(data)
+            try:
+                read = app_store.read_pictures(folder, ["en"])
+                good = says is None and [name for name, _ in read["en", "iphone"]] == ["1.png", "2.png"]
+            except SystemExit as stop:
+                good = says is not None and says in str(stop)
+        fine &= good
+        print(f"{'ok  ' if good else 'FAIL'}  {label}")
+    return fine
+
+
 def main() -> None:
     failed = bool(app_store.missing(GOOD))
     print(f"{'FAIL' if failed else 'ok  '}  a complete listing: {app_store.missing(GOOD) or 'nothing missing'}")
@@ -63,6 +91,7 @@ def main() -> None:
     good = not long and app_store.too_long(listing) == ["tr: subtitle is 31 characters, more than 30"]
     failed |= not good
     print(f"{'ok  ' if good else 'FAIL'}  the listing's texts fit, and a long one is refused {long or ''}")
+    failed |= not pictures_are_judged()
     # DER writes a number without its leading zeros, and with one more when the first bit is set.
     der = bytes([0x30, 0x46, 2, 33, 0]) + b"\xff" * 32 + bytes([2, 31]) + b"\x01" * 31
     good = app_store.raw_signature(der) == b"\xff" * 32 + b"\0" + b"\x01" * 31

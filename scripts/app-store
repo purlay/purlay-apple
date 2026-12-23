@@ -2,6 +2,9 @@
 """The iPhone and iPad app in App Store Connect: what is missing, the upload to TestFlight, and the submission to App Review.
 
 Usage: scripts/app-store listing VERSION           write Apps/iOS/Store/listing.json to the version's page, which it makes or renames
+       scripts/app-store pictures VERSION FOLDER   put FOLDER/LANGUAGE/iphone|ipad/*.png there in place of the pictures it has
+       scripts/app-store review VERSION FILE       the reviewer's notes from Apps/iOS/Store/review-notes.txt, and from FILE, which
+                                                   stays out of the repository, the contact and the demo account
        scripts/app-store ready VERSION             what App Review would refuse the listing for; fails when anything is missing
        scripts/app-store upload IPA                check the package with Apple, then upload it to TestFlight
        scripts/app-store wait VERSION BUILD        until Apple has processed the build
@@ -13,6 +16,7 @@ the .p8), APP_STORE_KEY_ID and APP_STORE_ISSUER_ID; its role is App Manager (doc
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
 import subprocess
@@ -24,10 +28,13 @@ import urllib.request
 
 BUNDLE = "dev.purlay.ios"
 LISTING = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Apps", "iOS", "Store", "listing.json")
+NOTES = os.path.join(os.path.dirname(LISTING), "review-notes.txt")
 # What App Store Connect accepts, in characters.
 LIMITS = {"name": 30, "subtitle": 30, "keywords": 100, "description": 4000}
 # The largest iPhone and iPad: Apple scales these for every other size.
 SCREENSHOTS = {"APP_IPHONE_67": "6.9-inch iPhone", "APP_IPAD_PRO_3GEN_129": "13-inch iPad"}
+FOLDERS = {"iphone": ("APP_IPHONE_67", {(1320, 2868), (2868, 1320)}), "ipad": ("APP_IPAD_PRO_3GEN_129", {(2064, 2752), (2752, 2064)})}
+REVIEW = ("contactFirstName", "contactLastName", "contactPhone", "contactEmail", "demoAccountName", "demoAccountPassword")
 EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")
 
 
@@ -170,6 +177,8 @@ def write_listing(version: str) -> None:
     elif page["attributes"]["versionString"] != version:
         call("PATCH", f"appStoreVersions/{page['id']}", {"data": {
             "type": "appStoreVersions", "id": page["id"], "attributes": {"versionString": version}}})
+    call("PATCH", f"appStoreVersions/{page['id']}", {"data": {
+        "type": "appStoreVersions", "id": page["id"], "attributes": {"copyright": listing["copyright"]}}})
     info = next(i["id"] for i in get(f"apps/{app}/appInfos")["data"] if i["attributes"].get("state") != "READY_FOR_DISTRIBUTION")
     call("PATCH", f"apps/{app}", {"data": {"type": "apps", "id": app, "attributes": {"contentRightsDeclaration": listing["contentRights"]}}})
     call("PATCH", f"appInfos/{info}", {"data": {"type": "appInfos", "id": info, "relationships": {
@@ -185,6 +194,96 @@ def write_listing(version: str) -> None:
                        {"description": "\n".join(texts["description"]), "keywords": texts["keywords"],
                         **({"supportUrl": texts["supportUrl"]} if "supportUrl" in texts else {})})
         print(f"ok  {language}")
+
+
+def page_of(version: str) -> str:
+    pages = get(f"apps/{app_id()}/appStoreVersions", **{"filter[platform]": "IOS"})["data"]
+    found = [p for p in pages if p["attributes"]["versionString"] == version and p["attributes"]["appStoreState"] in EDITABLE]
+    return found[0]["id"] if found else sys.exit(f"FAIL: {version} is not a version that can be changed; run listing first")
+
+
+def png_size(data: bytes) -> tuple[int, int] | None:
+    """The width and height a PNG says it has; None for anything else, and for one with transparency, which Apple refuses."""
+    if data[:8] != b"\x89PNG\r\n\x1a\n" or data[25] in (4, 6):
+        return None
+    return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+
+
+def read_pictures(folder: str, languages: list[str]) -> dict[tuple[str, str], list[tuple[str, bytes]]]:
+    """Every picture by language and device, in the order of its name, or an exit that names what Apple would refuse."""
+    pictures, problems = {}, []
+    for language in languages:
+        for device, (_, sizes) in FOLDERS.items():
+            place = os.path.join(folder, language, device)
+            names = sorted(n for n in os.listdir(place) if n.endswith(".png")) if os.path.isdir(place) else []
+            if not 1 <= len(names) <= 10:
+                problems.append(f"{language}/{device}: {len(names)} pictures; Apple takes 1 to 10")
+            for name in names:
+                with open(os.path.join(place, name), "rb") as file:
+                    data = file.read()
+                if png_size(data) not in sizes:
+                    problems.append(f"{language}/{device}/{name}: {png_size(data) or 'not a PNG without transparency'}, not {sorted(sizes)}")
+                pictures.setdefault((language, device), []).append((name, data))
+    if problems:
+        sys.exit("FAIL: nothing was sent:\n  " + "\n  ".join(problems))
+    return pictures
+
+
+def send_picture(where: str, name: str, data: bytes) -> str:
+    made = call("POST", "appScreenshots", {"data": {
+        "type": "appScreenshots", "attributes": {"fileName": name, "fileSize": len(data)},
+        "relationships": {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": where}}}}})["data"]
+    for part in made["attributes"]["uploadOperations"]:
+        piece = data[part["offset"]:part["offset"] + part["length"]]
+        headers = {header["name"]: header["value"] for header in part["requestHeaders"]}
+        with urllib.request.urlopen(urllib.request.Request(part["url"], method=part["method"], data=piece, headers=headers), timeout=120):
+            pass
+    call("PATCH", f"appScreenshots/{made['id']}", {"data": {"type": "appScreenshots", "id": made["id"], "attributes": {
+        "uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}}})
+    return made["id"]
+
+
+def write_pictures(version: str, folder: str) -> None:
+    with open(LISTING, encoding="utf-8") as file:
+        pictures = read_pictures(folder, list(json.load(file)["languages"]))
+    texts = {t["attributes"]["locale"]: t["id"] for t in get(f"appStoreVersions/{page_of(version)}/appStoreVersionLocalizations")["data"]}
+    sent = []
+    for (language, device), files in pictures.items():
+        kind = FOLDERS[device][0]
+        for old in get(f"appStoreVersionLocalizations/{texts[language]}/appScreenshotSets")["data"]:
+            if old["attributes"]["screenshotDisplayType"] == kind:
+                call("DELETE", f"appScreenshotSets/{old['id']}")
+        where = call("POST", "appScreenshotSets", {"data": {
+            "type": "appScreenshotSets", "attributes": {"screenshotDisplayType": kind},
+            "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": texts[language]}}}}})["data"]["id"]
+        sent += [(f"{language}/{device}/{name}", send_picture(where, name, data)) for name, data in files]
+    for label, picture in sent:
+        for _ in range(30):
+            state = get(f"appScreenshots/{picture}")["data"]["attributes"]["assetDeliveryState"]
+            if state["state"] in ("COMPLETE", "FAILED"):
+                break
+            time.sleep(4)
+        if state["state"] != "COMPLETE":
+            sys.exit(f"FAIL: {label}: {state['state']} " + "; ".join(e.get("description", "") for e in state.get("errors") or []))
+        print(f"ok  {label}")
+
+
+def write_review(version: str, path: str) -> None:
+    with open(NOTES, encoding="utf-8") as file:
+        notes = file.read().strip()
+    with open(path, encoding="utf-8") as file:
+        details = json.load(file)
+    if unknown := sorted(set(details) - set(REVIEW)):
+        sys.exit(f"FAIL: {', '.join(unknown)}: only {', '.join(REVIEW)} are read")
+    values = {"notes": notes, **({"demoAccountRequired": True} if "demoAccountName" in details else {}), **details}
+    page = page_of(version)
+    now = get(f"appStoreVersions/{page}/appStoreReviewDetail").get("data")
+    if now:
+        call("PATCH", f"appStoreReviewDetails/{now['id']}", {"data": {"type": "appStoreReviewDetails", "id": now["id"], "attributes": values}})
+    else:
+        call("POST", "appStoreReviewDetails", {"data": {"type": "appStoreReviewDetails", "attributes": values, "relationships": {
+            "appStoreVersion": {"data": {"type": "appStoreVersions", "id": page}}}}})
+    print("ok  notes" + "".join(f", {key}" for key in REVIEW if key in details))
 
 
 def ready(version: str) -> bool:
@@ -249,7 +348,7 @@ def submit(version: str, build: str) -> None:
 
 
 def main() -> None:
-    commands = {"listing": (1, write_listing), "ready": (1, lambda v: sys.exit(0 if ready(v) else 1)), "upload": (1, upload), "wait": (2, wait), "submit": (2, submit)}
+    commands = {"listing": (1, write_listing), "pictures": (2, write_pictures), "review": (2, write_review), "ready": (1, lambda v: sys.exit(0 if ready(v) else 1)), "upload": (1, upload), "wait": (2, wait), "submit": (2, submit)}
     arguments = sys.argv[1:]
     if not arguments or arguments[0] not in commands or len(arguments) - 1 != commands[arguments[0]][0]:
         sys.exit(__doc__)

@@ -539,6 +539,7 @@ struct AccountSheet: View {
                     Text(Words.deleteAccountMenu)
                 } icon: {
                     Image(systemName: "person.crop.circle.badge.minus")
+                        .foregroundStyle(Brand.dangerText)
                 }
             }
         } header: {

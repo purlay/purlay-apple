@@ -9,6 +9,7 @@ land, headed "Unreleased" until it ships, under New, Improved, Fixed or Security
 
 - Sign in through your browser, on the server's own page: the app never asks for your password, and keeps you signed
   in.
+- The sign-in screen names the terms you accept by signing in, and links them and the privacy policy.
 - Open joined channels from Chat and read their native message history. Load earlier messages without leaving the
   feed.
 - Send text messages from the native channel feed and retry a failed send in place.
@@ -99,6 +100,9 @@ land, headed "Unreleased" until it ships, under New, Improved, Fixed or Security
 
 ### Fixed
 
+- The icons of Delete Account, Delete Item and Leave Channel are red like their words.
+- On iPad, a message opened from Inbox, Open Questions, Saved, Search or another page shows its channel; the page came up blank.
+- On iPad, a thread beside its channel has its own name and Close button; Close stood at the far side of the page.
 - A server's update requirement for iPhone and iPad is the one the app follows; the Mac's no longer applies to it.
 - A reply sent in a thread shows as sent while the thread is open, and its count in the channel goes up at once; it
   used to stay "Sending…" until the thread was opened again.

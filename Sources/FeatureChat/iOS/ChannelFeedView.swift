@@ -661,6 +661,46 @@ private struct ThreadSheetView: View {
         return "\(name) · \(root.createdAt.date.formatted(.dateTime.day().month()))"
     }
 
+    /// The panel's own bar. On iPad the system lifts an inspector's toolbar items into the page's bar, where Close stood at the
+    /// far side of the channel and the thread had no name.
+    private var inspectorHeader: some View {
+        HStack(spacing: Spacing.space2) {
+            if let channel = scope.channel(channelID) { heading(of: channel) }
+            Spacer(minLength: 0)
+            Button {
+                model.closeThread()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(Brand.ink)
+                    .frame(width: 44, height: 44)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .purlayPointerHover()
+            .accessibilityLabel(Text(words.close))
+        }
+        .padding(.leading)
+        .padding(.trailing, Spacing.space1)
+        .background(Brand.surface100)
+    }
+
+    private func heading(of channel: Channel) -> some View {
+        VStack(alignment: isInspector ? .leading : .center, spacing: 1) {
+            Text(words.threadTitle)
+                .font(.headline)
+                .foregroundStyle(Brand.ink)
+            if !dynamicTypeSize.isAccessibilitySize {
+                Text(verbatim: Self.place(of: channel, root: model.threadRoot))
+                    .font(.caption2)
+                    .foregroundStyle(Brand.quietInk(contrast))
+                    .lineLimit(1)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
     var body: some View {
         NavigationStack {
             Group {
@@ -745,32 +785,17 @@ private struct ThreadSheetView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    PurlayCloseButton(Text(words.close)) {
-                        if isInspector {
-                            model.closeThread()
-                        } else {
-                            dismiss()
-                        }
+                if !isInspector {
+                    ToolbarItem(placement: .cancellationAction) {
+                        PurlayCloseButton(Text(words.close)) { dismiss() }
+                    }
+                    if let channel = scope.channel(channelID) {
+                        ToolbarItem(placement: .principal) { heading(of: channel) }
                     }
                 }
-                if let channel = scope.channel(channelID) {
-                    ToolbarItem(placement: .principal) {
-                        VStack(spacing: 1) {
-                            Text(words.threadTitle)
-                                .font(.headline)
-                                .foregroundStyle(Brand.ink)
-                            if !dynamicTypeSize.isAccessibilitySize {
-                                Text(verbatim: Self.place(of: channel, root: model.threadRoot))
-                                    .font(.caption2)
-                                    .foregroundStyle(Brand.quietInk(contrast))
-                                    .lineLimit(1)
-                            }
-                        }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isHeader)
-                    }
-                }
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if isInspector { inspectorHeader }
             }
         }
         .presentationDetents([.large])

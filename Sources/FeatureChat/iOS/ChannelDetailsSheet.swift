@@ -306,6 +306,7 @@ struct ChannelDetailsSheet: View {
                     Text(words.leaveChannel)
                 } icon: {
                     Image(systemName: "rectangle.portrait.and.arrow.right")
+                        .foregroundStyle(Brand.dangerText)
                 }
             }
         }

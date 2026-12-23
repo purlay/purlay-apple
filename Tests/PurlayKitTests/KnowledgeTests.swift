@@ -136,8 +136,7 @@ struct KnowledgeTests {
         let h = await opened()
         h.server.edit { $0.knowledgeDelay = 100 }
         let slow = Task { await h.model.setQuestion(true, on: root()) }
-        try? await Task.sleep(for: .milliseconds(20))
-        #expect(h.model.knowledgeSaving.contains(idAt(1_000)))
+        #expect(await eventually { h.model.knowledgeSaving.contains(idAt(1_000)) })
         #expect(await h.model.setDecision(note: "x", url: "", on: root()) == .failed)
         #expect(await slow.value == .saved)
         #expect(writes(h).count == 1)
