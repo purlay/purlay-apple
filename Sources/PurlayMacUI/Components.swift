@@ -62,10 +62,15 @@ struct ModalFrame: ViewModifier {
 }
 
 /// Sheets keep their heading at the top, independently of the height of a list, loading state or empty state below it.
+///
+/// As a page of the window the heading is the window's own title and subtitle, as the Inbox's is, and Refresh is in the toolbar:
+/// drawn in the page too, the name would be said twice.
 struct SheetHeader: View {
     let title: LocalizedStringResource
     let subtitle: LocalizedStringKey
     let image: String
+    /// What the page belongs to (a channel, for its pins), said in place of the subtitle.
+    var place: String?
     var closeTitle: LocalizedStringResource = SharedWords.done
     /// A list that can be read again offers it beside Done.
     var refresh: (() -> Void)?
@@ -74,31 +79,59 @@ struct SheetHeader: View {
     @Environment(\.isPage) private var isPage
 
     var body: some View {
-        HStack(spacing: Spacing.space4) {
-            SheetHeading(title: title, subtitle: subtitle, image: image)
-            if let refresh {
-                Button(action: refresh) {
-                    Label {
-                        Text(SharedWords.refresh)
-                    } icon: {
-                        Image(systemName: "arrow.clockwise")
+        if isPage {
+            Color.clear
+                .frame(height: 0)
+                .navigationTitle(Text(title))
+                .navigationSubtitle(place.map { Text(verbatim: $0) } ?? Text(subtitle))
+                .toolbar {
+                    if refresh != nil {
+                        ToolbarItem(placement: .primaryAction) { refreshButton }
                     }
                 }
-                .labelStyle(.iconOnly)
-                .purlayActionButton(.ghost, compact: true, shape: .circle)
-                .help(Text(SharedWords.refresh)).fixedSize().disabled(refreshing)
-            }
-            if !isPage {
-                Button(action: close) { Text(closeTitle) }
-                    .keyboardShortcut(.cancelAction)
-                    .purlayActionButton(.secondary, compact: true)
+        } else {
+            heading
+        }
+    }
+
+    private var heading: some View {
+        HStack(spacing: Spacing.space4) {
+            SheetHeading(title: title, subtitle: subtitle, image: image)
+            if refresh != nil {
+                refreshButton
+                    .purlayActionButton(.ghost, compact: true, shape: .circle)
                     .fixedSize()
             }
+            Button(action: close) { Text(closeTitle) }
+                .keyboardShortcut(.cancelAction)
+                .purlayActionButton(.secondary, compact: true)
+                .fixedSize()
         }
         .padding(Spacing.space5)
-        .frame(maxWidth: isPage ? 880 : .infinity)
         .frame(maxWidth: .infinity)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var refreshButton: some View {
+        Button {
+            refresh?()
+        } label: {
+            Label {
+                Text(SharedWords.refresh)
+            } icon: {
+                Image(systemName: "arrow.clockwise")
+            }
+        }
+        .labelStyle(.iconOnly)
+        .help(Text(SharedWords.refresh))
+        .disabled(refreshing)
+    }
+}
+
+extension View {
+    /// The menu of a row's actions: three quiet dots, with no arrow beside them, the same on every page.
+    func rowActionsMenu() -> some View {
+        menuStyle(.borderlessButton).menuIndicator(.hidden).tint(Brand.inkMuted).fixedSize()
     }
 }
 

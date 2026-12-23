@@ -10,7 +10,7 @@ User-facing changes to Purlay for macOS. Releases require macOS 26 or later.
   work-in-progress limit (soft or hard) from their menu; items carry a start day; My Work shows what you finished lately;
   the List sorts by several columns and picks its fields.
 - **Quiet Hours** in Settings ▸ Notifications, kept by the server for every device.
-- The sidebar's places are Inbox, Search, Mentions and Saved, then Open Topics, Drafts, Reminders and Scheduled. ⌘K finds
+- The sidebar's places are Inbox, Search, Mentions and Saved, then Open Questions, Drafts, Reminders and Scheduled. ⌘K finds
   projects by name and work items by key. Projects has its own toolbar and title, and Go ▸ Chat returns.
 - VoiceOver can press every sidebar place.
 
@@ -39,6 +39,15 @@ User-facing changes to Purlay for macOS. Releases require macOS 26 or later.
 - The smallest window is 780 × 600, and the sidebar folds while the inspector needs the room. A channel's controls live
   in the toolbar only. The settings window is called Settings, with one Settings… menu item.
 - "Focus" is called Deep Work everywhere.
+- The workspace at the head of the sidebar and your account at its foot are one pair of finely edged cards, a tone lighter than
+  the sidebar. The workspace shows its mark, its name and your role, and says Reconnecting, Offline or Deep Work only while that
+  is so; its menu shows each workspace's mark with its unread count. The Chat and Projects switch and the search field between
+  them are quiet, edgeless wells. The toolbar offers its own workspace switcher only while the sidebar is hidden.
+- Switching between Chat and Projects, and from one channel to the next, no longer stutters: the new page fades in while it is
+  being built.
+- A message under the pointer has half as much room again round it, on all four sides.
+- Saved Messages, Drafts, Reminders, Scheduled and Pinned Messages say their name once, in the window's title, with Refresh in
+  the toolbar.
 - Sign Out asks first, from the Purlay menu and from the account menu.
 - Empty and failed pages use the same title case throughout; Scheduled and Reminders show one clear failure, with Try Again,
   instead of an empty list beside it.
@@ -50,6 +59,10 @@ User-facing changes to Purlay for macOS. Releases require macOS 26 or later.
 
 ### Fixed
 
+- The toolbar's New and Deep Work buttons are the system's own: round instead of upright ovals, with symbols the
+  size of the others', and dimmed with the window.
+- A channel's name no longer shows its hash twice at the top of the conversation and in the channel's details.
+- Message search's opening words are in the middle of the panel, and a row's actions are three dots with no arrow beside them.
 - Turkish speaks to you formally ("siz") throughout, and uses the web's names: Thread, Deep Work, Misafir and Bitti.
 - A session the server ends, or one that expires, no longer removes a newer sign-in another workspace kept meanwhile: only
   its own entry leaves the Keychain.
@@ -63,7 +76,7 @@ User-facing changes to Purlay for macOS. Releases require macOS 26 or later.
   incident bar's button.
 - During a server rollout, message search and Chat notifications close cleanly when a server node cannot serve them.
   The session and Updates stay available.
-- Threads, Saved Messages, Open Topics, Scheduled Messages, Reminders and Pins close the same way when a server node does not
+- Threads, Saved Messages, Open Questions, Scheduled Messages, Reminders and Pins close the same way when a server node does not
   serve them, and reminders already set on this Mac still go off.
 - When a server node cannot take a change to a saved message, a pin or a bookmark, the change is undone in place instead of
   being lost; read receipts already confirmed, scheduled edits and reminders are kept, and only the thread acted on closes.

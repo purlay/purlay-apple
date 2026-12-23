@@ -7,6 +7,11 @@ import PurlayTokens
 /// them: scripts/enforcement refuses a colour literal in any other file of the apps, so a new colour is a token first.
 enum NativePalette {
     static let sidebar = token("sidebar", light: 0xf5f5f7, dark: 0x202022)
+    /// What is lifted off the sidebar (its two cards, the chosen side of the mode switch): lighter than it, with a breath of the
+    /// brand's blue, because plain white is a patch on it. Opaque, so that a shadow under it does not grey it.
+    static let sidebarLifted = token("sidebar-lifted", light: 0xf7faff, dark: 0x202024)
+    /// What is sunk into the sidebar (the search field, the switch's track): one quiet step from it, with no edge.
+    static let sidebarWell = token("sidebar-well", light: 0xe9edf7, dark: 0x18181c)
     static let canvas = token("canvas", light: 0xffffff, dark: 0x1e1e1e)
     static let raised = token("raised", light: 0xffffff, dark: 0x2a2a2c)
     static let hover = token("hover", light: 0xf9f9fa, dark: 0x2c2c2e)

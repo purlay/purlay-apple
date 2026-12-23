@@ -35,6 +35,7 @@ public struct DesktopSwitcher: View {
         } label: {
             Label("Switch Workspace", systemImage: "square.stack.3d.up")
         }
+        .menuIndicator(.hidden)
         .help("Switch Workspace")
         // Signed out, or in one workspace with no other connected, there is nowhere to switch to.
         .disabled(!hasChoice)

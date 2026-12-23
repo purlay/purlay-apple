@@ -22,6 +22,9 @@ enum Words {
         case .public, .private, .unknown: return "# \(channel.title)"
         }
     }
+
+    /// A channel's name beside its emblem, which already draws the hash or the lock.
+    static func nameBesideEmblem(_ channel: Channel) -> String { channel.title }
 }
 
 /// What a system notice says: where and why, never what was said, because a notice is read over a shoulder and stays in the notification

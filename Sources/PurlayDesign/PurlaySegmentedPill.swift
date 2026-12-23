@@ -7,6 +7,7 @@ public struct PurlaySegmentedPill<Option: Hashable>: View {
     @Binding private var selection: Option
     private let label: (Option) -> Text
     private let icon: ((Option) -> String)?
+    private let track: Color
     @Namespace private var namespace
     @State private var hoveredOption: Option?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -17,11 +18,13 @@ public struct PurlaySegmentedPill<Option: Hashable>: View {
         _ options: [Option],
         selection: Binding<Option>,
         icon: ((Option) -> String)? = nil,
+        track: Color = Brand.workPage,
         @ViewBuilder label: @escaping (Option) -> Text
     ) {
         self.options = options
         self._selection = selection
         self.icon = icon
+        self.track = track
         self.label = label
     }
 
@@ -32,7 +35,7 @@ public struct PurlaySegmentedPill<Option: Hashable>: View {
             }
         }
         .padding(Spacing.space0_5)
-        .background(Brand.workPage, in: .capsule)
+        .background(track, in: .capsule)
         .overlay {
             Capsule()
                 .strokeBorder(

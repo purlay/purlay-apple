@@ -83,8 +83,7 @@ struct SidebarView: View {
         .contentMargins(.bottom, Spacing.space4, for: .scrollContent)
         .accessibilityLabel("Workspace navigation")
         .environment(\.defaultMinListRowHeight, Size.sizeRow + Spacing.space1)
-        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: selection)
-        .animation(Motion.smooth.animation(reduceMotion: reduceMotion), value: model.projectsOpen)
+        .fadesIn(on: model.projectsOpen, over: Colors.navSurface)
         .safeAreaBar(edge: .top, spacing: 0) {
             topRailHeader
         }
@@ -212,18 +211,7 @@ struct SidebarView: View {
                 .accessibilityLabel("Filter and organize channels")
             }
         }
-        .background(
-            searchHovering ? Brand.navHover : Brand.surfaceRaised2.opacity(0.92),
-            in: .rect(cornerRadius: Radius.radiusMd)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: Radius.radiusMd)
-                .strokeBorder(
-                    searchHovering ? Brand.borderDefault : Brand.navBorder,
-                    lineWidth: Stroke.strokeHairline
-                )
-                .allowsHitTesting(false)
-        }
+        .background(searchHovering ? SidebarTone.lifted : SidebarTone.well, in: .capsule)
         .onHover { searchHovering = $0 }
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: searchHovering)
     }
@@ -818,20 +806,25 @@ struct SidebarChannelRow: View {
     }
 }
 
-/// Workspace header card with monogram tile, status pill, and switcher menu.
+/// The workspace at the head of the sidebar, and the menu that switches it: its mark, its name and the person's role, on
+/// the same card as the account at the sidebar's foot. The connection is said only when there is something to say: that all is well is the
+/// usual state, and the person's own presence is at the sidebar's foot.
 private struct WorkspaceHeader: View {
     @Environment(\.desktopSessions) private var sessions
     let model: AppModel
     @Binding var sheet: ChannelSheet?
     @Environment(\.openSettings) private var openSettings
 
-    private var statusBadge: (text: Text, tone: PurlayTone) {
+    /// What replaces the role under the name while it lasts, with the dot that marks it.
+    private var status: (text: Text, tone: PurlayTone)? {
         if model.deepWorkEnds != nil {
             return (Text(SharedWords.deepWork), .violet)
         }
+        // Without chat nothing is kept connected, and there is no connection to speak of.
+        guard model.chatAvailable else { return nil }
         switch model.connection {
         case .open:
-            return (Text(SharedWords.online), .green)
+            return nil
         case .waiting, .connecting:
             return (Text("Reconnecting"), .amber)
         case .idle, .ended:
@@ -839,33 +832,41 @@ private struct WorkspaceHeader: View {
         }
     }
 
+    @ViewBuilder private var detail: some View {
+        if let status {
+            HStack(spacing: Spacing.space1_5) {
+                Circle()
+                    .fill(status.tone.dot)
+                    .frame(width: Size.sizeGlyphSm, height: Size.sizeGlyphSm)
+                    .accessibilityHidden(true)
+                status.text
+            }
+        } else {
+            Text(model.workspaceRoleTitle)
+        }
+    }
+
     var body: some View {
         PurlayDropdownMenu(arrowEdge: .bottom, minWidth: 252) { isOpen in
-            HStack(spacing: Spacing.space2) {
+            HStack(spacing: Spacing.space2_5) {
                 if let workspace = model.workspace {
                     WorkspaceTile(workspace: workspace, size: 32)
                 }
-                VStack(alignment: .leading, spacing: Spacing.space0_5) {
+                VStack(alignment: .leading, spacing: Spacing.spaceHair) {
                     Text(model.workspace?.name ?? "Purlay")
-                        .font(.system(size: 14.5, weight: .semibold))
+                        .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Brand.ink)
-                        .lineLimit(1)
-                    HStack(spacing: Spacing.space1_5) {
-                        PurlayStatusPill(statusBadge.text, tone: statusBadge.tone)
-                        Text(model.workspaceRoleTitle)
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(Brand.accentText.opacity(0.85))
-                            .lineLimit(1)
-                    }
+                    detail
+                        .font(.system(size: 12))
+                        .foregroundStyle(Brand.inkMuted)
                 }
+                .lineLimit(1)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Brand.accentText)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(isOpen ? Brand.ink : Brand.inkMuted)
             }
-            .padding(.horizontal, Spacing.space2_5)
-            .padding(.vertical, Spacing.space1_5)
-            .switcherSurface(tone: .brand, active: isOpen)
+            .modifier(SidebarCard(active: isOpen))
         } content: { dismiss in
             if let sessions, let memberships = model.me?.memberships, memberships.count > 1 {
                 PurlayDropdownSectionHeader { Text(SharedWords.workspaces) }
@@ -873,18 +874,22 @@ private struct WorkspaceHeader: View {
                     let waiting =
                         sessions.sessions.first { $0.model.workspace?.id == membership.workspace.id }?.model
                         .attentionCount ?? 0
-                    let title = waiting > 0 ? "\(membership.workspace.name) (\(waiting))" : membership.workspace.name
-                    PurlayDropdownItem(
-                        systemImage: "building.2",
-                        isSelected: membership.workspace.id == model.workspace?.id
-                    ) {
+                    PurlayDropdownItem(isSelected: membership.workspace.id == model.workspace?.id) {
                         let id = membership.workspace.id
                         if id != model.workspace?.id {
                             Task { await sessions.selectWorkspace(id, from: model) }
                         }
                         dismiss()
                     } label: {
-                        Text(verbatim: title)
+                        // The tile is a step wider than the icons of the rows below, the gap a step less: the names line up.
+                        HStack(spacing: Spacing.space1) {
+                            WorkspaceTile(workspace: membership.workspace, size: Size.sizeBadge)
+                            Text(verbatim: membership.workspace.name)
+                            if waiting > 0 {
+                                PurlayBadge(Text(waiting, format: .number), prominent: true)
+                                    .padding(.leading, Spacing.space1)
+                            }
+                        }
                     }
                 }
                 PurlayDropdownDivider()
@@ -933,6 +938,7 @@ private struct WorkspaceHeader: View {
         }
         .help("Switch workspace")
         .accessibilityLabel(Text("Workspace \(model.workspace?.name ?? "")"))
+        .accessibilityValue(status?.text ?? Text(model.workspaceRoleTitle))
     }
 }
 
@@ -950,26 +956,26 @@ private struct AccountFooter: View {
     var body: some View {
         HStack(spacing: Spacing.space2) {
             PurlayDropdownMenu(arrowEdge: .top, minWidth: 248) { isOpen in
-                HStack(spacing: Spacing.space2) {
+                HStack(spacing: Spacing.space2_5) {
                     PresenceAvatar(
                         current: model.me?.user,
                         online: model.connection == .open && !model.isAway,
-                        size: 30
+                        size: 32
                     )
-                    VStack(alignment: .leading, spacing: Spacing.space0_5) {
+                    VStack(alignment: .leading, spacing: Spacing.spaceHair) {
                         Text(model.me?.user.displayName ?? "")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Brand.ink)
                             .lineLimit(1)
                         Text(status)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.system(size: 12))
                             .foregroundStyle(model.deepWorkEnds != nil ? Brand.accentText : Brand.inkMuted)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(isOpen ? Brand.accentText : Brand.accentText.opacity(0.75))
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(isOpen ? Brand.ink : Brand.inkMuted)
                 }
                 .contentShape(.rect)
                 .background {
@@ -1035,19 +1041,9 @@ private struct AccountFooter: View {
             } label: {
                 Image(systemName: "gearshape")
                     .font(.system(size: 13.5, weight: .medium))
-                    .foregroundStyle(gearHovering ? Brand.onAccent : Brand.inkMuted)
+                    .foregroundStyle(gearHovering ? Brand.ink : Brand.inkMuted)
                     .frame(minWidth: Size.sizeControlS, minHeight: Size.sizeControlS)
-                    .background(
-                        gearHovering ? Brand.accent : Brand.surface200.opacity(0.75),
-                        in: .circle
-                    )
-                    .overlay {
-                        Circle()
-                            .strokeBorder(
-                                gearHovering ? Brand.accent : Brand.borderSubtle,
-                                lineWidth: Stroke.strokeHairline
-                            )
-                    }
+                    .background(gearHovering ? Brand.navHover : .clear, in: .circle)
                     .contentShape(.circle)
             }
             .buttonStyle(.plain)
@@ -1056,9 +1052,7 @@ private struct AccountFooter: View {
             .help("Settings  ⌘,")
             .accessibilityLabel("Settings…")
         }
-        .padding(.horizontal, Spacing.space2_5)
-        .padding(.vertical, Spacing.space2)
-        .switcherSurface(tone: .profile, active: menuOpen)
+        .modifier(SidebarCard(active: menuOpen))
         .padding(.horizontal, Spacing.space3)
         .padding(.bottom, Spacing.space3)
         .padding(.top, Spacing.space1)
@@ -1088,92 +1082,33 @@ private struct AccountFooter: View {
     }
 }
 
-private enum SwitcherTone {
-    case brand
-    case profile
+/// The two tones the sidebar's own parts are drawn in, and nothing else, so that they read as the sidebar and not as patches on it.
+/// A card (the workspace, the account) and the chosen side of the mode switch are lifted: lighter than the sidebar, short of white.
+/// What is typed or switched in (the search field, the switch's track) is a quiet, edgeless well.
+enum SidebarTone {
+    static let lifted = Color(nsColor: NativePalette.sidebarLifted.nsColor)
+    static let well = Color(nsColor: NativePalette.sidebarWell.nsColor)
 }
 
-private struct SwitcherSurface: ViewModifier {
-    var tone: SwitcherTone = .brand
-    var active: Bool = false
+/// The card the workspace and the account rest on, at the sidebar's head and foot: lifted and finely edged, with no shadow.
+private struct SidebarCard: ViewModifier {
+    let active: Bool
     @State private var hovering = false
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private var gradientOverlay: LinearGradient {
-        let isDark = colorScheme == .dark
-        switch tone {
-        case .brand:
-            if isDark {
-                return LinearGradient(
-                    colors: [
-                        Brand.accent.opacity(active ? 0.18 : (hovering ? 0.14 : 0.10)),
-                        Brand.accent.opacity(active ? 0.10 : 0.05),
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            } else {
-                return LinearGradient(
-                    colors: [
-                        Brand.accent.opacity(active ? 0.14 : (hovering ? 0.10 : 0.06)),
-                        Brand.accentSoft.opacity(active ? 0.85 : (hovering ? 0.72 : 0.55)),
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            }
-        case .profile:
-            if isDark {
-                return LinearGradient(
-                    colors: [
-                        Brand.accent.opacity(active ? 0.16 : (hovering ? 0.12 : 0.08)),
-                        Brand.workSurface,
-                    ],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-            } else {
-                return LinearGradient(
-                    colors: [
-                        Brand.accentSoft.opacity(active ? 0.75 : (hovering ? 0.62 : 0.45)),
-                        Brand.workSurface,
-                    ],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-            }
-        }
-    }
-
-    private var borderColor: Color {
-        active || hovering ? Brand.accent.opacity(0.32) : Brand.borderDefault
-    }
 
     func body(content: Content) -> some View {
         content
-            .background {
-                ZStack {
-                    Brand.workSurface
-                    gradientOverlay
-                }
-                .clipShape(.rect(cornerRadius: Radius.radiusXl))
-            }
+            .padding(.horizontal, Spacing.space2_5)
+            .padding(.vertical, Spacing.space2)
+            .background(SidebarTone.lifted, in: .rect(cornerRadius: Radius.radiusXl))
             .overlay {
                 RoundedRectangle(cornerRadius: Radius.radiusXl)
-                    .strokeBorder(borderColor, lineWidth: Stroke.strokeHairline)
+                    .strokeBorder(
+                        active || hovering ? Brand.borderStrong : Brand.borderDefault, lineWidth: Stroke.strokeHairline)
             }
-            .purlayTokenShadow(Shadows.shadowCard, intensity: hovering || active ? 0.30 : 0.20)
-            .contentShape(.rect)
+            .contentShape(.rect(cornerRadius: Radius.radiusXl))
             .onHover { hovering = $0 }
-            .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
-            .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: active)
-    }
-}
-
-extension View {
-    fileprivate func switcherSurface(tone: SwitcherTone = .brand, active: Bool = false) -> some View {
-        modifier(SwitcherSurface(tone: tone, active: active))
+            .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering || active)
     }
 }
 

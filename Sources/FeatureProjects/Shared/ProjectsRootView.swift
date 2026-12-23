@@ -56,6 +56,9 @@ public struct ProjectsRootView: View {
                             }
                         )
                     }
+                    // Every other tab says its name in the bar. A project's page puts its own there once its title scrolls away.
+                    .navigationTitle(Text(ProjectsWords.projects))
+                    .navigationBarTitleDisplayMode(.inline)
             } else {
                 sectionContent
             }

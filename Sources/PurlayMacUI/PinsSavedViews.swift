@@ -10,6 +10,8 @@ import SwiftUI
 /// Escape, the sidebar or a pin, goes back to the channel.
 struct PinsSheet: View {
     let model: AppModel
+    /// The channel's name, which the page says under its title.
+    var place: String?
     @Environment(\.isPage) private var isPage
     @State private var loading = true
     @State private var failed = false
@@ -18,7 +20,8 @@ struct PinsSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             SheetHeader(
-                title: "Pinned Messages", subtitle: "Important messages, kept with the conversation.", image: "pin"
+                title: "Pinned Messages", subtitle: "Important messages, kept with the conversation.", image: "pin",
+                place: place
             ) {
                 model.pinsOpen = false
             }
@@ -125,7 +128,8 @@ struct SavedSheet: View {
             }
             .frame(maxWidth: isPage ? 880 : .infinity)
             .padding(.horizontal, Spacing.space5)
-            .padding(.bottom, Spacing.space4)
+            .padding(.top, isPage ? Spacing.space3 : 0)
+            .padding(.bottom, isPage ? Spacing.space3 : Spacing.space4)
             Divider()
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -258,7 +262,7 @@ private struct SavedRow: View {
                     Label("Message Actions", systemImage: "ellipsis")
                         .labelStyle(.iconOnly).frame(width: Size.sizeIconLg, height: Size.sizeIconLg)
                 }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().disabled(changing)
+                .rowActionsMenu().disabled(changing)
                 .help("Manage saved message")
             }
             if let feedback = outcome?.feedback { feedback.font(.caption) }

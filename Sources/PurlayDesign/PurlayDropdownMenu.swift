@@ -7,22 +7,27 @@ public struct PurlayDropdownMenu<Label: View, Content: View>: View {
     private let arrowEdge: Edge
     private let minWidth: CGFloat
     private let isDisabled: Bool
+    private let inToolbar: Bool
     private let label: (Bool) -> Label
     private let content: (@escaping () -> Void) -> Content
 
     @State private var isOpen = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// In a window's toolbar (`inToolbar`) the button keeps the system's own style, which draws the round glass, sizes the symbol
+    /// as its neighbours' and dims it with the window. Anywhere else the label is the whole look.
     public init(
         arrowEdge: Edge = .bottom,
         minWidth: CGFloat = Size.sizeMenu,
         isDisabled: Bool = false,
+        inToolbar: Bool = false,
         @ViewBuilder label: @escaping (_ isOpen: Bool) -> Label,
         @ViewBuilder content: @escaping (_ dismiss: @escaping () -> Void) -> Content
     ) {
         self.arrowEdge = arrowEdge
         self.minWidth = minWidth
         self.isDisabled = isDisabled
+        self.inToolbar = inToolbar
         self.label = label
         self.content = content
     }
@@ -38,7 +43,7 @@ public struct PurlayDropdownMenu<Label: View, Content: View>: View {
         #endif
     }
 
-    public var body: some View {
+    private var button: some View {
         Button {
             PurlayFocus.clear()
             withAnimation(Motion.snappy.animation(reduceMotion: reduceMotion)) {
@@ -47,7 +52,12 @@ public struct PurlayDropdownMenu<Label: View, Content: View>: View {
         } label: {
             label(isOpen)
         }
-        .buttonStyle(.plain)
+    }
+
+    public var body: some View {
+        Group {
+            if inToolbar { button } else { button.buttonStyle(.plain) }
+        }
         .disabled(isDisabled)
         .popover(isPresented: $isOpen, arrowEdge: popoverArrowEdge) {
             PurlayDropdownSurface(arrowEdge: arrowEdge, minWidth: minWidth) {

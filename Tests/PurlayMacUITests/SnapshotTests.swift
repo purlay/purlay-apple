@@ -302,6 +302,14 @@ extension SnapshotTests {
         _ = try draw(sheet(ScheduledSheet(model: m)), width: 600, height: 500, named: "scheduled-failed")
         _ = try draw(sheet(RemindersSheet(model: m)), width: 600, height: 500, named: "reminders-failed")
     }
+
+    @Test("message search, before anything is asked, in the middle of its panel")
+    func searchIdle() throws {
+        let m = workspaceWindow()
+        for dark in [true, false] {
+            _ = try draw(sheet(SearchSheet(model: m)), width: 640, height: 440, dark: dark, named: "search-idle")
+        }
+    }
 }
 
 extension SnapshotTests {
