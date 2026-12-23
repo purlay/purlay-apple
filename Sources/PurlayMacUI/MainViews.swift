@@ -755,7 +755,9 @@ private struct MainSheets: ViewModifier {
                 }
             }
             .modifier(MessageDeletionDialog(model: model))
-            .modifier(BlockDialog(model: model, person: Binding(get: { model.blockTarget }, set: { model.blockTarget = $0 })))
+            .modifier(
+                BlockDialog(model: model, person: Binding(get: { model.blockTarget }, set: { model.blockTarget = $0 }))
+            )
             .sheet(item: Binding(get: { model.reportTarget }, set: { model.reportTarget = $0 })) { target in
                 ReportSheet(model: model, target: target)
             }

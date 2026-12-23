@@ -1082,7 +1082,9 @@ private actor DemoBackend {
             let typesFilter: Set<String>? = query["types"].map { Set($0.split(separator: ",").map(String.init)) }
             let wsChannels = Set(channels.filter { wsFilter == nil || $0.workspaceId == wsFilter }.map(\.id))
             let rows = notifications.filter { note in
-                guard wsChannels.contains(note.channelId), !moderation.isBlocked(note.message.sender) else { return false }
+                guard wsChannels.contains(note.channelId), !moderation.isBlocked(note.message.sender) else {
+                    return false
+                }
                 if unreadOnly && note.readAt != nil { return false }
                 if let typesFilter, !typesFilter.contains(note.type.rawValue) { return false }
                 return true

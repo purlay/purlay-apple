@@ -21,7 +21,7 @@ public struct BlockedPeopleSheet: View {
                 .background(Brand.surface000.ignoresSafeArea())
                 .navigationTitle(Text(SharedWords.blockedPeople))
                 #if os(iOS)
-                .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.inline)
                 #endif
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {

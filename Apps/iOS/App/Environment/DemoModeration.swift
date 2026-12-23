@@ -11,7 +11,9 @@ struct DemoModeration {
 
     private(set) var blocks: [BlockedPerson]
 
-    func isBlocked(_ user: User?) -> Bool { user.map { sender in blocks.contains { $0.user.id == sender.id } } ?? false }
+    func isBlocked(_ user: User?) -> Bool {
+        user.map { sender in blocks.contains { $0.user.id == sender.id } } ?? false
+    }
 
     /// A message as it is read in a channel or a thread: of one from somebody the person blocks, only that it is there.
     func asRead(_ message: Message) -> Message { isBlocked(message.sender) ? message.fromBlockedPerson() : message }
