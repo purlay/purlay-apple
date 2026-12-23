@@ -61,7 +61,9 @@
         "• No advertising and no tracking",
         "",
         "In English and Turkish."
-      ]
+      ],
+      "supportUrl": "https://purlay.app/support/",
+      "privacyPolicyUrl": "https://purlay.app/privacy/"
     },
     "tr": {
       "name": "Purlay: Ekip Sohbeti",
@@ -93,7 +95,9 @@
         "• Reklam ve izleme yok",
         "",
         "Türkçe ve İngilizce."
-      ]
+      ],
+      "supportUrl": "https://purlay.app/tr/support/",
+      "privacyPolicyUrl": "https://purlay.app/tr/privacy/"
     }
   }
 }
