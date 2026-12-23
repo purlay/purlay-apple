@@ -1,4 +1,5 @@
 import PurlayDesign
+import PurlayKit
 import SwiftUI
 
 /// Signed out: who Purlay is, and the one thing to do. The shared mark (`entryMark`) arrives from the connecting screen; Sign In stands in the
@@ -7,9 +8,14 @@ struct WelcomeView: View {
     /// The host the browser will open, when the server is known.
     let server: String?
     let brand: Namespace.ID
+    /// The pages the server publishes, asked for once the screen is up.
+    var serverLinks: () async -> ServerLinks? = { nil }
     let signIn: () async -> Void
 
+    @State private var links: ServerLinks?
+
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// The tagline's and the footer's colour: the muted ink token, readable (4.5:1 and more) on the tinted field in light and
     /// dark, where `.secondary` measured 3.3:1 in light. Increase Contrast asks for more, and is given the full ink.
@@ -24,15 +30,25 @@ struct WelcomeView: View {
         Scrolling {
             RaisedGroupLayout {
                 hero
-                Text(Words.newAccount)
-                    .font(.footnote)
-                    .foregroundStyle(Brand.quietInk(contrast))
-                    .multilineTextAlignment(.center)
+                VStack(spacing: 8) {
+                    Text(Words.newAccount)
+                        .font(.footnote)
+                        .foregroundStyle(Brand.quietInk(contrast))
+                        .multilineTextAlignment(.center)
+                    // Over the bar, not in it: it comes with the server's answer, and Sign In must not move under a finger.
+                    if let links { LegalLine(links: links) }
+                }
             }
             .padding()
         }
-        .purlayBottomBar { bar.entryMarkFloor() }
+        .purlayBottomBar {
+            // At the accessibility sizes the page is longer than the screen and goes under the bar: words over words, unless the bar
+            // has a ground of its own.
+            bar.background { if typeSize.isAccessibilitySize { Rectangle().fill(.bar).ignoresSafeArea() } }
+                .entryMarkFloor()
+        }
         .background { EntryBackdrop() }
+        .task(id: server) { links = await serverLinks() }
     }
 
     private var hero: some View {

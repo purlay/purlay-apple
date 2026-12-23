@@ -11,6 +11,10 @@ enum Words {
     /// Said under Sign In when the server's host is not known.
     static let continuesInBrowserNoHost = LocalizedStringResource("You'll continue in your browser.")
     static let newAccount = LocalizedStringResource("New to Purlay? Create an account when you sign in.")
+    /// Over Sign In, where the server publishes its terms. `terms:` stands for their address (`LegalLine`).
+    static let acceptsTerms = LocalizedStringResource("By signing in, you accept the [Terms of Service](terms:).")
+    /// Beside it, where the server publishes a privacy policy; `privacy:` stands for its address.
+    static let readsPrivacy = LocalizedStringResource("See the [Privacy Policy](privacy:).")
     /// Under a notice too long to show whole at a large text size; it opens the whole sentence. Not "Show More": the Mac says
     /// that, and a sentence lives in one catalogue.
     static let readMore = LocalizedStringResource("Read More")
@@ -419,7 +423,7 @@ enum Words {
 
     /// The fixed sentences of the screens, so a test can look at each in every language.
     static let fixed: [LocalizedStringResource] = [
-        tagline, signInButton, continuesInBrowserNoHost, newAccount, readMore,
+        tagline, signInButton, continuesInBrowserNoHost, newAccount, acceptsTerms, readsPrivacy, readMore,
         account, signingOut, signOutThisDevice, signOutEverywhereDetail,
         chat, noWorkspaceModules, noWorkspaces, setUpTwoStepVerification, openOnTheWeb, updatePurlay,
         conversations, noChannels, channelUnavailable, noMessages, loadingMessages,

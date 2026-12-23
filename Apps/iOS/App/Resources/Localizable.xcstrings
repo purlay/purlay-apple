@@ -314,6 +314,16 @@
         }
       }
     },
+    "By signing in, you accept the [Terms of Service](terms:).": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturum açarak [Kullanım Koşulları](terms:)’nı kabul etmiş olursunuz."
+          }
+        }
+      }
+    },
     "Cancel Send": {
       "extractionState": "manual",
       "localizations": {
@@ -2162,6 +2172,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çalışma alanı mesajlarında ara"
+          }
+        }
+      }
+    },
+    "See the [Privacy Policy](privacy:).": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verilerinizin nasıl kullanıldığını [Gizlilik Politikası](privacy:)’nda okuyun."
           }
         }
       }

@@ -53,9 +53,24 @@ extension AppModel {
 
     /// The privacy policy, terms and support addresses the server publishes; an address it does not give is nil, and so is one
     /// that is not a web page (or, for support, a mail address). Nil altogether when the server could not be asked.
+    ///
+    /// Signed out too: the entry screen shows the terms a person accepts by signing in, and the route takes no session.
     public func serverLinks() async -> ServerLinks? {
-        guard let api, let instance = try? await api.getInstanceInfo() else { return nil }
+        guard let api = api ?? signedOutAPI, let instance = try? await api.getInstanceInfo() else { return nil }
         return ServerLinks(instance)
+    }
+
+    /// A client for the routes that take no session, while there is none. It sends no cookie.
+    private var signedOutAPI: PurlayAPI? {
+        guard let server else { return nil }
+        return PurlayAPI(
+            client: APIClient(
+                configuration: APIConfiguration(
+                    baseURL: server.origin,
+                    clientHeader: ClientHeader.value(
+                        appVersion: environment.appVersion, platform: environment.identity.platform),
+                    sessionCookie: { nil }),
+                transport: environment.transport, sleep: environment.sleep))
     }
 
     // MARK: Where the account is signed in (`/api/me/sessions`)
