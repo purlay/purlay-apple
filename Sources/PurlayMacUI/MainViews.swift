@@ -28,6 +28,7 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
     /// The window is being resized by the person: a sidebar hidden meanwhile is the split view's doing.
     @State private var liveResizing = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.desktopSessions) private var sessions
     @Environment(\.requestCreateProject) private var requestCreateProject
     @Environment(\.requestCreateWorkItem) private var requestCreateWorkItem
 
@@ -48,6 +49,10 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
     var body: some View {
         splitView
             .toolbar {
+                // The sidebar's header switches workspaces; folded away, its place is taken here.
+                if columns == .detailOnly, let sessions {
+                    ToolbarItem(placement: .navigation) { DesktopSwitcher(sessions: sessions) }
+                }
                 // What New makes is the open module's: a Projects screen does not offer chat's conversations (D-438).
                 if showingProjects {
                     if requestCreateWorkItem != nil || requestCreateProject != nil {
@@ -160,11 +165,8 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
     }
 
     private var newMenu: some View {
-        PurlayDropdownMenu(arrowEdge: .bottom, minWidth: 210) { isOpen in
+        PurlayDropdownMenu(arrowEdge: .bottom, minWidth: 210, inToolbar: true) { _ in
             Label("New", systemImage: "square.and.pencil")
-                .padding(.horizontal, Spacing.space1_5)
-                .padding(.vertical, Spacing.space1)
-                .background(isOpen ? Brand.navSelected : .clear, in: .capsule)
         } content: { dismiss in
             PurlayDropdownItem(systemImage: "square.and.pencil") {
                 sheet = .conversation
@@ -186,6 +188,7 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
             }
         }
         .help("New conversation or channel")
+        .accessibilityLabel("New")
     }
 
     /// The project on screen, if one is: a new work item starts in it.
@@ -195,11 +198,8 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
     }
 
     private var projectsNewMenu: some View {
-        PurlayDropdownMenu(arrowEdge: .bottom, minWidth: 210) { isOpen in
+        PurlayDropdownMenu(arrowEdge: .bottom, minWidth: 210, inToolbar: true) { _ in
             Label("New", systemImage: "square.and.pencil")
-                .padding(.horizontal, Spacing.space1_5)
-                .padding(.vertical, Spacing.space1)
-                .background(isOpen ? Brand.navSelected : .clear, in: .capsule)
         } content: { dismiss in
             if let requestCreateWorkItem {
                 PurlayDropdownItem(systemImage: "plus.square") {
@@ -219,6 +219,7 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
             }
         }
         .help("New item or project")
+        .accessibilityLabel("New")
     }
 
     /// The window's title on a Projects screen: the page or the project shown, never the app's name.
@@ -329,17 +330,15 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
             } else if model.unresolvedOpen {
                 UnresolvedPageView(model: model)
             } else if model.remindersOpen {
-                RemindersSheet(model: model).environment(\.isPage, true).navigationTitle("Reminders")
+                RemindersSheet(model: model).environment(\.isPage, true)
             } else if model.scheduledOpen {
-                ScheduledSheet(model: model).environment(\.isPage, true).navigationTitle("Scheduled Messages")
+                ScheduledSheet(model: model).environment(\.isPage, true)
             } else if model.savedOpen {
-                SavedSheet(model: model).environment(\.isPage, true).navigationTitle("Saved Messages")
+                SavedSheet(model: model).environment(\.isPage, true)
             } else if model.draftsOpen {
-                DraftsSheet(model: model).environment(\.isPage, true).navigationTitle("Drafts")
+                DraftsSheet(model: model).environment(\.isPage, true)
             } else if model.pinsOpen, let id = model.selectedChannel, let channel = model.chat.channels[id] {
-                PinsSheet(model: model).environment(\.isPage, true)
-                    .navigationTitle("Pinned Messages")
-                    .navigationSubtitle(Words.channelLabel(channel))
+                PinsSheet(model: model, place: Words.channelLabel(channel)).environment(\.isPage, true)
             } else if let id = model.selectedChannel, let channel = model.chat.channels[id] {
                 ChannelView(model: model, channel: channel)
                     .id(id)
@@ -630,7 +629,7 @@ private struct ChannelToolbar: ToolbarContent {
     var body: some ToolbarContent {
         ToolbarSpacer(.flexible, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
-            PurlayDropdownMenu(arrowEdge: .bottom, minWidth: 230) { isOpen in
+            PurlayDropdownMenu(arrowEdge: .bottom, minWidth: 230, inToolbar: true) { _ in
                 // One name for one thing: the menu bar and the bar under the toolbar call it Deep Work too; the filled moon is on.
                 // The moon alone, as the toolbar's other buttons are icons: with a thread open beside the conversation the
                 // toolbar is narrow, and a word here would take the room the channel's title needs.
@@ -639,10 +638,6 @@ private struct ChannelToolbar: ToolbarContent {
                 } icon: {
                     Image(systemName: model.deepWorkEnds == nil ? "moon" : "moon.fill")
                 }
-                .labelStyle(.iconOnly)
-                .padding(.horizontal, Spacing.space1_5)
-                .padding(.vertical, Spacing.space1)
-                .background(isOpen ? Brand.navSelected : .clear, in: .capsule)
             } content: { dismiss in
                 DeepWorkDropdownItems(model: model, dismiss: dismiss)
             }
@@ -718,6 +713,7 @@ private struct ChannelToolbar: ToolbarContent {
             } label: {
                 Label("More", systemImage: "ellipsis")
             }
+            .menuIndicator(.hidden)
             .help("More for this channel")
         }
     }
@@ -1120,7 +1116,7 @@ private struct ChannelIntro: View {
         VStack(alignment: .leading, spacing: Spacing.space2) {
             HStack(alignment: .center, spacing: Spacing.space3) {
                 ChannelEmblem(channel: channel, size: Size.sizeAvatarLg)
-                Text(Words.channelLabel(channel))
+                Text(Words.nameBesideEmblem(channel))
                     .typeStyle(Typography.display)
                     .foregroundStyle(Brand.ink)
             }

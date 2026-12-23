@@ -68,6 +68,15 @@ struct ProjectsOverviewView: View {
         }
     }
 
+    /// Whether `ProjectsRootView` puts its section bar, with New Project in it, above this page.
+    private var hasSectionBar: Bool {
+        #if os(iOS)
+        horizontalSizeClass != .regular
+        #else
+        false
+        #endif
+    }
+
     private func resolvedWidth(from containerWidth: CGFloat) -> CGFloat {
         if containerWidth > 0 { return containerWidth }
         #if os(macOS)
@@ -105,14 +114,17 @@ struct ProjectsOverviewView: View {
                             healthBreakdownStrip
                         }
                     } trailing: {
-                        Button(action: onCreateProject) {
-                            Label {
-                                Text(ProjectsWords.newProject)
-                            } icon: {
-                                Image(systemName: "plus")
+                        // On a phone the bar above the page makes a project, and the health counts need the width.
+                        if !hasSectionBar {
+                            Button(action: onCreateProject) {
+                                Label {
+                                    Text(ProjectsWords.newProject)
+                                } icon: {
+                                    Image(systemName: "plus")
+                                }
                             }
+                            .purlayActionButton(.primary, shape: .capsule)
                         }
-                        .purlayActionButton(.primary, shape: .capsule)
                     }
 
                     if model.projectsStatus == .failed && !isFailedBannerDismissed {

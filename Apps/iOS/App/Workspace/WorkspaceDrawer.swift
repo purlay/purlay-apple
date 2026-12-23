@@ -248,7 +248,7 @@ struct WorkspaceDrawer: View {
             } label: {
                 HStack(spacing: Spacing.space3) {
                     RoundedRectangle(cornerRadius: Radius.radiusMd)
-                        .fill(Brand.accentSubtle)
+                        .fill(Brand.navSelected)
                         .frame(width: 40, height: 40)
                         .overlay {
                             Image(systemName: "plus")

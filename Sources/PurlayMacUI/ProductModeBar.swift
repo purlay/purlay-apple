@@ -31,7 +31,8 @@ struct ProductModeBar: View {
     @State private var mode: ProductMode = .chat
 
     var body: some View {
-        PurlaySegmentedPill(ProductMode.allCases, selection: $mode, icon: \.symbol) { option in
+        // Sunk into the sidebar, a step darker than it, so that only the chosen side is raised, as the cards round it are.
+        PurlaySegmentedPill(ProductMode.allCases, selection: $mode, icon: \.symbol, track: Brand.navRail) { option in
             Text(option.title)
         }
         .onAppear {

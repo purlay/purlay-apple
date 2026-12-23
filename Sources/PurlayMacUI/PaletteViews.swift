@@ -535,7 +535,7 @@ struct SearchSheet: View {
                         ? "The end date must come after the start date."
                         : "Type at least three letters, or choose a filter. Results are newest first.")
             )
-            .frame(maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .searching where model.searchResults.isEmpty:
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         case .failed:
@@ -547,7 +547,7 @@ struct SearchSheet: View {
                 Button(action: run) { Text(EngineWords.tryAgain) }
                     .purlayActionButton(.primary)
             }
-            .frame(maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .refused:
             ContentUnavailableView {
                 Label("These Filters Cannot Be Searched", systemImage: "line.3.horizontal.decrease.circle")
@@ -557,9 +557,9 @@ struct SearchSheet: View {
                 Button("Show Filters") { filtersShown = true }
                     .purlayActionButton(.secondary)
             }
-            .frame(maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .done where model.searchResults.isEmpty && model.searchWorkItems.isEmpty:
-            EmptyState.search(text: model.searchQuery).frame(maxHeight: .infinity)
+            EmptyState.search(text: model.searchQuery).frame(maxWidth: .infinity, maxHeight: .infinity)
         default:
             List {
                 if !model.searchWorkItems.isEmpty {

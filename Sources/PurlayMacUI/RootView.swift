@@ -50,7 +50,7 @@ public struct RootView<ProjectsContent: View, WorkItemInspectorContent: View>: V
         case .signedOut: SignInView(model: model, busy: false)
         case .signingIn: SignInView(model: model, busy: true)
         case .ready:
-            if model.chatAvailable || model.projectsAvailable {
+            if model.showsMainView {
                 MainView(model: model, projectsContent: projectsContent, workItemInspector: workItemInspector)
             } else {
                 ChatOffView(model: model)
@@ -80,6 +80,11 @@ extension RootView where ProjectsContent == EmptyView, WorkItemInspectorContent 
     public init(model: AppModel) {
         self.init(model: model, projectsContent: { EmptyView() }, workItemInspector: { _ in EmptyView() })
     }
+}
+
+extension AppModel {
+    /// Whether the window holds `MainView`, whose sidebar switches workspaces.
+    public var showsMainView: Bool { phase == .ready && (chatAvailable || projectsAvailable) }
 }
 
 /// A workspace without chat still offers its core settings and administration pages.

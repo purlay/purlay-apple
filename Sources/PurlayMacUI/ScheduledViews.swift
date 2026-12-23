@@ -323,8 +323,7 @@ private struct ScheduledRow: View {
                 } label: {
                     Image(systemName: "ellipsis")
                 }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
+                .rowActionsMenu()
                 .accessibilityLabel("Scheduled message actions")
                 .disabled(busy)
             }

@@ -177,8 +177,7 @@ private struct ReminderRow: View {
             } label: {
                 Image(systemName: "ellipsis")
             }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
+            .rowActionsMenu()
             .accessibilityLabel("Reminder actions")
             .disabled(busy)
         }

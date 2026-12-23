@@ -128,7 +128,7 @@ struct ChannelDetails: View {
                 HStack(alignment: .center, spacing: Spacing.space3) {
                     ChannelEmblem(channel: channel, size: Size.sizeAvatarLg)
                     VStack(alignment: .leading, spacing: Spacing.space0_5) {
-                        Text(Words.channelLabel(channel)).font(.title2.bold()).textSelection(.enabled)
+                        Text(Words.nameBesideEmblem(channel)).font(.title2.bold()).textSelection(.enabled)
                         Label(
                             channel.type == .private
                                 ? "Private channel"

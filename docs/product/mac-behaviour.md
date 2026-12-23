@@ -54,7 +54,8 @@ session running; signing out clears all its windows. Restored windows validate t
 
 Sign-in is only at purlay.app (changelog 0.3.0): there is no server address to enter, a workspace of another server kept by an
 earlier version is not opened, and a `purlay://` link to another server is refused. `PURLAY_DEV_SERVER` is the Debug-only way to another server.
-The toolbar switcher moves between the workspaces of the signed-in account (⌘1 to ⌘9 in the Go menu). Each workspace has its own
+The head of the sidebar moves between the workspaces of the signed-in account (⌘1 to ⌘9 in the Go menu); the toolbar has a switcher
+only while the sidebar is hidden, or where the window has none. Each workspace has its own
 navigation, drafts and durable outbox. The Dock badge sums active sessions, and notifications carry their source session so
 identical channel IDs cannot open a different workspace. Sign-out clears every workspace and conversation window. Workspaces
 visited in the switcher reopen on launch. The keychain still keeps one account per server address.
