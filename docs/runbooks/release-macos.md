@@ -5,9 +5,9 @@ the owner approves the `release` environment. No release is signed on a person's
 
 ## Before tagging
 
-1. **The feed (release blocker, TD-019).** `scripts/ci/feed-url --answers` asks the address the app reads its updates
+1. **The feed.** `scripts/ci/feed-url --answers` asks the address the app reads its updates
    from. Until it answers, a Mac that installs the release is never offered the next one, and the release's gate refuses the tag.
-   What it needs is the DNS `CNAME` for `updates.purlay.app` ([mac-update-feed.md](mac-update-feed.md)).
+   When it does not, start at [mac-update-feed.md](mac-update-feed.md).
 2. **Sparkle.** `gh release view --repo sparkle-project/Sparkle --json tagName,publishedAt`. If it is newer than the version
    `Apps/Purlay.xcodeproj` pins (2.10.1), move the pin in Xcode in its own pull request, check `licenses/Sparkle.txt`, and do not
    leave a security fix for later (TD-013).

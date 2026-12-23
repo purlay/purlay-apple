@@ -1,16 +1,13 @@
 # Move installed Macs to the stable update feed
 
 The app reads its updates from the address in `Config/macOS.xcconfig` (`PURLAY_UPDATE_FEED_URL`): the stable feed
-**`https://updates.purlay.app/macos/appcast.xml`**, served by this repository's GitHub Pages (decision D2). The address does not
-answer yet, because its DNS record is missing (TD-019). The release workflow refuses to publish until it does, deploys the appcast
-there, and fails a release whose built app reads any other feed.
+**`https://updates.purlay.app/macos/appcast.xml`**, served by this repository's GitHub Pages (decision D2). The release workflow refuses
+to publish while the address does not answer, deploys the appcast there, and fails a release whose built app reads any other feed.
 
 Do the steps in this order: each makes the next safe, and no Mac is ever pointed at an address that does not answer.
 
-**Status (2026-11-28):** step 1.3 (Pages from GitHub Actions, custom domain `updates.purlay.app`) and step 1.4 (the
-`macos/v*` tag pattern on `github-pages`) are done. Owed by the owner: the domain verification (1.1), the `CNAME` at
-Cloudflare (1.2), *Enforce HTTPS* once the certificate is issued, and the release secrets in the `release` environment
-([release-macos.md](release-macos.md)).
+**Status (2026-12-23):** the `CNAME`, the certificate and *Enforce HTTPS* are in place and the address answers. Owed by the owner: the
+domain verification (1.1), so that nobody else can claim the name.
 
 ## 1. The address (the owner)
 
@@ -38,5 +35,4 @@ stable feed, and every later version reaches them by itself. Say so at the top o
 
 ## Afterwards
 
-- Delete TD-019 and the warning in [release-macos.md](release-macos.md).
 - The feed is now part of every release: a broken one is fixed as in [rollback-mac-release.md](rollback-mac-release.md#a-bad-appcast).

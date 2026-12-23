@@ -12,7 +12,7 @@ CI already passed.
 | Workflow | `release-macos.yml`: signed, notarized, stapled, a signed Sparkle appcast, a GitHub release, the stable feed | `release-ios.yml`: signed, checked, uploaded to TestFlight; then `submit-ios.yml`: the same build to App Review |
 | Runbook | [release-macos.md](../runbooks/release-macos.md) | [release-ios.md](../runbooks/release-ios.md) |
 | Expected time | 4–6 minutes from the tag, after the environment is approved | 3–5 minutes |
-| Blocker | TD-019: no release until the stable feed answers (owner: DNS for `updates.purlay.app`; [runbook](../runbooks/mac-update-feed.md)) | TD-005: what App Review still lacks |
+| Blocker | none | TD-005: what App Review still lacks |
 
 ## Versions, changelogs and build numbers
 
