@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The Purlay mark: the logo's shapes and gradients (`Logo`, written from `Design/purlay.svg` by scripts/icon), drawn at any size.
+/// The Purlay mark: the logo's shapes and gradients (`Logo`, written from `Design/` by scripts/icon), drawn at any size, in the
+/// colours made for a light ground or for a dark one, as the appearance is.
 ///
 /// It fills the square it is given, whatever the frame, so a caller sets the size and nothing else.
 public struct PurlayMark: View {

@@ -62,8 +62,8 @@ Config/                  every build setting (*.xcconfig); the project holds non
 TestPlans/               iOS (the app's tests, its UI tests, PurlayDesignTests), macOS (every package test)
 Contract/contract.lock   the pinned server contract; Contract/bundle is fetched and ignored
 Tools/PurlayGen/         the generator, its own package with its tests
-Design/purlay.svg        the logo; both apps' icons, the iOS launch mark and PurlayDesign's Logo.swift are written from it
-                         (scripts/icon)
+Design/                  the logo, light, dark and tinted; both apps' icons, the iOS launch mark and PurlayDesign's Logo.swift
+                         are written from it (scripts/icon)
 scripts/                 verify (the lanes), enforcement (the rules), and the tools; scripts/ci and scripts/dev
 docs/                    this documentation
 ```

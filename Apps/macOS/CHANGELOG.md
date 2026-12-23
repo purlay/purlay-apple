@@ -38,6 +38,7 @@ versions arrive by themselves.
 
 ### Improved
 
+- Purlay has a new logo, in deeper blues.
 - The smallest window is 780 × 600, and the sidebar folds while the inspector needs the room. A channel's controls live
   in the toolbar only. The settings window is called Settings, with one Settings… menu item.
 - "Focus" is called Deep Work everywhere.

@@ -92,7 +92,7 @@ in place.
   point for point, so the launch does not "blink".
 - **Connecting.** The mark in the launch screen's place. A `ProgressView` appears under it only after 0.5 s, so a fast
   connection shows nothing but the mark. The words name what is under way, as they do today.
-- **Welcome (signed out).** The mark (vector, drawn from the logo in `Design/purlay.svg` as a SwiftUI `Shape`, sharp at
+- **Welcome (signed out).** The mark (vector, drawn from the logo in `Design/` as a SwiftUI `Shape`, sharp at
   every size), "Purlay", and one line: "Your team's conversations, in your pocket." A bottom bar holds "Sign In" as the one
   prominent glass button and, under it, a secondary line: "You'll continue in your browser on <server host>." The footer
   says that a new account is made on the sign-in page. Every line wraps, at any size, and never ends in "…". Content
@@ -204,7 +204,7 @@ what was typed.
 
 Only what these screens use (YAGNI):
 
-- `PurlayMark`: the logo as a `Shape`, with its three gradients.
+- `PurlayMark`: the logo as shapes with their gradients, in the colours of the appearance.
 - `Brand`: colours bound from `PurlayTokens` (accent, onAccent, danger and so on), light and dark. The `AccentColor` asset
   is set to the token accent. Prominent buttons are checked for contrast against white, at 4.5:1 at least.
 - `Motion`: `.smooth` and `.snappy` springs, with a Reduce Motion variant chosen in one place (`purlayAnimation`).
