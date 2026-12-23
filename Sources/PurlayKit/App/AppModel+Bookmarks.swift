@@ -78,12 +78,6 @@ extension AppModel {
         }
     }
 
-    /// Asked again when the person asks, as the pinned sheet does.
-    public func refreshBookmarks() async -> Bool {
-        guard let selectedChannel else { return true }
-        return await reloadBookmarks(selectedChannel) == .loaded
-    }
-
     public func addBookmark(title: String, address: String, in channel: Uuid) async -> BookmarkOutcome {
         switch await addBookmarkWithOutcome(title: title, address: address, in: channel) {
         case .added: .added

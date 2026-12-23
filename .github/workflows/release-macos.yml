@@ -72,6 +72,12 @@ jobs:
           if grep -qx 'pages_path=' <<<"$feed"; then
             echo "::warning title=Installed Macs will not see this release::Config/macOS.xcconfig still names a GitHub releases feed; until the stable feed is live (docs/runbooks/mac-update-feed.md), only a manual download reaches them"
           fi
+          if ! scripts/ci/feed-url --answers; then
+            [ "$PUBLISH" != true ] || exit 1
+            echo "::warning title=The update feed does not answer::A release would stop here (docs/runbooks/mac-update-feed.md)"
+          fi
+        env:
+          PUBLISH: ${{ steps.mode.outputs.publish }}
 
   # Build from the warm cache, sign, notarize, staple, and sign the appcast. The signing secrets exist only in the `release`
   # environment, whose reviewer approves each run. This job cannot write to the repository.
@@ -135,7 +141,7 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple:,codesign: -k "$password" "$keychain" >/dev/null
           security list-keychains -d user -s "$keychain" "$HOME/Library/Keychains/login.keychain-db"
           # By its SHA-1, not its name: the owner's name is not ASCII, and codesign on the runner reads it in another encoding.
-          identity="$(security find-identity -v -p codesigning "$keychain" | sed -n 's/.*) \([0-9A-F]\{40\}\) "Developer ID Application:.*/\1/p' | head -n 1)"
+          identity="$(security find-identity -v -p codesigning "$keychain" | sed -n 's/.*) \([0-9A-F]\{40\}\) "Developer ID Application:.*/\1/p' | awk 'NR == 1')"
           [ -n "$identity" ] || { echo "FAIL: no valid Developer ID Application identity (expired or revoked? docs/runbooks/signing-credentials.md)" >&2; exit 1; }
           echo "SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
       - name: Sign with Developer ID, Sparkle's helpers first

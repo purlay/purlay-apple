@@ -7,8 +7,8 @@ iPhone and iPad app, the Mac app and the Swift they share. Start with [`docs/REA
 ## The flow
 
 1. **Set up once:** `make setup` (the pinned contract bundle, the secret scanner, and the git hooks).
-2. **Branch** from main, named `feat/…`, `fix/…`, `chore/…`, `refactor/…` or `docs/…` (`scripts/check-branch` refuses
-   anything else).
+2. **Branch** from main, named `feat/…`, `fix/…`, `chore/…`, `refactor/…`, `docs/…`, `build/…`, `ci/…` or `qa/…` (the quality
+   guardian's failing tests); `scripts/check-branch` refuses anything else.
 3. **Commit** in conventional commits, as the history is: `type(scope): what changed`, for example `fix(app): the mark stays put
    under Reduce Motion`. Types: `feat`, `fix`, `docs`, `refactor`, `build`, `ci`, `chore`, `test`, `perf`, `style`, `revert`.
    The commit-msg hook checks the form; the pre-commit hook checks the staged Swift's format and that no secret is staged.
@@ -23,11 +23,9 @@ iPhone and iPad app, the Mac app and the Swift they share. Start with [`docs/REA
    is deleted on merge. A branch does not need to be up to date with main to merge: `verify` runs on the merge with main, and
    requiring it would restart every open pull request's check after each merge.
 
-A pull request's check, whose target is 3 minutes, takes about 2½ to 3¼ minutes when every lane but the simulator is needed and
-runners are free (measured), less when fewer lanes are, and under 30 seconds for documents only; the wait for a runner comes on
-top
-([`docs/development/ci.md`](docs/development/ci.md)). Keep it that way: a change that makes it slower says why in its description,
-with the run's times.
+A pull request's check has a target of 3 minutes; what it takes, lane by lane, is in
+[`docs/development/ci.md`](docs/development/ci.md). A change that makes it slower says why in its description, with the run's
+times.
 
 ## Where code goes
 
@@ -61,5 +59,5 @@ made from its changelog by `scripts/version`, its own tag and its own release ([
 ## Dependencies and security
 
 No new dependency without a decision record ([ADR 0010](docs/decisions/0010-no-third-party-code-beyond-sparkle.md)). Dependabot
-proposes updates weekly, grouped; a patch update merges by itself when `verify` passes. Report a vulnerability privately, never
+proposes updates weekly, grouped ([ADR 0009](docs/decisions/0009-governance-as-code.md)). Report a vulnerability privately, never
 in an issue: [`SECURITY.md`](SECURITY.md).

@@ -12,7 +12,7 @@ module rules are in [modules-and-layers.md](modules-and-layers.md).
 | Architecture rules | `scripts/enforcement`, and `--demo`, which plants each violation and requires the refusal, and writes valid code a rule must leave alone and requires it accepted | the `rules` lane |
 | Strings | `scripts/enforcement`: one checker for the four catalogues; `scripts/localize` adds the Mac's and the engine's new sentences | the `rules` lane |
 | Generated code | `scripts/generate --check` | the `generated` lane |
-| Tests | Swift Testing (`@Test`, `@Suite`, `#expect`); XCUITest for the iOS sign-in only | `Tests/` (`Tests/ContractTests` among them), `Apps/iOS/Tests/`, `Tools/PurlayGen/Tests/` |
+| Tests | Swift Testing (`@Test`, `@Suite`, `#expect`); XCUITest for the iOS flows (sign-in, the shell, Chat, the composer, sign-out, the keyboard) | `Tests/` (`Tests/ContractTests` among them), `Apps/iOS/Tests/`, `Tools/PurlayGen/Tests/` |
 | Secrets | gitleaks, pinned, over the whole history; the pre-commit hook on staged changes | `scripts/verify security`, [ADR 0005](../decisions/0005-make-verify-and-a-secret-scan.md) |
 | Commit messages | conventional commits (`type(scope): what changed`) | `.githooks/commit-msg`; the squash title is the message that lands |
 | Verify | `make verify` before pushing; `make verify-all` as a release does | `Makefile` over `scripts/verify` |
@@ -91,9 +91,9 @@ module rules are in [modules-and-layers.md](modules-and-layers.md).
 ## Privacy and logging
 
 - The session lives only in the Keychain; never in `Info.plist`, defaults or source. Session material never goes to a log.
-- `Log` is the engine's logger; a message carries an id or a code, not a message body, an address or a token. The iOS app logs
-  with `os.Logger` at the default privacy, and only its development shortcuts log today; the Mac app writes no log of its own.
-- Debug-only shortcuts (`PURLAY_DEV_SERVER`, `PURLAY_DEV_SESSION`, `PURLAY_DEV_RESET`) are compiled out of Release.
+- `Log` is the engine's logger; a message carries an id or a code, not a message body, an address or a token. An app logs
+  with `os.Logger` at the default privacy, and only for the development shortcuts and, on iOS, for push notices (`PushNotices`).
+- Debug-only shortcuts (`PURLAY_DEV_SERVER`, `PURLAY_DEV_SESSION`, `PURLAY_DEV_RESET`, and the demo, `PURLAY_DEMO_PREVIEW`) are compiled out of Release.
 - `Apps/iOS/App/Resources/PrivacyInfo.xcprivacy` declares every required-reason API the code uses; `scripts/enforcement` refuses
   code that uses one it does not declare.
 - A notice the system shows never carries what was said.

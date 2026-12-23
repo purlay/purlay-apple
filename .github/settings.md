@@ -13,20 +13,20 @@ Decision: [ADR 0009](../docs/decisions/0009-governance-as-code.md). Nothing here
       **no "require branches to be up to date"** (it would restart every open pull request's check after each merge and break
       the 3-minute target), no bypass.
 - [x] `release tags`: *New tag ruleset* → import `rulesets/release-tags.json`. `macos/v*` and `ios/v*` cannot be moved or deleted.
-- [ ] `release tag creation`: import `rulesets/release-tag-creation.json`. Only a repository admin creates a release tag: a tag
+- [x] `release tag creation`: import `rulesets/release-tag-creation.json`. Only a repository admin creates a release tag: a tag
       runs its own commit's release workflow, so whoever can push one chooses the workflow that asks for the `release` environment.
       (A ruleset of its own, because a bypass applies to every rule of its ruleset, and nobody moves or deletes a release tag.)
 - [x] Apply `main` **before** merging the pull request that brings these files, so that it merges under them.
 
 ## General
 
-- [ ] Pull requests: allow **squash merging** only (its default message: the pull request's title and description); untick merge
+- [x] Pull requests: allow **squash merging** only (its default message: the pull request's title and description); untick merge
       commits and rebase merging.
 - [x] **Allow auto-merge.** On since 2026-12-23: a pull request merges by itself once `verify` passes if its author asks for it, and `dependabot-auto-merge.yml` asks for a Swift package's patch update.
 - [x] **Automatically delete head branches.**
-- [ ] Releases: **Enable release immutability**, so a published release's assets and tag cannot be changed
+- [x] Releases: **Enable release immutability**, so a published release's assets and tag cannot be changed
       ([rollback-mac-release.md](../docs/runbooks/rollback-mac-release.md) already never edits one).
-- [ ] Features: Issues on; Wikis and Projects off.
+- [x] Features: Issues on; Wikis and Projects off.
 
 ## Code security
 
@@ -49,22 +49,14 @@ Decision: [ADR 0009](../docs/decisions/0009-governance-as-code.md). Nothing here
 
 ## Environments
 
-- [ ] **`release`**: Settings → Environments → New environment → `release`.
+- [x] **`release`**: Settings → Environments → New environment → `release`.
   - Required reviewers: the owner (`@doancan`). Prevent self-review off (one maintainer).
-  - Deployment branches and tags: *Selected*: the branch `main` and the tag pattern `macos/v*`.
-  - Secrets, each a name only (values live in the environment, never in the repository; see [releasing.md](../docs/development/releasing.md)):
-
-    | Name | Holds |
-    |---|---|
-    | `MACOS_CERTIFICATE_P12` | the Developer ID certificate, base64 |
-    | `MACOS_CERTIFICATE_PASSWORD` | its export passphrase |
-    | `APP_STORE_CONNECT_API_KEY_P8` | the App Store Connect API key, for notarization |
-    | `APP_STORE_CONNECT_KEY_ID` | that key's id |
-    | `APP_STORE_CONNECT_ISSUER_ID` | its issuer id |
-    | `SPARKLE_PRIVATE_KEY` | the EdDSA key that signs updates |
+  - Deployment branches and tags: *Selected*: the branch `main` and the tag patterns `macos/v*` and `ios/v*`.
+  - Secrets: the names and what each holds are in [releasing.md](../docs/development/releasing.md#the-release-environment). Their values
+    live in the environment, never in the repository.
 
     No repository-level secret holds signing material.
-- [ ] **`github-pages`** (made by Pages, [mac-update-feed.md](../docs/runbooks/mac-update-feed.md)): deployment tags `macos/v*`.
+- [x] **`github-pages`** (made by Pages, [mac-update-feed.md](../docs/runbooks/mac-update-feed.md)): the branch `main` and the tags `macos/v*`.
 
 ## Pages (the Mac's update feed)
 

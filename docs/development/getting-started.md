@@ -28,7 +28,7 @@ secret, and the message must be a conventional commit. `git commit --no-verify` 
 ```sh
 make verify             # rules, packages, ios, macos: what a pull request needs
 make verify-security    # the history scanned for secrets
-make verify-all         # every lane: the generated code, the Mac's Release build and the simulator too (what a release relies on)
+make verify-all         # every lane: the generated code, both apps' Release builds and the simulator too (what a release relies on)
 scripts/verify <lane>   # one lane: rules | generated | packages | ios | macos [CONFIGURATIONS] | simulator | security
 ```
 
@@ -45,6 +45,7 @@ Every build is numbered with the commit count (`scripts/build-number`), so a sha
 **Against a local server.** In a checkout of `purlay/purlay`: `bun run db:up && bun run db:migrate && bun run dev`. Launch a Debug
 build with `PURLAY_DEV_SERVER=http://localhost:<port>` in the scheme's environment. Plain HTTP is allowed in Debug builds only.
 `PURLAY_DEV_SESSION` seeds a stored session's cookie value, and `PURLAY_DEV_RESET=1` (iOS) forgets the stored session first.
+`PURLAY_DEMO_PREVIEW=1` opens a Debug build of either app on a demo workspace, with no server.
 Release builds talk to purlay.app only.
 
 **The iOS app on a simulator, signed ad hoc.** `scripts/verify` builds with `CODE_SIGNING_ALLOWED=NO`, and an unsigned app cannot

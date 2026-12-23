@@ -8,9 +8,10 @@ What only one person holds is what is lost with them. Prepare, then recover.
   settings, secrets and rulesets can be managed if one account is lost.
 - **Apple:** the Developer Program's Account Holder has a second Admin on the team; App Store Connect API keys can be revoked by
   an Admin.
-- **Offline backup** (an encrypted vault the second owner can open): the Developer ID certificate and key (`.p12` and its
-  password), the App Store Connect `.p8` with its ids, the Sparkle private key (without it no update reaches installed Macs again),
-  and access to the DNS of purlay.app.
+- **Signing:** the certificates, the App Store Connect key and Sparkle's private key (without it no update reaches installed Macs
+  again) are in the encrypted image ([signing-credentials.md](signing-credentials.md#on-each-of-the-owners-macs)); the second
+  owner needs a copy of it and its passphrase.
+- **DNS:** the second owner can reach the DNS of purlay.app.
 
 ## Recover
 

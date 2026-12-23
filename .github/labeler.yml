@@ -2,10 +2,10 @@
 # platforms. The names are in .github/labels.yml.
 ios:
   - changed-files:
-      - any-glob-to-any-file: ["Apps/iOS/**", "Sources/FeatureChat/iOS/**", "Config/iOS*.xcconfig", "TestPlans/iOS.xctestplan", "Sources/PurlayKit/**", "Sources/PurlayWords/**", "Sources/PurlayTestSupport/**", "Sources/PurlayContract/**", "Sources/PurlayTokens/**", "Sources/PurlayDesign/**", "Sources/PurlayModuleAPI/**", "Sources/FeatureChat/Shared/**", "Contract/**", "Package.swift", "Config/Shared.xcconfig", "Config/Debug.xcconfig", "Config/Release.xcconfig", "TestPlans/Shared/**"]
+      - any-glob-to-any-file: ["Apps/iOS/**", "Sources/FeatureChat/iOS/**", "Config/iOS*.xcconfig", "TestPlans/iOS.xctestplan", "Sources/PurlayKit/**", "Sources/PurlayWords/**", "Sources/PurlayTestSupport/**", "Sources/PurlayContract/**", "Sources/PurlayTokens/**", "Sources/PurlayDesign/**", "Sources/PurlayModuleAPI/**", "Sources/FeatureChat/Shared/**", "Sources/FeatureProjects/**", "Contract/**", "Package.swift", "Config/Shared.xcconfig", "Config/Debug.xcconfig", "Config/Release.xcconfig", "TestPlans/Shared/**"]
 macos:
   - changed-files:
-      - any-glob-to-any-file: ["Apps/macOS/**", "Sources/PurlayMacUI/**", "Config/macOS.xcconfig", "TestPlans/macOS.xctestplan", "scripts/sign-release", "scripts/release-notes", "scripts/localize", "scripts/dev-signing", "Sources/PurlayKit/**", "Sources/PurlayWords/**", "Sources/PurlayTestSupport/**", "Sources/PurlayContract/**", "Sources/PurlayTokens/**", "Sources/PurlayDesign/**", "Sources/PurlayModuleAPI/**", "Sources/FeatureChat/Shared/**", "Contract/**", "Package.swift", "Config/Shared.xcconfig", "Config/Debug.xcconfig", "Config/Release.xcconfig", "TestPlans/Shared/**"]
+      - any-glob-to-any-file: ["Apps/macOS/**", "Sources/PurlayMacUI/**", "Config/macOS.xcconfig", "TestPlans/macOS.xctestplan", "scripts/sign-release", "scripts/release-notes", "scripts/localize", "scripts/dev-signing", "Sources/PurlayKit/**", "Sources/PurlayWords/**", "Sources/PurlayTestSupport/**", "Sources/PurlayContract/**", "Sources/PurlayTokens/**", "Sources/PurlayDesign/**", "Sources/PurlayModuleAPI/**", "Sources/FeatureChat/Shared/**", "Sources/FeatureProjects/**", "Contract/**", "Package.swift", "Config/Shared.xcconfig", "Config/Debug.xcconfig", "Config/Release.xcconfig", "TestPlans/Shared/**"]
 kit:
   - changed-files:
       - any-glob-to-any-file: ["Sources/PurlayKit/**", "Sources/PurlayWords/**", "Sources/PurlayTestSupport/**", "Tests/PurlayKitTests/**", "Tests/PurlayTestSupportTests/**", "Tests/PurlayWordsTests/**", "Tests/ContractTests/**"]
@@ -17,7 +17,7 @@ design:
       - any-glob-to-any-file: ["Sources/PurlayDesign/**", "Tests/PurlayDesignTests/**", "Design/**", "scripts/icon"]
 ui:
   - changed-files:
-      - any-glob-to-any-file: ["Sources/PurlayMacUI/**", "Tests/PurlayMacUITests/**", "Sources/FeatureChat/**", "Apps/iOS/App/**", "Apps/macOS/App/**", "Apps/iOS/Tests/**"]
+      - any-glob-to-any-file: ["Sources/PurlayMacUI/**", "Tests/PurlayMacUITests/**", "Sources/FeatureChat/**", "Sources/FeatureProjects/**", "Apps/iOS/App/**", "Apps/macOS/App/**", "Apps/iOS/Tests/**"]
 modules:
   - changed-files:
       - any-glob-to-any-file: ["Sources/PurlayModuleAPI/**", "Tests/PurlayModuleAPITests/**"]

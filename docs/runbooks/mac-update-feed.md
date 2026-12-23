@@ -1,10 +1,9 @@
 # Move installed Macs to the stable update feed
 
-Installed Macs read their updates from the address in `Config/macOS.xcconfig` (`PURLAY_UPDATE_FEED_URL`). Today that is a GitHub
-releases address in another repository (purlay-macos, whose 0.3.1 still reads it), so releases published here do not reach them (TD-019). The owner approved the stable
-feed **`https://updates.purlay.app/macos/appcast.xml`**, served by this repository's GitHub Pages (decision D2). The release
-workflow already deploys the appcast there once `Config/macOS.xcconfig` names it, and fails a release whose built app reads any
-other feed.
+The app reads its updates from the address in `Config/macOS.xcconfig` (`PURLAY_UPDATE_FEED_URL`): the stable feed
+**`https://updates.purlay.app/macos/appcast.xml`**, served by this repository's GitHub Pages (decision D2). The address does not
+answer yet, because its DNS record is missing (TD-019). The release workflow refuses to publish until it does, deploys the appcast
+there, and fails a release whose built app reads any other feed.
 
 Do the steps in this order: each makes the next safe, and no Mac is ever pointed at an address that does not answer.
 
@@ -26,9 +25,7 @@ Cloudflare (1.2), *Enforce HTTPS* once the certificate is issued, and the releas
 
 ## 2. The first release that serves the feed (here)
 
-1. A pull request `build(macos): read updates from the stable feed` changes one line in `Config/macOS.xcconfig`:
-   `PURLAY_UPDATE_FEED_URL = https:/$()/updates.purlay.app/macos/appcast.xml`, and adds its line to the changelog
-   (`scripts/version set macos`). `scripts/ci/feed-url` then prints `pages_path=macos/appcast.xml`.
+1. `scripts/ci/feed-url --answers` says that the address answers.
 2. Release it ([release-macos.md](release-macos.md)). The `feed` job deploys the appcast and fails unless
    `https://updates.purlay.app/macos/appcast.xml` offers that version. Check by hand:
    `curl -s https://updates.purlay.app/macos/appcast.xml | grep shortVersionString`.

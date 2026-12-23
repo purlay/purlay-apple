@@ -18,7 +18,7 @@ verify:
 verify-security:
 	scripts/verify security
 
-# Every lane: the generated code, the Mac's Release build, the simulator and the secret scan included.
+# Every lane: the generated code, both apps' Release builds, the simulator and the secret scan included.
 verify-all:
 	scripts/verify
 

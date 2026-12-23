@@ -1,7 +1,7 @@
 # The Mac app's behaviour
 
 What the Mac app does, feature by feature, where a behaviour is not obvious from the screen. The requirement each belongs to is
-in [requirements.md](requirements.md) (FR-101 to FR-135). The model code named here is in `Sources/PurlayKit`; the views are in
+in [requirements.md](requirements.md) (FR-101 to FR-199). The model code named here is in `Sources/PurlayKit`; the views are in
 `Sources/PurlayMacUI`.
 
 ## Inbox
@@ -163,7 +163,7 @@ and each membership's grant; `AppModel.hasModule(_:)` decides what a workspace h
   when the person uses it, so a person at the keyboard does not show as away.
 - **Link previews** (server D-293): `LinkCandidates` picks the first two public https links outside code; the server fetches them. A
   picture is used only from the server's own host.
-- **Requests that may send null**: a request property that may be left out and may be null (`UpdateIssueRequest.assigneeId`) is
+- **Requests that may send null**: a request property that may be left out and may be null (`UpdateWorkItemRequest.assigneeId`) is
   generated as a double optional, so "leave it" and "clear it" are different things to send.
 
 Not done, each blocked or deliberate: the web's project labels, saved views, Timeline dependency arrows and critical path

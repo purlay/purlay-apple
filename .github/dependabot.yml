@@ -1,5 +1,5 @@
-# Updates, weekly and grouped, so they arrive as one pull request per ecosystem rather than one per dependency. A patch update
-# merges by itself when `verify` passes (.github/workflows/dependabot-auto-merge.yml); anything larger waits for review.
+# Updates, weekly and grouped, so they arrive as one pull request per ecosystem rather than one per dependency. A Swift
+# package's patch update merges by itself when `verify` passes (.github/workflows/dependabot-auto-merge.yml); anything larger waits for review.
 version: 2
 updates:
   - package-ecosystem: github-actions

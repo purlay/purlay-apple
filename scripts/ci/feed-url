@@ -3,6 +3,8 @@
 #
 #   scripts/ci/feed-url             print feed=… and pages_path=… (also to $GITHUB_OUTPUT when it is set)
 #   scripts/ci/feed-url APP         and fail unless APP's Info.plist says that same feed (SUFeedURL)
+#   scripts/ci/feed-url --answers   and fail unless the feed's host answers over HTTPS: a Mac that installs a release whose feed is
+#                                   a dead address is never offered the next one
 #
 # pages_path is the feed's path when the feed is served by this repository's GitHub Pages site (the stable feed); it is empty
 # when the feed is a GitHub releases address, which the release itself serves (docs/runbooks/mac-update-feed.md).
@@ -16,7 +18,13 @@ case "$feed" in
   https://github.com/*/releases/*) pages_path="" ;;
   *) pages_path="${feed#https://*/}" ;;
 esac
-if [ -n "${1:-}" ]; then
+if [ "${1:-}" = --answers ]; then
+  host="${feed#https://}"; host="${host%%/*}"
+  # Any answer will do, a 404 included: the first release puts the first appcast there.
+  curl -sS -o /dev/null --retry 2 --max-time 20 "https://$host/" \
+    || { echo "FAIL: https://$host does not answer, so installed Macs could not read their updates (docs/runbooks/mac-update-feed.md)" >&2; exit 1; }
+  echo "ok  https://$host answers"
+elif [ -n "${1:-}" ]; then
   said="$(plutil -extract SUFeedURL raw -o - "$1/Contents/Info.plist")"
   [ "$said" = "$feed" ] || { echo "FAIL: $1 reads its updates from '$said'; Config/macOS.xcconfig states '$feed'" >&2; exit 1; }
   echo "ok  the app reads its updates from $feed"

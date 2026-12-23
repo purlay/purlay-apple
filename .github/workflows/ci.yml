@@ -33,7 +33,7 @@ env:
 
 jobs:
   # Which lanes this change needs (scripts/ci/changes); whether the branch is named as CONTRIBUTING.md asks; whether the title is
-  # a conventional commit; and whether each app's version has its changelog section. Every run: each of these is a few seconds.
+  # a conventional commit; and whether each app's changelog keeps the template and its version follows from it. Every run: each of these is a few seconds.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 3
@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Each app's version has its changelog section
+      - name: Each app's changelog keeps the template, and its version follows from it
         run: scripts/ci/changelog-versions
       - name: The branch name
         run: |
@@ -82,7 +82,7 @@ jobs:
             pull_request:edited:) already="$(scripts/ci/already-tested edited "$HEAD")" ;;
             *) already="" ;;
           esac
-          printf '%s\n' "$files" | ALREADY="$already" scripts/ci/changes "$EVENT" | tee -a "$GITHUB_OUTPUT"
+          ALREADY="$already" scripts/ci/changes "$EVENT" <<<"$files" | tee -a "$GITHUB_OUTPUT"
         env:
           EVENT: ${{ github.event_name }}
           ACTION: ${{ github.event.action }}

@@ -6,7 +6,7 @@
 #   String(localized:) look in the main bundle), an App Intent's parameter summary among them (`${text}`), which the build does
 #   not extract: it is added by hand.
 # - Apps/macOS/App/Resources/AppShortcuts.xcstrings: the phrases of the Mac's App Shortcuts (Siri), each a set of phrases.
-# - The iOS app's own catalogue is edited in Xcode: its sentences are the few in Apps/iOS/App/Root/Words.swift.
+# - The iOS app's own catalogue is edited in Xcode: its sentences are in Apps/iOS/App/Root/Words.swift.
 #
 #   scripts/localize    build the Mac app with string extraction and sync the catalogues with what the code says
 #

@@ -21,7 +21,7 @@ installed="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 mkdir -p "$installed"
 [ "$profile" -ef "$installed/$uuid.mobileprovision" ] || cp "$profile" "$installed/$uuid.mobileprovision"
 # By its SHA-1, not its name, which is not ASCII (as in release-macos.yml).
-identity="$(security find-identity -v -p codesigning | sed -n 's/.*) \([0-9A-F]\{40\}\) "Apple Distribution:.*/\1/p' | head -n 1)"
+identity="$(security find-identity -v -p codesigning | sed -n 's/.*) \([0-9A-F]\{40\}\) "Apple Distribution:.*/\1/p' | awk 'NR == 1')"
 [ -n "$identity" ] || fail "no valid Apple Distribution identity (docs/runbooks/signing-credentials.md)"
 printf 'CODE_SIGN_STYLE = Manual\nDEVELOPMENT_TEAM = %s\nCODE_SIGN_IDENTITY = %s\nPROVISIONING_PROFILE_SPECIFIER = %s\n' \
   "$team" "$identity" "$name" >"$settings"
