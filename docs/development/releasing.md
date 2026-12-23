@@ -64,7 +64,8 @@ run and accepts only `main`, `macos/v*` and `ios/v*` tags ([.github/settings.md]
 | `APP_STORE_CONNECT_ISSUER_ID` | the issuer id of the team's keys |
 | `IOS_CERTIFICATE_P12`, `IOS_CERTIFICATE_PASSWORD` | the Apple Distribution certificate and key, PKCS#12, base64; its password |
 | `IOS_PROVISIONING_PROFILE` | the App Store profile of `dev.purlay.ios`, base64 |
-| `APP_STORE_SUBMIT_KEY_P8`, `APP_STORE_SUBMIT_KEY_ID` | a second API key, App Manager role: the upload and the submission |
+| `APP_STORE_SUBMIT_KEY_P8`, `APP_STORE_SUBMIT_KEY_ID` | a second API key, App Manager role: the upload, the testers' invitations and the submission |
+| `TESTFLIGHT_TESTERS` | who is invited to TestFlight: email addresses, one on a line ([release-ios.md](../runbooks/release-ios.md#to-testflight)) |
 | `SPARKLE_PRIVATE_KEY` | Sparkle's EdDSA private key; its public half is `SUPublicEDKey` in `Apps/macOS/Info.plist` |
 
 The job that uses them builds and signs, and cannot write to the repository; the job that publishes holds no secret. The keychain

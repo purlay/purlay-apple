@@ -22,6 +22,10 @@ git tag ios/vX.Y.Z && git push origin ios/vX.Y.Z
 Approve the environment on the run. Apple then processes the build, and it appears in the TestFlight app. Try it on an iPhone and an
 iPad: sign in, send a message, receive a notification, open a project, delete the test account.
 
+**Who gets it:** the people in the `release` environment's secret `TESTFLIGHT_TESTERS`, one address on a line. Each must be a user of the
+team in App Store Connect (Users and Access), with the same address. After a change to the list: `gh workflow run invite-testers.yml`,
+then approve the environment. Apple emails each invitation, and every later build reaches them by itself.
+
 ## To App Review
 
 1. **The listing.** Its texts, copyright line, categories, age rating and content rights are in `Apps/iOS/Store/listing.json`: change them there, in a
