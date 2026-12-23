@@ -111,6 +111,7 @@ extension SnapshotTests {
             update(1, title: "Giriş sayfası titriyor"),
             update(2, read: true, title: "Onboarding metnini güncelle"),
             update(3, kind: "invoice_paid", module: "billing", title: nil),
+            update(4, kind: "content_reported", module: "chat", title: nil),
         ]
         m.updatesUnread = 2
         for dark in [true, false] { _ = try draw(InboxPage(model: m), dark: dark, named: "updates") }
