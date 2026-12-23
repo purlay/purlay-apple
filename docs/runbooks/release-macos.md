@@ -9,7 +9,7 @@ the owner approves the `release` environment. No release is signed on a person's
    from. Until it answers, a Mac that installs the release is never offered the next one, and the release's gate refuses the tag.
    When it does not, start at [mac-update-feed.md](mac-update-feed.md).
 2. **Sparkle.** `gh release view --repo sparkle-project/Sparkle --json tagName,publishedAt`. If it is newer than the version
-   `Apps/Purlay.xcodeproj` pins (2.10.1), move the pin in Xcode in its own pull request, check `licenses/Sparkle.txt`, and do not
+   `Apps/Purlay.xcodeproj` pins (2.11.1), move the pin in Xcode in its own pull request, check `licenses/Sparkle.txt`, and do not
    leave a security fix for later (TD-013).
 3. **The version and its notes,** in one pull request `chore(macos): release X.Y.Z`: `scripts/version ship macos` sets the version
    the changelog makes and dates its section. Check the notes render: `scripts/release-notes X.Y.Z "$(mktemp -d)"`.
