@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""scripts/ci/already-tested against a stand-in for `gh`: what GitHub's record says, and which lanes may be left out. Every case
+but the first of each mode breaks one part of the proof, and must offer nothing (or not that lane). The rules lane runs it.
+
+Usage: scripts/ci/already-tested-test
+"""
+import copy
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from datetime import date, timedelta
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+STUB = """#!/usr/bin/env python3
+import json, os, sys
+answers = json.load(open(os.environ["STUB"]))
+path = sys.argv[2].split("/", 3)[3]
+if path not in answers:
+    sys.exit("HTTP 404: " + path)
+print(json.dumps(answers[path]))
+"""
+TODAY = date.today().isoformat()
+WEEK = "%d-W%02d" % date.today().isocalendar()[:2]
+LAST_WEEK = "%d-W%02d" % (date.today() - timedelta(days=7)).isocalendar()[:2]
+
+
+def jobs(**conclusions):
+    names = {"simulator_pr": "simulator (pull request)"}
+    return {"jobs": [{"name": names.get(name, name), "conclusion": conclusion} for name, conclusion in conclusions.items()]}
+
+
+def caches(week, day):
+    return {f"actions/caches?key=cas-{lane}-&ref=refs/heads/main&per_page=100":
+            {"actions_caches": [{"key": f"cas-{lane}-27C1-{week}-{day}"}]} for lane in ("packages", "ios", "macos", "simulator")}
+
+
+PR_RUNS = "actions/workflows/ci.yml/runs?head_sha=HEAD&event=pull_request&per_page=20"
+MAIN_RUNS = "actions/workflows/ci.yml/runs?head_sha=MERGED&branch=main&status=success&per_page=1"
+GOOD = {
+    "commits/MERGED": {"parents": [{"sha": "PARENT"}], "commit": {"tree": {"sha": "TREE"}}},
+    "commits/MERGED/pulls": [{"merged_at": "2026-01-01", "merge_commit_sha": "MERGED", "head": {"sha": "HEAD"}}],
+    "commits/HEAD": {"parents": [{"sha": "PARENT"}], "commit": {"tree": {"sha": "TREE"}}},
+    "compare/PARENT...HEAD": {"behind_by": 0},
+    PR_RUNS: {"workflow_runs": [{"id": 7, "run_number": 7}]},
+    "actions/runs/7/jobs?per_page=100": jobs(rules="success", packages="success", ios="success", macos="success",
+                                             generated="skipped", simulator_pr="success"),
+    MAIN_RUNS: {"workflow_runs": [{"id": 9}]},
+    **caches(WEEK, TODAY),
+}
+
+
+def changed(**edits):
+    answers = copy.deepcopy(GOOD)
+    for path, value in edits.pop("set", {}).items():
+        answers[path] = value
+    for path in edits.pop("drop", []):
+        del answers[path]
+    return answers
+
+
+two_runs = {PR_RUNS: {"workflow_runs": [{"id": 7, "run_number": 7}, {"id": 8, "run_number": 8}]}}
+EVERY = ["rules", "packages", "ios", "macos", "generated", "simulator"]
+CASES = [
+    ("tree", "the pull request tested the merged tree", GOOD, ["packages", "simulator"]),
+    ("tree", "the merged tree is another", changed(set={"commits/HEAD": {"parents": [], "commit": {"tree": {"sha": "OTHER"}}}}), []),
+    ("tree", "main had moved past the pull request", changed(set={"compare/PARENT...HEAD": {"behind_by": 1}}), []),
+    ("tree", "a push to main without a pull request", changed(set={"commits/MERGED/pulls": []}), []),
+    ("tree", "the commit is in an open pull request, not merged by it",
+     changed(set={"commits/MERGED/pulls": [{"merged_at": None, "merge_commit_sha": "MERGED", "head": {"sha": "HEAD"}}]}), []),
+    ("tree", "the simulator failed", changed(set={"actions/runs/7/jobs?per_page=100": jobs(packages="success", simulator_pr="failure")}), ["packages"]),
+    ("tree", "the simulator was cancelled by the merge", changed(set={"actions/runs/7/jobs?per_page=100": jobs(packages="success", simulator_pr="cancelled")}), ["packages"]),
+    ("tree", "the simulator is still running", changed(set={"actions/runs/7/jobs?per_page=100": jobs(packages="success", simulator_pr=None)}), ["packages"]),
+    ("tree", "a later run failed what an earlier one passed", changed(set={**two_runs, "actions/runs/8/jobs?per_page=100": jobs(packages="failure")}), ["simulator"]),
+    ("tree", "a later run left out what an earlier one passed", changed(set={**two_runs, "actions/runs/8/jobs?per_page=100": jobs(packages="skipped", simulator_pr="skipped")}), ["packages", "simulator"]),
+    ("tree", "the API does not answer", changed(drop=["compare/PARENT...HEAD"]), []),
+    ("push", "the day's caches are saved", GOOD, ["packages", "simulator"]),
+    ("push", "the day's first merge", changed(set=caches(WEEK, "2001-01-01")), []),
+    ("nightly", "main already passed on this commit", GOOD, EVERY),
+    ("nightly", "main has no green run on this commit", changed(set={MAIN_RUNS: {"workflow_runs": []}}), []),
+    ("nightly", "the week has no cache yet", changed(set=caches(LAST_WEEK, TODAY)), []),
+    ("edited", "the head already passed", GOOD, ["rules", "packages", "ios", "macos", "simulator"]),
+    ("edited", "the head was never tested", changed(set={PR_RUNS: {"workflow_runs": []}}), []),
+]
+
+
+def main() -> None:
+    failed = False
+    with tempfile.TemporaryDirectory() as folder:
+        stub, answers = os.path.join(folder, "gh"), os.path.join(folder, "answers.json")
+        with open(stub, "w", encoding="utf-8") as handle:
+            handle.write(STUB)
+        os.chmod(stub, 0o755)
+        environment = {**os.environ, "PATH": f"{folder}:{os.environ['PATH']}", "STUB": answers, "GITHUB_REPOSITORY": "purlay/purlay-apple"}
+        for mode, label, record, want in CASES:
+            with open(answers, "w", encoding="utf-8") as handle:
+                json.dump(record, handle)
+            done = subprocess.run([os.path.join(HERE, "already-tested"), mode, "HEAD" if mode == "edited" else "MERGED"],
+                                  env=environment, capture_output=True, text=True)
+            got = done.stdout.split()
+            good = done.returncode == 0 and got == want
+            failed |= not good
+            print(f"{'ok  ' if good else 'FAIL'}  {mode}: {label}" + ("" if good else f": {got}, not {want} {done.stderr}"))
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

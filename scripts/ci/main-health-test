@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""scripts/ci/main-health against a stand-in for `gh`: what it does to the issues for each result. The rules lane runs it.
+
+Usage: scripts/ci/main-health-test
+"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+STUB = """#!/usr/bin/env python3
+import os, sys
+verb = " ".join(sys.argv[1:3])
+if verb == "issue list":
+    print(os.environ["STUB_ISSUES"])
+elif verb != "label create":
+    number = sys.argv[3] if sys.argv[3].isdigit() else sys.argv[4]
+    open(os.environ["STUB_CALLS"], "a").write(f"{sys.argv[2]} {number};")
+"""
+OPEN = [{"number": 28, "title": "The simulator lane is red on main"}, {"number": 3, "title": "Another broken thing"}]
+CASES = [
+    ("red, no issue yet", [], "failure", "true", "create The simulator lane is red on main;"),
+    ("red, an issue is open", OPEN, "failure", "true", "edit 28;"),
+    ("green, an issue is open", OPEN, "success", "true", "close 28;"),
+    ("green, no issue", [], "success", "true", ""),
+    ("left out because this tree had passed it", OPEN, "skipped", "false", "close 28;"),
+    ("skipped although it was needed", OPEN, "skipped", "true", ""),
+    ("cancelled", OPEN, "cancelled", "true", ""),
+]
+
+
+def main() -> None:
+    failed = False
+    for label, issues, result, needed, want in CASES:
+        with tempfile.TemporaryDirectory() as folder:
+            stub, calls = os.path.join(folder, "gh"), os.path.join(folder, "calls")
+            with open(stub, "w", encoding="utf-8") as handle:
+                handle.write(STUB)
+            os.chmod(stub, 0o755)
+            needs = {"changes": {"result": "success", "outputs": {"simulator": needed}}, "simulator": {"result": result}}
+            done = subprocess.run([os.path.join(HERE, "main-health")], capture_output=True, text=True, env={
+                **os.environ, "PATH": f"{folder}:{os.environ['PATH']}", "STUB_ISSUES": json.dumps(issues), "STUB_CALLS": calls,
+                "NEEDS": json.dumps(needs), "GITHUB_REPOSITORY": "purlay/purlay-apple", "GITHUB_RUN_ID": "1", "GITHUB_SHA": "abc"})
+            got = open(calls, encoding="utf-8").read() if os.path.exists(calls) else ""
+            good = done.returncode == 0 and got == want
+            failed |= not good
+            print(f"{'ok  ' if good else 'FAIL'}  {label}" + ("" if good else f": {got!r}, not {want!r} {done.stderr}"))
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

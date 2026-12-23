@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""The lanes that need not run again, because GitHub's own record says this very tree passed them. One lane a line.
+
+Usage: scripts/ci/already-tested tree SHA      lanes a merged commit's pull request passed, on exactly the merged tree
+       scripts/ci/already-tested push SHA      the same, less a lane whose compilation cache main has not saved today
+       scripts/ci/already-tested nightly SHA   lanes main already passed on this commit, once the week's cache is there
+       scripts/ci/already-tested edited SHA    lanes the pull request's head SHA already passed (its title or text was edited)
+
+The proof for a merged commit: the pull request's head contained the commit main stood on, and its tree is the merged tree. Then
+the merge GitHub tested was the head itself, and the squash has the same files. A lane is offered only when main runs it as the
+pull request did: `ios` and `macos` never are, because main also builds Release (a Release build can fail to link where Debug does
+not), nor `rules`, which takes seconds.
+
+Any doubt prints nothing, and every lane runs: a question the API does not answer is not a proof.
+(GITHUB_REPOSITORY and GH_TOKEN, as a workflow has them.)
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from datetime import date
+
+# Each lane's job in a pull request's run.
+PULL_REQUEST_JOBS = {"packages": "packages", "generated": "generated", "simulator": "simulator (pull request)"}
+EVERY_LANE = ("rules", "packages", "ios", "macos", "generated", "simulator")
+EDITED_JOBS = {lane: PULL_REQUEST_JOBS.get(lane, lane) for lane in EVERY_LANE}
+CACHED = ("packages", "ios", "macos", "simulator")
+
+
+def api(path: str):
+    repository = os.environ["GITHUB_REPOSITORY"]
+    done = subprocess.run(["gh", "api", f"repos/{repository}/{path}"], capture_output=True, text=True, timeout=30)
+    if done.returncode != 0:
+        raise RuntimeError(f"{path}: {done.stderr.strip()[:200]}")
+    return json.loads(done.stdout)
+
+
+def passed_on(head: str, jobs: dict[str, str]) -> list[str]:
+    """The lanes whose latest finished job, over the pull request runs of this head, succeeded."""
+    runs = api(f"actions/workflows/ci.yml/runs?head_sha={head}&event=pull_request&per_page=20")["workflow_runs"]
+    verdicts: dict[str, str] = {}
+    for run in sorted(runs, key=lambda run: run["run_number"], reverse=True):
+        for job in api(f"actions/runs/{run['id']}/jobs?per_page=100")["jobs"]:
+            for lane, name in jobs.items():
+                if job["name"] == name and job["conclusion"] not in (None, "skipped", "cancelled"):
+                    verdicts.setdefault(lane, job["conclusion"])
+    return [lane for lane in jobs if verdicts.get(lane) == "success"]
+
+
+def tree(sha: str) -> list[str]:
+    commit = api(f"commits/{sha}")
+    if len(commit["parents"]) != 1:
+        return []
+    parent, merged = commit["parents"][0]["sha"], commit["commit"]["tree"]["sha"]
+    pulls = [pull for pull in api(f"commits/{sha}/pulls") if pull.get("merged_at") and pull.get("merge_commit_sha") == sha]
+    if len(pulls) != 1:
+        return []
+    head = pulls[0]["head"]["sha"]
+    if api(f"commits/{head}")["commit"]["tree"]["sha"] != merged or api(f"compare/{parent}...{head}")["behind_by"] != 0:
+        return []
+    return passed_on(head, PULL_REQUEST_JOBS)
+
+
+def has_cache(lane: str, period: str) -> bool:
+    if lane not in CACHED:
+        return True
+    caches = api(f"actions/caches?key=cas-{lane}-&ref=refs/heads/main&per_page=100")["actions_caches"]
+    return any(f"-{period}" in cache["key"] for cache in caches)
+
+
+def push(sha: str) -> list[str]:
+    # The first merge of a day runs the lane all the same: what main saves then keeps the day's pull requests warm.
+    today = date.today().isoformat()
+    return [lane for lane in tree(sha) if has_cache(lane, today)]
+
+
+def nightly(sha: str) -> list[str]:
+    runs = api(f"actions/workflows/ci.yml/runs?head_sha={sha}&branch=main&status=success&per_page=1")["workflow_runs"]
+    if not runs:
+        return []
+    # A week starts with no cache, so its first night runs every lane whatever is new; a new runner image is seen then too.
+    week = "%d-W%02d-" % date.today().isocalendar()[:2]
+    return list(EVERY_LANE) if all(has_cache(lane, week) for lane in CACHED) else []
+
+
+def main() -> None:
+    modes = {"tree": tree, "push": push, "nightly": nightly, "edited": lambda sha: passed_on(sha, EDITED_JOBS)}
+    if len(sys.argv) != 3 or sys.argv[1] not in modes:
+        sys.exit(__doc__)
+    try:
+        lanes = modes[sys.argv[1]](sys.argv[2])
+    except (RuntimeError, KeyError, ValueError, TypeError, subprocess.TimeoutExpired) as problem:
+        print(f"already-tested: no proof, so every lane runs ({problem})", file=sys.stderr)
+        return
+    for lane in lanes:
+        print(lane)
+
+
+if __name__ == "__main__":
+    main()

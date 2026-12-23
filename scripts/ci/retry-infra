@@ -9,10 +9,9 @@
 set -uo pipefail
 [ "$#" -gt 0 ] || { echo "usage: scripts/ci/retry-infra COMMAND [ARGUMENTS…]" >&2; exit 2; }
 
-# What the machine says when it, and not the code, failed.
-INFRA='Unable to boot|Failed to boot|Unable to lookup in current state: Shutdown|CoreSimulatorService|simulator runtime is not available|Timed out waiting for .*simulator|Could not resolve host|Connection reset by peer|Connection timed out|Operation timed out|curl: \((6|7|28|35|52|56)\)|HTTP (502|503|504)|error: RPC failed|SSL_ERROR_SYSCALL'
-# What a test says when it failed. Any of these, and the run is not retried.
-TEST='Failing tests:|recorded an issue|Expectation failed|✘ Test|XCTAssert|Test Case .* failed'
+# What the machine says when it, and not the code, failed, and what a failed test says.
+# shellcheck source=scripts/ci/failure-signatures
+source "$(dirname "${BASH_SOURCE[0]}")/failure-signatures"
 
 log="$(mktemp)"
 trap 'rm -f "$log"' EXIT

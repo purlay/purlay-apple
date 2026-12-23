@@ -39,4 +39,10 @@ expect pull_request ".github/workflows/ci.yml,scripts/verify,scripts/ci/summary,
 expect pull_request "Apps/macOS/App/PurlayApp.swift" "rules packages macos"
 # A path no rule knows runs every lane.
 expect pull_request "Somewhere/new.swift" "$every"
+# What this very tree passed already is left out, whatever the event; nothing else is.
+export ALREADY=$'packages\nsimulator'
+expect push "" "rules ios macos generated"
+expect pull_request "Apps/iOS/App/PurlayApp.swift" "rules ios"
+export ALREADY="${every// /$'\n'}"
+expect schedule "" ""
 exit "$failed"

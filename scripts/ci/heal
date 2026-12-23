@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Runs a CI run's failed jobs once more, on new machines, when every one of them failed for the machine's reason. One job that
+# failed for the change's reason (a test, the compiler, a rule), or for a reason not known here, and nothing is run again: a red
+# run that is the code's stays red. Only a run's first attempt, so it can never loop.
+#
+#   scripts/ci/heal RUN_ID        (GITHUB_REPOSITORY and GH_TOKEN with actions: write, as .github/workflows/ci-heal.yml has them)
+set -euo pipefail
+# shellcheck source=scripts/ci/failure-signatures
+source "$(dirname "${BASH_SOURCE[0]}")/failure-signatures"
+run="${1:?usage: scripts/ci/heal RUN_ID}"
+api="repos/${GITHUB_REPOSITORY:?}"
+leave() { echo "left as it is: $*"; exit 0; }
+
+state="$(gh api "$api/actions/runs/$run" --jq '"\(.run_attempt) \(.conclusion)"')"
+[ "$state" = "1 failure" ] || leave "attempt and conclusion are '$state'"
+
+# `verify` and `main-health` only report on the other jobs, so they fail with them and say nothing of their own.
+failed="$(gh api "$api/actions/runs/$run/jobs?per_page=100" \
+  --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out") | select(.name != "verify" and .name != "main-health") | "\(.id) \(.name)"')"
+[ -n "$failed" ] || leave "no lane failed"
+
+while read -r id name; do
+  said="$(gh api "$api/check-runs/$id/annotations" --jq '.[].message' 2>/dev/null || true)"
+  log="$(gh api "$api/actions/jobs/$id/logs" 2>/dev/null | sed -E 's/^[0-9]{4}-[0-9-]+T[0-9:.]+Z //' || true)"
+  # Here-strings, not pipes: with pipefail, a grep that stops early would make the writer's SIGPIPE the answer.
+  if grep -qE "$TEST|$CODE" <<<"$log"; then leave "$name failed for the change's reason"; fi
+  if ! grep -qE "$LOST" <<<"$said" && ! grep -qE "$INFRA" <<<"$log"; then leave "$name failed for a reason not known to be the machine's"; fi
+  echo "$name: the machine failed"
+done <<<"$failed"
+
+gh api -X POST "$api/actions/runs/$run/rerun-failed-jobs" >/dev/null
+echo "::warning title=Run again for the machine::the failed jobs of run $run run once more, on new machines"

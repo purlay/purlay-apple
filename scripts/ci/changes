@@ -6,6 +6,7 @@
 #
 # The rules, in order:
 # - Any event but a pull request (a push to main, the schedule, a manual run) runs every lane: main must save every cache.
+# - Whatever the event, a lane named in ALREADY (scripts/ci/already-tested: this very tree passed it) does not run.
 # - An empty list runs every lane: no list is not evidence of nothing changed.
 # - A document (docs/, a Markdown file, the licence and notices, the repository's templates and settings) needs no lane. The git
 #   hooks and developer scripts are shell, which only the rules lane reads (shellcheck).
@@ -73,6 +74,8 @@ else
   done
   [ "$seen" = 1 ] || all
 fi
+
+for lane in ${ALREADY:-}; do needed="${needed/ $lane / }"; done
 
 for lane in "${LANES[@]}"; do
   case "$needed" in *" $lane "*) echo "$lane=true" ;; *) echo "$lane=false" ;; esac

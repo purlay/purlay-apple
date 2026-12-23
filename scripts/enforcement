@@ -144,7 +144,7 @@ check_tree() { # root: every rule but the layers
   fi
   # One package for the apps' modules and every test of them: a second one is built by no lane unless one is written for it,
   # and resolves the root only by its folder's name. The code generator is a tool of its own, run by `scripts/verify generated`.
-  if find "$root" -name Package.swift -not -path '*/.build/*' -not -path "$root/Package.swift" \
+  if find "$root" -name Package.swift -not -path '*/.build/*' -not -path "$root/.claude/*" -not -path "$root/Package.swift" \
       -not -path "$root/Tools/PurlayGen/Package.swift" | grep .; then
     echo "FAIL: a second Swift package; make its tests a test target of Package.swift" >&2; failed=1
   fi

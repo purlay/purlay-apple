@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# What a log says when the machine failed, and what it says when the change did. Sourced by the two scripts that run something a
+# second time, so that both judge alike: retry-infra (a step, on the same machine) and heal (a run's failed jobs, on new ones).
+# shellcheck disable=SC2034 # read by the scripts that source this
+
+# The machine, and not the code, failed.
+INFRA='Unable to boot|Failed to boot|Unable to lookup in current state: Shutdown|CoreSimulatorService|simulator runtime is not available|Timed out waiting for .*simulator|Could not resolve host|Connection reset by peer|Connection timed out|Operation timed out|curl: \((6|7|28|35|52|56)\)|HTTP (502|503|504)|error: RPC failed|SSL_ERROR_SYSCALL'
+# The runner itself was lost: GitHub says so on the job, not in the step's log.
+LOST='lost communication with the server|received a shutdown signal|runner has been stopped|was not acquired by Runner|hosted runner encountered an error|internal error occurred'
+# A test failed, or the code did not compile. Any of these, and nothing is run again: a flaky test stays visible.
+TEST='Failing tests:|recorded an issue|Expectation failed|✘ Test|XCTAssert|Test Case .* failed'
+CODE='\.swift:[0-9]+:[0-9]+: error:|Undefined symbols? |^FAIL|[^a-z]FAIL: '

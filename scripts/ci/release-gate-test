@@ -35,10 +35,18 @@ expect() { # description, pass|fail, then the environment of the case
   if [ "$got" = "$want" ]; then echo "ok    $description"; else echo "FAIL  $description: $got, not $want" >&2; failed=1; fi
 }
 tag="GITHUB_REF=refs/tags/ios/v$ios_version"
+# What the pull request proved is already-tested's to judge (already-tested-test); here, only what the gate does with it.
+# shellcheck disable=SC2016 # written for the stand-in's shell, not this one
+printf '#!/bin/sh\n[ "$1" = tree ] && printf "%%s\\n" $STUB_TESTED\n' >"$dated/scripts/ci/already-tested"
 
 expect "a tag on a commit main's CI passed, simulator included" pass "$tag" STUB_RUN=42 STUB_SIMULATOR=success
 expect "a tag on a commit with no successful run on main" fail "$tag" STUB_RUN=
-expect "a tag whose main run skipped the simulator" fail "$tag" STUB_RUN=42 STUB_SIMULATOR=skipped
+expect "a tag whose main run skipped the simulator with no proof" fail "$tag" STUB_RUN=42 STUB_SIMULATOR=skipped
+expect "the simulator skipped, and the proof names other lanes" fail "$tag" STUB_RUN=42 STUB_SIMULATOR=skipped STUB_TESTED=packages
+expect "the simulator skipped because the pull request ran it on this tree" pass "$tag" STUB_RUN=42 STUB_SIMULATOR=skipped \
+  STUB_TESTED="packages simulator"
+expect "a failed simulator stays failed, whatever the pull request ran" fail "$tag" STUB_RUN=42 STUB_SIMULATOR=failure \
+  STUB_TESTED=simulator
 expect "a tag whose main run's simulator failed" fail "$tag" STUB_RUN=42 STUB_SIMULATOR=failure
 expect "a tag whose main run has no simulator job" fail "$tag" STUB_RUN=42 STUB_SIMULATOR=missing
 # Main's push run also lists the pull request's simulator job (skipped) and the red-main job: only the job named `simulator` counts.

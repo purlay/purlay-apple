@@ -22,8 +22,8 @@ Decision: [ADR 0009](../docs/decisions/0009-governance-as-code.md). Nothing here
 
 - [ ] Pull requests: allow **squash merging** only (its default message: the pull request's title and description); untick merge
       commits and rebase merging.
-- [ ] **Allow auto-merge.** Deliberately **off** for now: `dependabot-auto-merge.yml` does nothing until it is on (turn it on only after `main` is applied and the owner agrees). Leave unticked until then.
-- [ ] **Automatically delete head branches.**
+- [x] **Allow auto-merge.** On since 2026-12-23: a pull request merges by itself once `verify` passes if its author asks for it, and `dependabot-auto-merge.yml` asks for a Swift package's patch update.
+- [x] **Automatically delete head branches.**
 - [ ] Releases: **Enable release immutability**, so a published release's assets and tag cannot be changed
       ([rollback-mac-release.md](../docs/runbooks/rollback-mac-release.md) already never edits one).
 - [ ] Features: Issues on; Wikis and Projects off.
