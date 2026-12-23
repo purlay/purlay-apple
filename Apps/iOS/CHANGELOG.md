@@ -100,6 +100,7 @@ land, headed "Unreleased" until it ships, under New, Improved, Fixed or Security
 
 ### Fixed
 
+- On iPad, a message opened from Inbox, Open Questions, Saved, Search or another page shows its channel; the page came up blank.
 - A server's update requirement for iPhone and iPad is the one the app follows; the Mac's no longer applies to it.
 - A reply sent in a thread shows as sent while the thread is open, and its count in the channel goes up at once; it
   used to stay "Sending…" until the thread was opened again.
