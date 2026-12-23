@@ -901,7 +901,8 @@ struct WorkspaceShell: View {
             .purlayTokenShadow(Shadows.shadowCard, intensity: 0.45)
             .contentShape(.capsule)
         }
-        .buttonStyle(.plain)
+        // Not .plain: in the sidebar's bottom bar the system keeps a plain button from VoiceOver.
+        .buttonStyle(.borderless)
         .hoverEffect(.highlight)
         .padding(.horizontal, Spacing.space3)
         .padding(.vertical, Spacing.space2)
