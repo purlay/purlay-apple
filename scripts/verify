@@ -138,7 +138,7 @@ rules() {
   lint_tools="$(scripts/install-lint-tools)"
   PATH="$lint_tools:$PATH" actionlint -config-file .github/actionlint.yaml
   git ls-files scripts .githooks | while IFS= read -r file; do
-    head -n 1 "$file" | grep -qE '^#!.*(bash|/sh)' && printf '%s\n' "$file"
+    if head -n 1 "$file" | grep -qE '^#!.*(bash|/sh)'; then printf '%s\n' "$file"; fi
   done | PATH="$lint_tools:$PATH" xargs shellcheck -x
   step check "a pull request's title is a conventional commit (scripts/ci/check-pr-title)"
   scripts/ci/check-pr-title-test >/dev/null
