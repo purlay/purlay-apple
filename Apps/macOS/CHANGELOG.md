@@ -7,6 +7,7 @@ User-facing changes to Purlay for macOS. Releases require macOS 26 or later.
 ### Fixed
 
 - In Turkish, the reaction picker names its groups of emoji in Turkish.
+- In Turkish, a reminder or a scheduled message that fails says why in Turkish.
 
 ## [0.4.0] — 2026-12-23
 

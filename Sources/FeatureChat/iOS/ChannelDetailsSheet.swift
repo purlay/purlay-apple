@@ -2,6 +2,7 @@ import PurlayContract
 import PurlayDesign
 import PurlayKit
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 
 struct ChannelDetailsSheet: View {
@@ -15,11 +16,11 @@ struct ChannelDetailsSheet: View {
     @State private var members: [User] = []
     @State private var membersLoading = true
     @State private var membersFailed = false
-    @State private var membersError: String?
+    @State private var membersError: LocalizedStringResource?
     @State private var files: [ChannelFile] = []
     @State private var filesLoading = true
     @State private var filesFailed = false
-    @State private var filesError: String?
+    @State private var filesError: LocalizedStringResource?
     @State private var showingAddPeople = false
     @State private var showingAddBookmark = false
     @State private var confirmingLeave = false
@@ -246,7 +247,7 @@ struct ChannelDetailsSheet: View {
             } else if membersFailed && members.isEmpty {
                 VStack(alignment: .leading, spacing: Spacing.space2) {
                     if let membersError {
-                        Text(verbatim: membersError)
+                        Text(membersError)
                             .font(.footnote)
                             .foregroundStyle(Brand.dangerText)
                     }
@@ -319,7 +320,7 @@ struct ChannelDetailsSheet: View {
             } else if filesFailed && files.isEmpty {
                 VStack(alignment: .leading, spacing: Spacing.space2) {
                     if let filesError {
-                        Text(verbatim: filesError)
+                        Text(filesError)
                             .font(.footnote)
                             .foregroundStyle(Brand.dangerText)
                     }
@@ -378,7 +379,7 @@ struct ChannelDetailsSheet: View {
             members = try await model.members(in: channelID)
         } catch {
             membersFailed = true
-            membersError = error.localizedDescription
+            membersError = EngineWords.notice(.loadFailed)
         }
     }
 
@@ -391,7 +392,7 @@ struct ChannelDetailsSheet: View {
             files = try await model.files(in: channelID).data
         } catch {
             filesFailed = true
-            filesError = error.localizedDescription
+            filesError = EngineWords.notice(.loadFailed)
         }
     }
 

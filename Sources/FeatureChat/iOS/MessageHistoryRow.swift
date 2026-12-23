@@ -2,6 +2,7 @@ import PurlayContract
 import PurlayDesign
 import PurlayKit
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 
 #if canImport(UIKit)
@@ -26,7 +27,7 @@ struct MessageHistoryRow: View {
     @State private var showingVersions = false
     @State private var showingForward = false
     @State private var showingPersonCard = false
-    @State private var reminderError: String?
+    @State private var reminderError: LocalizedStringResource?
 
     private static let quickReactions = ["👍", "🚀", "👀", "🎉", "❤️"]
 
@@ -357,7 +358,7 @@ struct MessageHistoryRow: View {
             }
         } message: {
             if let reminderError {
-                Text(verbatim: reminderError)
+                Text(reminderError)
             }
         }
         #if os(iOS)
@@ -390,7 +391,7 @@ struct MessageHistoryRow: View {
             do {
                 try await model.setReminder(for: message, at: date)
             } catch {
-                reminderError = error.localizedDescription
+                reminderError = EngineWords.timing(error)
             }
         }
     }
