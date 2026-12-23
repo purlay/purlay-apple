@@ -56,6 +56,8 @@ land, headed "Unreleased" until it ships, under New, Improved, Fixed or Security
 
 ### Improved
 
+- A link's card opens the page in Safari's own sheet, with its address, your content blockers and Reader; the app sees nothing
+  of what you do there.
 - Projects text grows with your text size; at the largest sizes rows stack the key above the title. Every drag has a
   menu and VoiceOver alternative.
 - Notifications are asked for from a card in the Inbox, not the moment you sign in. Removing a saved message can be

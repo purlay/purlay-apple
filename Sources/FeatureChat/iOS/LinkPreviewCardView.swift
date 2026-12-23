@@ -7,7 +7,6 @@ import SwiftUI
 private struct LinkBrowserTarget: Identifiable {
     let id = UUID()
     let url: URL
-    let title: String
 }
 
 struct LinkPreviewCardView: View {
@@ -25,7 +24,7 @@ struct LinkPreviewCardView: View {
             if let card {
                 VStack(alignment: .leading, spacing: Spacing.space2_5) {
                     Button {
-                        inAppTarget = LinkBrowserTarget(url: card.url, title: card.title)
+                        open(card.url)
                     } label: {
                         HStack(alignment: .top, spacing: Spacing.space3) {
                             VStack(alignment: .leading, spacing: 3) {
@@ -98,14 +97,10 @@ struct LinkPreviewCardView: View {
             }
         }
         .sheet(item: $inAppTarget) { target in
-            PurlayInAppBrowserSheet(
-                url: target.url,
-                title: target.title,
-                openInBrowserLabel: Text(words.openInBrowser),
-                closeLabel: Text(words.close),
-                onOpenInBrowser: { openURL(target.url) },
-                onClose: { inAppTarget = nil }
-            )
+            #if os(iOS)
+            SafariPage(url: target.url)
+                .ignoresSafeArea()
+            #endif
         }
         .task(id: message.id) {
             guard message.content.contains("https://") else { return }
@@ -120,9 +115,18 @@ struct LinkPreviewCardView: View {
         }
     }
 
+    /// Safari's sheet takes web addresses only, and stops the app for any other.
+    private func open(_ url: URL) {
+        if ["http", "https"].contains(url.scheme?.lowercased()) {
+            inAppTarget = LinkBrowserTarget(url: url)
+        } else {
+            openURL(url)
+        }
+    }
+
     private func openInAppButton(for card: LinkPreviewCard) -> some View {
         Button {
-            inAppTarget = LinkBrowserTarget(url: card.url, title: card.title)
+            open(card.url)
         } label: {
             Label {
                 Text(words.openInApp)
