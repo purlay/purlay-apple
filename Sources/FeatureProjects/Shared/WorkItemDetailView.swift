@@ -308,6 +308,7 @@ public struct WorkItemDetailView: View {
                                 Text(ProjectsWords.deleteItem)
                             } icon: {
                                 Image(systemName: "trash")
+                                    .foregroundStyle(Brand.dangerText)
                             }
                         }
                     }
