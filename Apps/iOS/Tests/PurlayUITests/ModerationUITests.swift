@@ -12,27 +12,34 @@ final class ModerationUITests: XCTestCase {
         app.launchEnvironment["PURLAY_DEMO_SIGNED_IN"] = "1"
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         // The iPad's sidebar stands beside the page it opens.
-        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
+        if isPad { XCUIDevice.shared.orientation = .landscapeLeft }
         app.launch()
-        XCTAssertTrue(element("account.menu").waitForExistence(timeout: 20), "the demo never opened")
+        let ready = isPad ? "workspace.switcher" : "account.menu"
+        XCTAssertTrue(element(ready).waitForExistence(timeout: 20), "the demo never opened")
     }
+
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     private func element(_ identifier: String) -> XCUIElement {
         app.descendants(matching: .any)[identifier].firstMatch
     }
 
-    /// Drags in the upper half, where a menu is even when large text leaves it a few rows high.
-    private func scrollOn() {
+    /// Scrolls what is on top. A phone's menu is in the upper half even when large text leaves it a few rows high; the iPad's
+    /// opens beside the message, over the sidebar.
+    private func scrollOn(menu: Bool) {
         let window = app.windows.firstMatch
-        window.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.42))
-            .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.14)))
+        let (x, from, to) = menu && isPad ? (0.22, 0.8, 0.45) : (0.4, 0.42, 0.14)
+        window.coordinate(withNormalizedOffset: CGVector(dx: x, dy: from))
+            .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: x, dy: to)))
     }
 
     /// Taps what a person would scroll to: a long menu and a long form hold it back until then.
-    private func tap(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) {
+    private func tap(
+        _ identifier: String, inMenu: Bool = false, file: StaticString = #filePath, line: UInt = #line
+    ) {
         let found = element(identifier)
         if !found.waitForExistence(timeout: 3) || !found.isHittable {
-            for _ in 0..<8 where !(found.exists && found.isHittable) { scrollOn() }
+            for _ in 0..<8 where !(found.exists && found.isHittable) { scrollOn(menu: inMenu) }
         }
         XCTAssertTrue(found.exists, "no \(identifier)", file: file, line: line)
         found.tap()
@@ -43,11 +50,15 @@ final class ModerationUITests: XCTestCase {
         let row = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH 'chat.channel.' AND label CONTAINS %@", title))
             .firstMatch
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            let item = app.labelled(title)
-            XCTAssertTrue(item.waitForExistence(timeout: 10), "the sidebar lists no \(title)")
-            app.revealInSidebar(item)
-            return item.tap()
+        if isPad {
+            // The sidebar makes a row only once it is scrolled to, and its foot covers the last of the window.
+            let window = app.windows.firstMatch
+            let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.7))
+            for _ in 0..<14 where !(row.exists && row.frame.maxY < window.frame.maxY - 90) {
+                start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -240)))
+            }
+            XCTAssertTrue(row.exists, "the sidebar lists no \(title)")
+            return row.tap()
         }
         for _ in 0..<14 where !(row.exists && row.isHittable) { app.swipeUp() }
         XCTAssertTrue(row.waitForExistence(timeout: 10), "no row for \(title)")
@@ -63,7 +74,7 @@ final class ModerationUITests: XCTestCase {
         let words = message("Should we gate")
         XCTAssertTrue(words.waitForExistence(timeout: 10))
         words.press(forDuration: 1.2)
-        tap("chat.message.report")
+        tap("chat.message.report", inMenu: true)
         XCTAssertTrue(element("report.reason.spam").waitForExistence(timeout: 5))
         tap("report.reason.harassment")
         tap("report.send")
@@ -98,7 +109,13 @@ final class ModerationUITests: XCTestCase {
     }
 
     func testBlockedPeopleInTheAccount() {
-        tap("account.menu")
+        if isPad {
+            // The system leaves the sidebar's bottom bar out of what a test can ask for, so its button is found by its place.
+            let window = app.windows.firstMatch
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 1)).withOffset(CGVector(dx: 134, dy: -50)).tap()
+        } else {
+            tap("account.menu")
+        }
         tap("account.blockedPeople")
         XCTAssertTrue(element("account.unblock.kerem").waitForExistence(timeout: 5))
         tap("account.unblock.kerem")
