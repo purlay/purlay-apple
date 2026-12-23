@@ -1498,6 +1498,7 @@ final class FakeServer: HTTPTransport {
             return json(200, "{\"reactions\":\(set)}")
         case ("POST", "/api/workspaces/\(Self.workspaceID)/channels"):
             guard hasSession, snapshot.sessionValid else { return unauthenticated() }
+            if let word = snapshot.forbiddenWord { return json(400, Self.forbidden(word)) }
             if let failure = snapshot.channelWriteError {
                 return json(failure.status, #"{"error":{"code":"\#(failure.code)","message":"x"}}"#)
             }

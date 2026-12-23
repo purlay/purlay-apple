@@ -10,7 +10,8 @@ User-facing changes to Purlay for macOS. Releases require macOS 26 or later.
   is wrong, can add a note, and see who will read it before you send it.
 - **Block a person** from the same two places. You no longer see what they write, and neither of you can write to the other in a
   direct message. They are not told. Settings ▸ Account & Sessions lists the people you blocked, with Unblock.
-- A message with a word your workspace does not allow says which word, and Edit gives you its text back to change.
+- A message with a word your workspace does not allow says which word, and Edit gives you its text back to change. A new channel's
+  name or topic says it too.
 - Owners and admins see in Inbox ▸ Updates when somebody reports a message or a person, and open the reports in the browser from there.
 
 ### Fixed

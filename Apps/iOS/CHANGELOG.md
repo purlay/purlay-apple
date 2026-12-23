@@ -21,7 +21,8 @@ land, headed "Unreleased" until it ships, under New, Improved, Fixed or Security
   what is wrong, can add a note, and see who will read it before you send it.
 - **Block a person** from the same two places. You no longer see what they write, and neither of you can write to the
   other in a direct message. They are not told. Account ▸ Blocked People lists them, with Unblock.
-- A message with a word your workspace does not allow says which word, and gives you its text back to change.
+- A message with a word your workspace does not allow says which word, and gives you its text back to change. A new channel's
+  name or topic says it too.
 - Owners and admins see in the Inbox when somebody reports a message or a person, and open the reports in the browser
   from there.
 - **Projects:** an Overview with each project's health, My Work in planning groups, items in no project, List and

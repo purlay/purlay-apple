@@ -2,6 +2,7 @@ import PurlayContract
 import PurlayDesign
 import PurlayKit
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 
 struct CreateChannelSheet: View {
@@ -136,6 +137,8 @@ struct CreateChannelSheet: View {
             errorMessage = words.channelNameInvalid
         case .nameTaken:
             errorMessage = words.channelNameTaken
+        case .forbiddenWord(let word):
+            errorMessage = SharedWords.forbiddenWord(word)
         case .failed:
             errorMessage = words.channelCreateFailed
         }

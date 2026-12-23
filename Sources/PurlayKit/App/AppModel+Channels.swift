@@ -8,6 +8,8 @@ extension AppModel {
         case created(Uuid)
         case invalidName
         case nameTaken
+        /// The workspace does not allow this word, in the name or in the topic.
+        case forbiddenWord(String)
         case failed
     }
 
@@ -41,7 +43,7 @@ extension AppModel {
         } catch let error as APIError where error.code == .channelNameTaken {
             return .nameTaken
         } catch {
-            return .failed
+            return (error as? APIError)?.forbiddenWord.map(CreateChannelOutcome.forbiddenWord) ?? .failed
         }
     }
 

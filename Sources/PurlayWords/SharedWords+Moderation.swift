@@ -140,7 +140,8 @@ extension SharedWords {
         }
     }
 
-    static func forbiddenWord(_ word: String) -> LocalizedStringResource {
+    /// What a message, a channel's name or its topic is refused with.
+    public static func forbiddenWord(_ word: String) -> LocalizedStringResource {
         LocalizedStringResource("“\(word)” is not allowed in this workspace.", bundle: .module)
     }
 
