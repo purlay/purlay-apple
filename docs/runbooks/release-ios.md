@@ -27,7 +27,8 @@ iPad: sign in, send a message, receive a notification, open a project, delete th
 1. **The listing.** Its texts, copyright line, categories, age rating and content rights are in `Apps/iOS/Store/listing.json`: change them there, in a
    pull request, then `scripts/app-store listing X.Y.Z` writes them to the version's page. `scripts/app-store ready X.Y.Z` names
    everything the API can see that a review would refuse: texts, screenshots, the privacy and support addresses, the age rating,
-   the content rights answer, the reviewer's contact, notes and demo account. The privacy answers and the EU trader status are checked by hand.
+   the content rights answer, the reviewer's contact, notes and demo account. The EU trader status is checked by hand,
+   and so are the privacy answers, which are in [privacy-answers.md](../../Apps/iOS/Store/privacy-answers.md).
    - **Pictures:** `scripts/app-store pictures X.Y.Z FOLDER` replaces them with `FOLDER/<language>/iphone|ipad/*.png`, in the order of
      their names. iPhone 1320 × 2868, iPad 2064 × 2752 or on its side, without transparency.
    - **For the reviewer:** the notes are in `Apps/iOS/Store/review-notes.txt`. The contact and the demo account are not in the
