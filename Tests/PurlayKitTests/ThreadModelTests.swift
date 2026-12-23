@@ -529,8 +529,7 @@ struct ThreadModelTests {
         h.last.handlers.message(
             #"{"event":"REACTIONS_UPDATED","ts":1,"version":9,"data":{"messageId":"\#(idAt(2_000).value)","channelId":"\#(channel(1))","reactions":[]}}"#
         )
-        try? await Task.sleep(for: .milliseconds(80))
-        #expect(calls(h, "/thread").count > before)
+        #expect(await eventually { calls(h, "/thread").count > before })
     }
 
     @Test("signing out closes the thread and forgets its replies")

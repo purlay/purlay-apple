@@ -36,8 +36,7 @@ struct LoadOlderTests {
     func oneAtATime() async {
         let h = await opened()
         let first = Task { await h.model.loadOlder() }
-        try? await Task.sleep(for: .milliseconds(20))
-        #expect(h.model.loadingOlder)
+        #expect(await eventually { h.model.loadingOlder })
         await h.model.loadOlder()
         await first.value
         let asked = h.server.requests.filter { $0.url.query?.contains("before=") == true }
