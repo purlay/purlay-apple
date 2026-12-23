@@ -268,29 +268,30 @@ private final class WebController: NSObject, WKNavigationDelegate {
         if webView !== view {
             webView = view
             view.navigationDelegate = self
+            // The closures may run on any thread, so each reads the new value from the change, never from the view.
             observations = [
-                view.observe(\.canGoBack, options: [.initial, .new]) { [weak self] webView, _ in
-                    let value = webView.canGoBack
+                view.observe(\.canGoBack, options: [.initial, .new]) { [weak self] _, change in
+                    guard let value = change.newValue else { return }
                     Task { @MainActor in self?.canGoBack = value }
                 },
-                view.observe(\.canGoForward, options: [.initial, .new]) { [weak self] webView, _ in
-                    let value = webView.canGoForward
+                view.observe(\.canGoForward, options: [.initial, .new]) { [weak self] _, change in
+                    guard let value = change.newValue else { return }
                     Task { @MainActor in self?.canGoForward = value }
                 },
-                view.observe(\.isLoading, options: [.initial, .new]) { [weak self] webView, _ in
-                    let value = webView.isLoading
+                view.observe(\.isLoading, options: [.initial, .new]) { [weak self] _, change in
+                    guard let value = change.newValue else { return }
                     Task { @MainActor in self?.isLoading = value }
                 },
-                view.observe(\.estimatedProgress, options: [.initial, .new]) { [weak self] webView, _ in
-                    let value = webView.estimatedProgress
+                view.observe(\.estimatedProgress, options: [.initial, .new]) { [weak self] _, change in
+                    guard let value = change.newValue else { return }
                     Task { @MainActor in self?.estimatedProgress = max(0.08, value) }
                 },
-                view.observe(\.url, options: [.initial, .new]) { [weak self] webView, _ in
-                    let value = webView.url
+                view.observe(\.url, options: [.initial, .new]) { [weak self] _, change in
+                    let value = change.newValue ?? nil
                     Task { @MainActor in self?.currentURL = value }
                 },
-                view.observe(\.title, options: [.initial, .new]) { [weak self] webView, _ in
-                    let value = webView.title
+                view.observe(\.title, options: [.initial, .new]) { [weak self] _, change in
+                    let value = change.newValue ?? nil
                     Task { @MainActor in self?.pageTitle = value }
                 },
             ]
@@ -348,16 +349,13 @@ private final class WebController: NSObject, WKNavigationDelegate {
         }
     }
 
-    nonisolated func webView(
+    func webView(
         _ webView: WKWebView,
         decidePolicyFor navigationAction: WKNavigationAction,
         decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void
     ) {
         let scheme = navigationAction.request.url?.scheme?.lowercased()
-        let allowed = scheme == "http" || scheme == "https"
-        Task { @MainActor in
-            decisionHandler(allowed ? .allow : .cancel)
-        }
+        decisionHandler(scheme == "http" || scheme == "https" ? .allow : .cancel)
     }
 }
 

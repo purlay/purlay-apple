@@ -5,9 +5,9 @@ the owner approves the `release` environment. No release is signed on a person's
 
 ## Before tagging
 
-1. **The feed (release blocker, TD-019).** `scripts/ci/feed-url` prints where the app reads its updates. Until it prints a
-   `pages_path`, a Mac that installs the release is never offered the next one: do not tag. First the DNS `CNAME` for
-   `updates.purlay.app`, then the address in `Config/macOS.xcconfig` ([mac-update-feed.md](mac-update-feed.md)).
+1. **The feed (release blocker, TD-019).** `scripts/ci/feed-url --answers` asks the address the app reads its updates
+   from. Until it answers, a Mac that installs the release is never offered the next one, and the release's gate refuses the tag.
+   What it needs is the DNS `CNAME` for `updates.purlay.app` ([mac-update-feed.md](mac-update-feed.md)).
 2. **Sparkle.** `gh release view --repo sparkle-project/Sparkle --json tagName,publishedAt`. If it is newer than the version
    `Apps/Purlay.xcodeproj` pins (2.10.1), move the pin in Xcode in its own pull request, check `licenses/Sparkle.txt`, and do not
    leave a security fix for later (TD-013).
@@ -45,7 +45,7 @@ The keychain and keys are removed at the end whatever happened.
 - **The gate refuses the commit** (main's CI not finished or failed): a tag cannot be moved or deleted. If CI was still running,
   wait for it and re-run the release (`gh run rerun <run-id>`). If main's push run for that commit was *cancelled* (a newer push
   replaced it in the queue), re-run it (`gh run rerun <its-run-id>`): a re-run keeps its event, the gate accepts the run once it
-  succeeds, and then re-run the release. If it failed, fix main, raise the patch version, and tag again.
+  succeeds, and then re-run the release. If it failed, fix main, make the next version, and tag that.
 - **Signing or notarization fails:** [signing-credentials.md](signing-credentials.md). Then re-run the failed jobs
   (`gh run rerun <run-id> --failed`); nothing was published.
 - **A published release is broken, or its appcast is:** [rollback-mac-release.md](rollback-mac-release.md). Never edit or replace a

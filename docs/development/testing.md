@@ -11,11 +11,11 @@ replacing the code under test. The conventions are in [conventions.md](../archit
 | The engine: state, transport, sign-in, realtime, outbox, markdown | `Tests/PurlayKitTests` | `TestPlans/macOS.xctestplan` | `packages` |
 | The contract, the tokens, the test support | `Tests/PurlayContractTests`, `Tests/PurlayTokensTests`, `Tests/PurlayTestSupportTests` | `macOS` | `packages` |
 | The module registry | `Tests/PurlayModuleAPITests` | `macOS` | `packages` |
-| The chat feature's decisions (what a message row may show) | `Tests/FeatureChatTests` | `macOS` | `packages` |
+| The features' decisions (what a message row may show; the Projects layouts, sorting and view model) | `Tests/FeatureChatTests`, `Tests/FeatureProjectsTests` | `macOS` | `packages` |
 | The design system, whose colours take a UIKit path on iOS and an AppKit path on macOS | `Tests/PurlayDesignTests` | `macOS`, `iOS` | `packages`, `simulator` |
 | The Mac's screens and controls, and the Mac screens drawn from state, light and dark | `Tests/PurlayMacUITests` (`SnapshotTests` among them) | `macOS` | `packages` |
-| The iOS app's wiring and screen decisions (`RootScreenTests`, `WordsTests`, `EnvironmentTests`, `PrivacyManifestTests`, `WorkspaceShellTests`, `NoticeWordsTests`) | `Apps/iOS/Tests/PurlayTests` | `iOS` | `simulator` |
-| The iOS sign-in against a real server, and the shell, Chat, the composer and sign-out against fixtures (each skips without its server, TD-028) | `Apps/iOS/Tests/PurlayUITests` | `iOS` | `simulator` |
+| The iOS app's wiring and screen decisions (`RootScreenTests`, `WordsTests`, `WorkspaceShellTests` and the rest) | `Apps/iOS/Tests/PurlayTests` | `iOS` | `simulator` |
+| The iOS sign-in against a real server, and the shell, Chat, the composer and sign-out against fixtures (each skips without its server, TD-028); the keyboard commands on the demo (skipped but on an iPad) | `Apps/iOS/Tests/PurlayUITests` | `iOS` | `simulator` |
 | The generator | `Tools/PurlayGen/Tests` | its own package | `generated` |
 | What both apps say, in each language (`EngineWordsTests`, `SharedWordsTests`) | `Tests/PurlayWordsTests` | `macOS` | `packages` |
 | The real client against a real server of the pinned version | `Tests/ContractTests` | `macOS` (compiled, and skipped without a server) | `packages`; against a server by hand: `scripts/contract-test` (TD-017) |
@@ -27,8 +27,8 @@ replacing the code under test. The conventions are in [conventions.md](../archit
 `scripts/enforcement` refuses a test target that no lane's test plan names, so a new test target is never silently skipped.
 
 Logic is tested once, in its package, on macOS. The simulator runs only what needs iOS: the app's own tests and the UI tests
-(`TestPlans/iOS`) and `PurlayDesignTests`, because `PurlayDesign` is the one package with code of its own for UIKit
-(`Brand.swift`). A package test added to `TestPlans/iOS` needs such a reason, said in the plan's row above.
+(`TestPlans/iOS`) and `PurlayDesignTests`, because `PurlayDesign` is the one package whose own UIKit code
+(`Brand.swift`) a test reaches. A package test added to `TestPlans/iOS` needs such a reason, said in the plan's row above.
 
 The Mac snapshots run where `PURLAY_SNAPSHOT_DIR` names a folder; `scripts/verify packages` sets it (as
 `TEST_RUNNER_PURLAY_SNAPSHOT_DIR`) to a temporary folder and fails if no screen was drawn. To keep the pictures:
@@ -80,5 +80,4 @@ test: [runbook](../runbooks/keychain-in-tests.md).
 
 A test that fails without a change is a bug in the test or the code, never noise. CI retries a lane only when the machine failed
 (a simulator that would not boot, a download that did not arrive), never when a test did, and says so on the run
-([runbook](../runbooks/flaky-test.md)). A test never sleeps a guessed time and then asserts: it waits for the condition
-(`eventually`).
+([runbook](../runbooks/flaky-test.md)). How a test waits is in [the conventions](../architecture/conventions.md#concurrency).

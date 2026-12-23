@@ -2,7 +2,7 @@
   <img src="Design/purlay.svg" width="88" alt="Purlay logo">
   <h1>Purlay for Apple platforms</h1>
   <p>Your team’s conversations, native on iPhone, iPad and Mac.</p>
-  <p>The SwiftUI clients of <a href="https://github.com/purlay/purlay">Purlay</a>, team chat today and the modules that follow it, drawn in Liquid Glass.</p>
+  <p>The SwiftUI clients of <a href="https://github.com/purlay/purlay">Purlay</a>, team chat and projects today and the modules that follow, drawn in Liquid Glass.</p>
   <p>
     <img src="https://img.shields.io/badge/iOS-18%2B-24292f?style=flat-square" alt="iOS 18 or later">
     <img src="https://img.shields.io/badge/macOS-26%2B_Apple_silicon-24292f?style=flat-square" alt="macOS 26 or later, Apple silicon">
@@ -51,7 +51,7 @@ The schemes are `Purlay-iOS` and `Purlay-macOS`. A Debug build can talk to anoth
 
 ```
 Package.swift      one package: the contract and tokens (generated from the server's bundle), the engine, the design system,
-                   the module API and the Mac's screens
+                   the module API, the features and the Mac's screens
 Apps/              Purlay.xcodeproj (the app targets only), iOS/ and macOS/: each app's composition root and its changelog
 Config/            every build setting    TestPlans/   the test plans    Contract/   the pinned server contract
 Tools/PurlayGen/   the generator          scripts/     the checks, the build tools, CI's helpers
@@ -77,9 +77,8 @@ repositories.
 
 ## History
 
-These apps were developed in three repositories before this one: [`purlay-ios`](https://github.com/purlay/purlay-ios),
-[`purlay-macos`](https://github.com/purlay/purlay-macos) and [`purlay-swift`](https://github.com/purlay/purlay-swift). They are
-archived, read-only; what they held is here. The details are in [`docs/README.md`](docs/README.md).
+These apps were developed in three repositories before this one: `purlay-ios`, `purlay-macos` and `purlay-swift`. They are no
+longer under `purlay/` on GitHub; what they held is here.
 
 ## License
 

@@ -5,14 +5,13 @@ seriously, and this page says how to report one and what to expect.
 
 ## Supported versions
 
-Purlay has not made a release yet (the first is `v0.1.0`). Until it does, only the latest commit
-on `main` is supported: a fix lands there and nothing is backported. After the first release,
-the latest minor version is supported, and this table is updated with each one.
+The latest minor version of a released app is supported. Until an app has a release, only the latest
+commit on `main` is: a fix lands there and nothing is backported.
 
-| Version | Supported |
+| App | Supported |
 | --- | --- |
-| `main` | yes |
-| any release | none yet |
+| Mac | the latest minor version ([versions](Apps/macOS/CHANGELOG.md)) |
+| iPhone and iPad | `main`: no release yet |
 
 ## Reporting a vulnerability
 
@@ -21,7 +20,7 @@ vulnerability.**
 
 Use GitHub's private vulnerability reporting: on the repository, open **Security**, then
 **Report a vulnerability**
-(`https://github.com/purlay/purlay/security/advisories/new`). That opens a private thread with the
+(`https://github.com/purlay/purlay-apple/security/advisories/new`). That opens a private thread with the
 maintainer, lets us work on a fix in a private fork, and publishes an advisory with credit to you
 when it is fixed.
 
@@ -48,8 +47,7 @@ If a date will be missed, you will be told before it passes, with a reason.
 
 ## Scope
 
-In scope: the code in this repository, the container image it publishes, and the configuration it
-ships (`docker-compose.production.yml`, the workflows).
+In scope: the code in this repository and the configuration it ships (the workflows).
 
 Of particular interest, because the product's promise depends on them: access across workspaces or
 to channels the caller is not a member of (the API returns 404, never 403, for a resource that is
@@ -75,6 +73,7 @@ running service will not be met with legal action.
 
 ## How the supply chain is held
 
-Actions are pinned to commit SHAs, `bun audit` blocks at high severity
-with an expiring allowlist, CodeQL scans on every change, and dependency licences are checked
-against AGPL-3.0 distribution.
+Actions are pinned to commit SHAs, and the apps take no third-party code beyond Sparkle, pinned to
+an exact version ([ADR 0010](docs/decisions/0010-no-third-party-code-beyond-sparkle.md)). gitleaks
+scans the whole history on every CI run, dependency review refuses a new dependency with a known
+vulnerability of high severity, and the OpenSSF Scorecard reports on the repository.

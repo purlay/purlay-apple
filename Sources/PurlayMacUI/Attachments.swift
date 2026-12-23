@@ -83,11 +83,6 @@ enum PickedFiles {
         return await read(panel.urls)
     }
 
-    static func pasteboardHasFiles(_ pasteboard: NSPasteboard) -> Bool {
-        pasteboard.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])
-            || pasteboardHasImageData(pasteboard)
-    }
-
     /// Returns true when `pasteboard` carries file URLs (even if Finder also placed the filename in `.string`)
     /// or image pixels without rich/multi-line text prose.
     static func shouldAttachFromPasteboard(_ pasteboard: NSPasteboard) -> Bool {

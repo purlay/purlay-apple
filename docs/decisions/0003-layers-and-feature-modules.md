@@ -2,7 +2,7 @@
 
 Status: accepted, 2026-11-26
 
-**Context.** Purlay is a core plus modules (chat, issues; tasks, time and others to come). The apps must grow the same way
+**Context.** Purlay is a core plus modules (chat, projects; time and others to come). The apps must grow the same way
 without later modules reshaping earlier ones, and the engine must stay usable on every Apple platform, the watch included.
 
 **Decision.**

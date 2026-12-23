@@ -42,8 +42,8 @@ key is in the signing image ([signing-credentials.md](signing-credentials.md)).
 - **The upload is refused:** the run's log has Apple's reason. A build number is accepted once, so a second try of a build Apple
   already has needs a new commit, and so a new version and tag.
 - **Apple rejects the version:** read the message in App Store Connect → App Review. A listing problem: correct it and run
-  `submit-ios.yml` again for the same tag. A problem in the app: fix it on main and release the next patch version. Answer the
+  `submit-ios.yml` again for the same tag. A problem in the app: fix it on main and release the next version. Answer the
   reviewer in the same thread, and never submit the same build unchanged.
-- **A submitted version has a bug:** App Store Connect → the version → *Remove from review*, then release the next patch version.
+- **A submitted version has a bug:** App Store Connect → the version → *Remove from review*, then release the next version.
 - **An urgent fix for people who already have the app:** ask for an expedited review at developer.apple.com/contact/app-store. Apple
   grants it for real emergencies; asking without one makes the next request weaker.

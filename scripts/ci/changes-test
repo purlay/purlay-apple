@@ -9,7 +9,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 failed=0
 expect() { # event "paths, comma-separated" "the lanes that run, space-separated"
   local actual
-  actual="$(tr ',' '\n' <<<"$2" | scripts/ci/changes "$1" | sed -n 's/=true$//p' | tr '\n' ' ' | sed 's/ $//')"
+  # The paths come from a here-string, not a pipe: for a push the script ends without reading them, which would stop the writer.
+  actual="$(scripts/ci/changes "$1" <<<"${2//,/$'\n'}" | sed -n 's/=true$//p' | tr '\n' ' ' | sed 's/ $//')"
   if [ "$actual" = "$3" ]; then echo "ok    $1 [$2] -> $3"; else echo "FAIL  $1 [$2] -> $actual, not $3" >&2; failed=1; fi
 }
 

@@ -5,7 +5,7 @@
 
 ## Problem
 
-People who run their work in Purlay (team chat today; issues and more modules after it) live in conversations, threads and
+People who run their work in Purlay (team chat and projects today; more modules after them) live in conversations, threads and
 notifications. A web client in a browser tab or an installable web app does that badly: it cannot use the system's own
 navigation, windows, keyboard and materials, it is easy to lose, and on a phone it cannot be told about a message while it is
 closed.
@@ -65,10 +65,9 @@ Adoption and retention targets are not set: Q-002.
 ## Where it is
 
 - **Mac:** released; the versions, shipped and waiting, are in
-  [`Apps/macOS/CHANGELOG.md`](../../Apps/macOS/CHANGELOG.md). Functional scope FR-101 to FR-124.
-- **iPhone and iPad:** launch, handshake, sign-in and resuming a session work, with the launch screen, connecting and Welcome of
-  the [entry design](../design/entry-shell-account.md); a first shell (tabs or sidebar, the workspace switcher, Sign Out) and
-  native Chat (channels, history, sending) are built, before their design (TD-027). Nothing is distributed.
+  [`Apps/macOS/CHANGELOG.md`](../../Apps/macOS/CHANGELOG.md). What it does is in [requirements.md](requirements.md#mac).
+- **iPhone and iPad:** built, not distributed; what stands is in [the documentation's entry point](../README.md) and
+  [requirements.md](requirements.md#iphone-and-ipad).
 
 ## Non-goals
 
@@ -81,8 +80,7 @@ Adoption and retention targets are not set: Q-002.
 
 ## Constraints
 
-- **iOS distribution is undecided.** The App Store's terms and the AGPL do not sit together, and iOS has no other channel for
-  an ordinary person. The iOS app is released by the copyright holder under its own licence
+- **The App Store's terms and the AGPL do not sit together,** and iOS has no other channel for an ordinary person. The iOS app is released by the copyright holder under its own licence
   ([0013](../decisions/0013-the-app-store-build-has-its-own-licence.md)); until its upload is built it is archived unsigned, not
   published.
 - **Personal data:** the apps hold a session cookie (Keychain), preferences, drafts and the outbox. No analytics or tracking

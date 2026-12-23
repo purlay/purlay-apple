@@ -298,21 +298,6 @@ struct PresenceAvatar: View {
     }
 }
 
-/// A count of what needs the person: a capsule in the accent, drawn only when there is something to count.
-struct CountBadge: View {
-    let count: Int
-
-    var body: some View {
-        Text(count > 99 ? "99+" : "\(count)")
-            .font(Typography.caption.font.weight(.semibold).monospacedDigit())
-            .foregroundStyle(Brand.onAccent)
-            .padding(.horizontal, Spacing.space1 + Stroke.strokeFocus)
-            .frame(minWidth: Size.sizeBadge, minHeight: Size.sizeBadge)
-            .background(Brand.accent, in: Capsule())
-            .accessibilityLabel(Text("\(count)"))
-    }
-}
-
 /// A day between messages: "Today", "Yesterday", or the date, with a rule on either side, as the web separates days.
 struct DayDivider: View {
     let date: Date

@@ -15,7 +15,7 @@ found, so no transition release could be signed. A Mac with 0.3.1 or earlier can
    `./generate_keys --account purlay-<year> -x new-private.key` exports the private one. Put it
    in the signing image as `sparkle.key`, with its public half in `sparkle.pub`, then delete the file.
 2. **The transition release** carries the new public key and is signed with the old private key:
-   - a pull request sets `SUPublicEDKey` to the new public key and raises the patch version;
+   - a pull request sets `SUPublicEDKey` to the new public key and makes the next version (`scripts/version set macos`);
    - the release workflow refuses this release as it is: `generate_appcast` does not sign an archive whose app names a different
      key than the one it signs with, and the workflow's check then fails. The transition needs a one-off change to the appcast
      step (sign the archive with `sign_update` and the old key, and verify against it), reviewed in its own pull request and

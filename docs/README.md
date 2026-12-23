@@ -3,16 +3,15 @@
 The entry point: where things stand, what holds the code in shape, and which document to read when. The repository's own
 [README](../README.md) is the short version for a visitor.
 
-## Where things stand (2026-12-12)
+## Where things stand (2026-12-23)
 
 - **Mac:** redesigned with tonal depth, a two-product (`Chat` / `Projects`) Liquid Glass rail, workspace time zone settings, clickable `PRJ-12` work item references, and shared `FeatureProjects` views injected from the Mac composition root ([`Apps/macOS/CHANGELOG.md`](../Apps/macOS/CHANGELOG.md)).
-  **No Mac release from this repository until TD-019 is repaid:** installed Macs read the archived purlay-macos's releases, so
-  a release made here is never offered to them ([runbook](runbooks/mac-update-feed.md)).
-- **iPhone and iPad:** updated to server `0.16.0` with shared `FeatureProjects`, an adaptive `.sidebarAdaptable` iPadOS experience (sidebar + `.inspector` panel + hardware keyboard shortcuts), full Chat & workspace parity (message edit/versions, forward, share, bookmarks, reminders, scheduled, drafts, full emoji reactions, autocomplete), and `PURLAY_DEMO_PREVIEW=1` debug demo mode ([`Apps/iOS/CHANGELOG.md`](../Apps/iOS/CHANGELOG.md)).
-- **The engine & design system:** shared by all three platforms; speaks the contract of server `0.16.0` (column work-in-progress limits, item start days, teal and pink tones, Timeline and Calendar views, server-held quiet hours; `projects` module replacing legacy `issues`, `work_item_*` inbox updates, `time-zone`), `PurlayTokens` v6 (`.work` typography, multi-layer shadows), and shared `PurlayDesign` primitives (`PurlayCard`, `PurlaySegmentedPill`, `PurlayStatusPill`, `PurlayBadge`, `PurlayNoticeBanner`, `PurlayTone`).
+  **No Mac release from this repository until TD-019 is repaid:** the stable feed does not answer yet
+  ([runbook](runbooks/mac-update-feed.md)).
+- **iPhone and iPad:** not distributed yet (TD-005). Built: the entry screens, the shell and the Account sheet with account deletion ([what differs from the design](design/entry-shell-account.md#shell-as-built)); shared `FeatureProjects`, an adaptive `.sidebarAdaptable` iPadOS experience (sidebar + `.inspector` panel + hardware keyboard shortcuts), full Chat & workspace parity (message edit/versions, forward, share, bookmarks, reminders, scheduled, drafts, full emoji reactions, autocomplete), and `PURLAY_DEMO_PREVIEW=1` debug demo mode ([`Apps/iOS/CHANGELOG.md`](../Apps/iOS/CHANGELOG.md)).
+- **The engine & design system:** shared by all three platforms; speaks the contract of server `0.16.0` (column work-in-progress limits, item start days, teal and pink tones, Timeline and Calendar views, server-held quiet hours; `projects` module replacing legacy `issues`, `work_item_*` inbox updates, `time-zone`), `PurlayTokens` v6 (`.work` typography, multi-layer shadows), and shared `PurlayDesign` primitives (`purlayCard`, `PurlaySegmentedPill`, `PurlayStatusPill`, `PurlayBadge`, `PurlayNoticeBanner`, `PurlayTone`).
 - **CI and releases:** the lanes run side by side behind one required check; releases run from tags
-  ([ci.md](development/ci.md), [releasing.md](development/releasing.md)). Their times on hosted runners are estimates until the
-  first week of runs (TD-021).
+  ([ci.md](development/ci.md), [releasing.md](development/releasing.md)). Some of their times are still estimates (TD-021).
 - **Known debts:** [tech-debt.md](architecture/tech-debt.md). The ones that block a release: TD-005 (what App Review still lacks) and TD-019 (the
   Mac's feed).
 
@@ -27,9 +26,8 @@ The entry point: where things stand, what holds the code in shape, and which doc
 
 ## Next
 
-1. iOS slice 1: the Problem screen's design, the two-step and no-workspace screens, the notice banners (FR-009).
-2. The stable update feed, then the Mac's first release from here (TD-019).
-3. iOS slice 2: the shell and the Account sheet (FR-020, FR-023), with account deletion and the wipe on sign-out (P-1, P-6).
+1. The stable update feed, then the Mac's first release from here (TD-019).
+2. The iOS upload to TestFlight (TD-005), and what App Review needs before a submission (P-2, P-3, P-4, P-7).
 
 ## Quick start
 
