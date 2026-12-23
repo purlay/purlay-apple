@@ -25,7 +25,7 @@ not sync a certificate's private key.
 - **The passphrase:** `scripts/signing passphrase` copies it. Keep it in the password manager: without it the image is lost.
 - **After a renewal:** `scripts/signing save DIR`, then `scripts/signing install` on every Mac. `DIR` holds one `.p12` per
   identity, their shared password in `p12.pass`, Apple's intermediate certificates in `ca/`, and `notary.p8`, `notary.key-id` and
-  `notary.issuer`. The image before it is kept beside it; delete that and `DIR` once the new one installs.
+  `notary.issuer`, and Sparkle's key in `sparkle.key` and `sparkle.pub` (kept there, not installed). The image before it is kept beside it; delete that and `DIR` once the new one installs.
 
 ## Developer ID certificate (Developer ID Application)
 

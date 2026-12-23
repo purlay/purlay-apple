@@ -5,9 +5,15 @@ new key reaches Macs only inside an update signed with the **old** key. Rotate o
 or by policy; and if the private key is lost, Macs can only be moved by a release signed with it, so keep its backup
 ([lost-maintainer-access.md](lost-maintainer-access.md)).
 
+**The key in use** was made on 2026-12-23: its keychain account is `purlay-2026`, and it is in the signing image
+([signing-credentials.md](signing-credentials.md)) and the `release` environment. The private key before it was not
+found, so no transition release could be signed. A Mac with 0.3.1 or earlier cannot install an update signed with this key: its owner downloads
+0.4.0 once by hand, and updates come by themselves from then on.
+
 1. **Make the new key** on the owner's Mac, with Sparkle's tools (in a Mac Release build's DerivedData:
    `SourcePackages/artifacts/sparkle/Sparkle/bin`): `./generate_keys --account purlay-<year>` prints the public key;
-   `./generate_keys --account purlay-<year> -x new-private.key` exports the private one. Keep it in the offline backup.
+   `./generate_keys --account purlay-<year> -x new-private.key` exports the private one. Put it
+   in the signing image as `sparkle.key`, with its public half in `sparkle.pub`, then delete the file.
 2. **The transition release** carries the new public key and is signed with the old private key:
    - a pull request sets `SUPublicEDKey` to the new public key and raises the patch version;
    - the release workflow refuses this release as it is: `generate_appcast` does not sign an archive whose app names a different

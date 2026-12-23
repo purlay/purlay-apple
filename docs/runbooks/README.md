@@ -6,7 +6,7 @@ Short, executable steps for when something needs doing. Which scenario each answ
 | Runbook | When |
 |---|---|
 | [release-macos.md](release-macos.md) | releasing the Mac app |
-| [mac-update-feed.md](mac-update-feed.md) | moving installed Macs to the stable feed: the DNS, Pages, the bridge release |
+| [mac-update-feed.md](mac-update-feed.md) | moving the Mac app to the stable feed: the DNS, Pages, and what Macs with 0.3.1 or earlier must do |
 | [rollback-mac-release.md](rollback-mac-release.md) | a broken Mac release, or a bad appcast |
 | [signing-credentials.md](signing-credentials.md) | the Developer ID certificate or the notarization key expired, was revoked, or is wrong |
 | [rotate-sparkle-key.md](rotate-sparkle-key.md) | changing Sparkle's EdDSA key |

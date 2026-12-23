@@ -28,7 +28,7 @@ The entry point: where things stand, what holds the code in shape, and which doc
 ## Next
 
 1. iOS slice 1: the Problem screen's design, the two-step and no-workspace screens, the notice banners (FR-009).
-2. The stable update feed and the bridge release, then the Mac's first release from here (TD-019).
+2. The stable update feed, then the Mac's first release from here (TD-019).
 3. iOS slice 2: the shell and the Account sheet (FR-020, FR-023), with account deletion and the wipe on sign-out (P-1, P-6).
 
 ## Quick start
