@@ -11,7 +11,8 @@ final class LinkCardUITests: XCTestCase {
         app.launch()
 
         let channel = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH 'chat.channel.' AND label CONTAINS 'launch-campaign'")).firstMatch
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'chat.channel.' AND label CONTAINS 'launch-campaign'"))
+            .firstMatch
         XCTAssertTrue(channel.waitForExistence(timeout: 15), "the demo's channel never appeared")
         channel.tap()
         let open = app.buttons["Open in App"].firstMatch
@@ -20,7 +21,11 @@ final class LinkCardUITests: XCTestCase {
 
         // Safari's sheet runs outside the app: its own controls are what shows that it is Safari's.
         let safari = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier IN {'SFSafariView', 'OpenInSafariButton', 'TopBrowserBar', 'BottomBrowserToolbar'}")).firstMatch
+            .matching(
+                NSPredicate(
+                    format:
+                        "identifier IN {'SFSafariView', 'OpenInSafariButton', 'TopBrowserBar', 'BottomBrowserToolbar'}")
+            ).firstMatch
         XCTAssertTrue(safari.waitForExistence(timeout: 10), app.debugDescription)
         let picture = XCTAttachment(screenshot: app.screenshot())
         picture.lifetime = .keepAlways
