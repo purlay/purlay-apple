@@ -66,7 +66,7 @@ struct WorkspaceShell: View {
     /// What the person arranged in the iPad sidebar (sections hidden from the bar, order), kept on this device.
     @AppStorage("workspace.sidebar") private var sidebarCustomization = TabViewCustomization()
     /// The channel a page (inbox, topics, saved, search) has opened on top of itself, so Back returns to that page.
-    @State private var pagePaths: [ShellTab: [Uuid]] = [:]
+    @State private var pageChannels: [ShellTab: Uuid] = [:]
     @State private var showingDrawer = false
     @State private var showingAccount = false
     @State private var showingCreateWorkspace = false
@@ -146,7 +146,7 @@ struct WorkspaceShell: View {
         .onChange(of: ObjectIdentifier(model)) { _, _ in
             // Reset navigation before the workspace's tabs change (iOS 27 TabView stability).
             chatPath = []
-            pagePaths = [:]
+            pageChannels = [:]
             projectSection = .overview
             // The same tab in the new workspace when it has it, else Chat.
             let wanted = WorkspaceShell.carriedAcrossSwitch(selectedTab)
@@ -317,23 +317,26 @@ struct WorkspaceShell: View {
     private var currentPathIsEmpty: Bool {
         switch selectedTab {
         case .feature(.chat): chatPath.isEmpty
-        case .some(let tab): pagePaths[tab, default: []].isEmpty
+        case .some(let tab): pageChannels[tab] == nil
         case nil: true
         }
     }
 
-    private func pagePath(_ tab: ShellTab) -> Binding<[Uuid]> {
-        Binding(get: { pagePaths[tab, default: []] }, set: { pagePaths[tab] = $0 })
+    private func pageChannel(_ tab: ShellTab) -> Binding<Uuid?> {
+        Binding(get: { pageChannels[tab] }, set: { pageChannels[tab] = $0 })
     }
 
     /// A page of the workspace in its own navigation container, where a channel it opens is pushed, so Back returns to the
     /// page. On a phone its bar holds the workspaces and the account; on iPad the sidebar does.
+    ///
+    /// The stack is not bound to a path: on iPad a channel carries the thread's inspector, and iOS 27 shows a blank page for a
+    /// view with an inspector that a bound path pushed.
     private func page(
         _ tab: ShellTab, chat: ChatFeature?, model: AppModel, @ViewBuilder root: () -> some View
     )
         -> some View
     {
-        NavigationStack(path: pagePath(tab)) {
+        NavigationStack {
             root()
                 .toolbar {
                     if sizeClass != .regular { workspaceItem }
@@ -341,7 +344,7 @@ struct WorkspaceShell: View {
                 .purlayAvatarToolbar {
                     if sizeClass != .regular { accountItem }
                 }
-                .navigationDestination(for: Uuid.self) { channelID in
+                .navigationDestination(item: pageChannel(tab)) { channelID in
                     chat?.makeChannel(channelID)
                 }
         }
@@ -477,7 +480,7 @@ struct WorkspaceShell: View {
                 Tab(value: Optional(ShellTab.inbox)) {
                     page(.inbox, chat: chat, model: model) {
                         InboxView(model: model) { channelID in
-                            pagePaths[.inbox] = [channelID]
+                            pageChannels[.inbox] = channelID
                         }
                     }
                 } label: {
@@ -520,7 +523,7 @@ struct WorkspaceShell: View {
                 Tab(value: Optional(ShellTab.saved)) {
                     page(.saved, chat: chat, model: model) {
                         SavedView(model: model) { channelID in
-                            pagePaths[.saved] = [channelID]
+                            pageChannels[.saved] = channelID
                         }
                     }
                 } label: {
@@ -536,7 +539,7 @@ struct WorkspaceShell: View {
                 Tab(value: Optional(ShellTab.search), role: .search) {
                     page(.search, chat: chat, model: model) {
                         SearchView(model: model) { channelID in
-                            pagePaths[.search] = [channelID]
+                            pageChannels[.search] = channelID
                         }
                     }
                 } label: {
@@ -668,7 +671,7 @@ struct WorkspaceShell: View {
         Tab(value: Optional(ShellTab.inbox)) {
             page(.inbox, chat: chat, model: model) {
                 InboxView(model: model) { channelID in
-                    pagePaths[.inbox] = [channelID]
+                    pageChannels[.inbox] = channelID
                 }
             }
         } label: {
@@ -685,7 +688,7 @@ struct WorkspaceShell: View {
         Tab(value: Optional(ShellTab.topics)) {
             page(.topics, chat: chat, model: model) {
                 OpenTopicsView(model: model) { channelID in
-                    pagePaths[.topics] = [channelID]
+                    pageChannels[.topics] = channelID
                 }
             }
         } label: {
@@ -702,7 +705,7 @@ struct WorkspaceShell: View {
             Tab(value: Optional(ShellTab.reminders)) {
                 page(.reminders, chat: chat, model: model) {
                     RemindersView(model: model) { channelID in
-                        pagePaths[.reminders] = [channelID]
+                        pageChannels[.reminders] = channelID
                     }
                 }
             } label: {
@@ -721,7 +724,7 @@ struct WorkspaceShell: View {
             Tab(value: Optional(ShellTab.scheduled)) {
                 page(.scheduled, chat: chat, model: model) {
                     ScheduledMessagesView(model: model) { channelID in
-                        pagePaths[.scheduled] = [channelID]
+                        pageChannels[.scheduled] = channelID
                     }
                 }
             } label: {
@@ -739,7 +742,7 @@ struct WorkspaceShell: View {
         Tab(value: Optional(ShellTab.drafts)) {
             page(.drafts, chat: chat, model: model) {
                 DraftsView(model: model) { channelID in
-                    pagePaths[.drafts] = [channelID]
+                    pageChannels[.drafts] = channelID
                 }
             }
         } label: {
@@ -756,7 +759,7 @@ struct WorkspaceShell: View {
         Tab(value: Optional(ShellTab.saved)) {
             page(.saved, chat: chat, model: model) {
                 SavedView(model: model) { channelID in
-                    pagePaths[.saved] = [channelID]
+                    pageChannels[.saved] = channelID
                 }
             }
         } label: {
@@ -772,7 +775,7 @@ struct WorkspaceShell: View {
         Tab(value: Optional(ShellTab.search), role: .search) {
             page(.search, chat: chat, model: model) {
                 SearchView(model: model) { channelID in
-                    pagePaths[.search] = [channelID]
+                    pageChannels[.search] = channelID
                 }
             }
         } label: {
