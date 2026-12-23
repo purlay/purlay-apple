@@ -240,7 +240,7 @@ private struct Status: View {
                     Label("Resolved by \(by.displayName)", systemImage: "checkmark.circle.fill")
                         .foregroundStyle(Colors.successText.style)
                 } else {
-                    Label("Open", systemImage: "circle")
+                    Label(SharedWords.stateOpen, systemImage: "circle")
                 }
                 Spacer()
                 Button(resolved ? "Reopen" : "Resolve", systemImage: resolved ? "arrow.uturn.backward" : "checkmark") {

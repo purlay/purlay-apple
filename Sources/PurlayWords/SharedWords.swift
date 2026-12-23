@@ -47,6 +47,8 @@ public enum SharedWords {
     /// Where an open incident stands, after its severity.
     public static let incidentInvestigating = LocalizedStringResource("Investigating", bundle: .module)
     public static let incidentMitigating = LocalizedStringResource("Mitigating", bundle: .module)
+    /// How a question or an incident stands, not a button: Turkish says "Açık" for the state and "Aç" for the act.
+    public static let stateOpen = LocalizedStringResource("state.open", defaultValue: "Open", bundle: .module)
     /// One message's replies, named as a page's or a panel's title.
     public static let thread = LocalizedStringResource("Thread", bundle: .module)
     /// What happened on GitHub, as a card's small state: a pull request's or an issue's, then a push's.

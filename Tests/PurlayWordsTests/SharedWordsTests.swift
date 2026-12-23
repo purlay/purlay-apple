@@ -34,6 +34,12 @@ struct SharedWordsTests {
         #expect(text(SharedWords.twoStepVerificationRequired, in: "tr") == "İki Adımlı Doğrulama Gerekli")
     }
 
+    @Test("an open question is described, not commanded: Turkish has a word for each")
+    func openIsAState() {
+        #expect(text(SharedWords.stateOpen, in: "en") == "Open")
+        #expect(text(SharedWords.stateOpen, in: "tr") == "Açık")
+    }
+
     @Test("an unread count says its number, in each language")
     func unread() {
         #expect(text(SharedWords.unread(1), in: "en") == "1 unread")
