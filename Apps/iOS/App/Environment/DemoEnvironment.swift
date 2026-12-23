@@ -171,6 +171,10 @@ private final class DemoSocketHandle: SocketHandle {
             case .unsubscribe(let unsub):
                 self.emit(ServerFrame.ack(.ack(AckFrame(data: .init(id: unsub.id), refId: unsub.id, ts: nowMs))))
             case .messageSend(let outgoing):
+                if let refusal = await self.backend.refusal(of: outgoing) {
+                    self.emit(ServerFrame.error(ErrorFrame(data: refusal, refId: outgoing.id, ts: nowMs)))
+                    return
+                }
                 let created = await self.backend.sendSocketMessage(outgoing)
                 self.emit(ServerFrame.ack(.ack(AckFrame(data: .init(id: created.id), refId: outgoing.id, ts: nowMs))))
                 self.emit(ServerFrame.messageCreated(MessageCreatedFrame(data: created, ts: nowMs)))
@@ -258,6 +262,8 @@ private actor DemoBackend {
     /// the app says with a notice banner.
     private let refusesOnce = ProcessInfo.processInfo.environment["PURLAY_DEMO_NOTICE"] == "1"
     private var refusedRoutes: Set<String> = []
+    private var moderation: DemoModeration
+    private var reportEntries: [InboxEntry]
 
     private let heroAttachmentID = DemoBackend.uuid(501)
     private let specAttachmentID = DemoBackend.uuid(502)
@@ -286,6 +292,10 @@ private actor DemoBackend {
         self.demoPDF = Data("%PDF-1.4\n% Purlay Launch Brief\n".utf8) + Data(repeating: 0x20, count: 248_289)
 
         let now = Date()
+        self.moderation = DemoModeration(blocks: [
+            BlockedPerson(blockedAt: Timestamp(now.addingTimeInterval(-86400 * 3)), user: peers.kerem)
+        ])
+        self.reportEntries = DemoModeration.reportEntries(by: selinUser, now: now)
         self.deviceSessions = [
             DeviceSession(
                 createdAt: Timestamp(now.addingTimeInterval(-3600)), current: true,
@@ -931,6 +941,14 @@ private actor DemoBackend {
         return (created, true)
     }
 
+    func refusal(of outgoing: MessageSendFrame) -> AppErrorBody? {
+        refusal(of: outgoing.payload.content, channelID: outgoing.payload.channelId)
+    }
+
+    private func refusal(of content: String, channelID: Uuid) -> AppErrorBody? {
+        moderation.refusal(of: content, in: channels.first { $0.id == channelID })
+    }
+
     func sendSocketMessage(_ outgoing: MessageSendFrame) -> Message {
         store(
             id: outgoing.id, channelID: outgoing.payload.channelId, content: outgoing.payload.content,
@@ -952,9 +970,9 @@ private actor DemoBackend {
                 auth: AuthMethods(
                     email: true, github: true, google: true, oidc: nil, password: true, signUp: .open),
                 capabilities: ClientInfo.Capabilities(
-                    apnsNotifications: true, messageReminders: true, nativeFreshSignIn: true,
-                    notificationTypeFilters: true, personalExportDownload: false, personalMessageDeletion: true,
-                    scheduledMessages: true),
+                    apnsNotifications: true, contentReports: true, forbiddenWords: true, messageReminders: true,
+                    nativeFreshSignIn: true, notificationTypeFilters: true, personBlocking: true,
+                    personalExportDownload: false, personalMessageDeletion: true, scheduledMessages: true),
                 contractVersion: ContractConstants.contractVersion,
                 minClient: ClientInfo.MinClient(
                     ios: .init(appVersion: nil, contractVersion: nil, downloadUrl: nil),
@@ -1040,6 +1058,8 @@ private actor DemoBackend {
             return HTTPResponse(status: 204)
         }
 
+        if let answer = moderation.answer(method, path, people: workspaceUsers()) { return answer }
+
         if path.hasPrefix("/api/workspaces/") {
             return handleWorkspaceRoute(method: method, path: path, query: query, body: request.body)
         }
@@ -1062,7 +1082,7 @@ private actor DemoBackend {
             let typesFilter: Set<String>? = query["types"].map { Set($0.split(separator: ",").map(String.init)) }
             let wsChannels = Set(channels.filter { wsFilter == nil || $0.workspaceId == wsFilter }.map(\.id))
             let rows = notifications.filter { note in
-                guard wsChannels.contains(note.channelId) else { return false }
+                guard wsChannels.contains(note.channelId), !moderation.isBlocked(note.message.sender) else { return false }
                 if unreadOnly && note.readAt != nil { return false }
                 if let typesFilter, !typesFilter.contains(note.type.rawValue) { return false }
                 return true
@@ -1221,8 +1241,17 @@ private actor DemoBackend {
             }
             return jsonResponse(200, DeepWorkResponse(until: deepWorkByWorkspace[workspaceID]))
         case ("GET", "inbox"):
-            return jsonResponse(200, InboxPage(data: [], nextCursor: nil, unreadCount: 0))
+            let unread = reportEntries.count { $0.readAt == nil }
+            let entries = reportEntries.filter { query["unreadOnly"] != "true" || $0.readAt == nil }
+            guard workspaceID == acmeLabsID else {
+                return jsonResponse(200, InboxPage(data: [], nextCursor: nil, unreadCount: 0))
+            }
+            return jsonResponse(200, InboxPage(data: entries, nextCursor: nil, unreadCount: unread))
         case ("POST", "inbox/read"):
+            let req = body.flatMap { try? decoder.decode(MarkInboxReadRequest.self, from: $0) }
+            for index in reportEntries.indices where req?.ids?.contains(reportEntries[index].id) ?? true {
+                reportEntries[index].readAt = Timestamp(Date())
+            }
             return HTTPResponse(status: 204)
         case ("GET", "saved"):
             let rawState = query["state"] ?? "in_progress"
@@ -1241,7 +1270,7 @@ private actor DemoBackend {
             let channelFilter = query["channelId"].flatMap { Uuid($0) }
             // Newest root first, as the server orders them (`unresolvedIn`, by the root's id, descending).
             let unresolved = allRoots.filter {
-                $0.thread != nil && $0.thread?.resolvedAt == nil
+                $0.thread != nil && $0.thread?.resolvedAt == nil && !moderation.isBlocked($0.sender)
                     && (channelFilter == nil || $0.channelId == channelFilter)
             }
             .sorted { $0.id > $1.id }
@@ -1301,12 +1330,15 @@ private actor DemoBackend {
             guard let body, let req = try? decoder.decode(SendMessageRequest.self, from: body) else {
                 return HTTPResponse(status: 400)
             }
+            if let refusal = refusal(of: req.content, channelID: channelID) {
+                return DemoModeration.response(refusal)
+            }
             let stored = store(
                 id: req.id, channelID: channelID, content: req.content, parentID: req.parentId,
                 attachmentIDs: req.attachmentIds ?? [])
             return jsonResponse(201, stored.message)
         case ("GET", "changes"):
-            let list = messagesByChannel[channelID] ?? []
+            let list = (messagesByChannel[channelID] ?? []).map(moderation.asRead)
             return jsonResponse(200, ChangePage(asOf: Timestamp(Date()), data: list, nextCursor: nil))
         case ("GET", "pins"):
             return jsonResponse(200, pinsByChannel[channelID] ?? [])
@@ -1439,6 +1471,11 @@ private actor DemoBackend {
         if method == "PATCH" && suffix.isEmpty {
             guard let body, let req = try? decoder.decode(EditMessageRequest.self, from: body) else {
                 return HTTPResponse(status: 400)
+            }
+            if let target = findMessage(id: messageID),
+                let refusal = refusal(of: req.content, channelID: target.channelId)
+            {
+                return DemoModeration.response(refusal)
             }
             let editedStamp = Timestamp(Date())
             let priorContent = findMessage(id: messageID)?.content
@@ -1626,7 +1663,7 @@ private actor DemoBackend {
     /// A channel's root messages as the server pages them: newest first, `before` reading older ones, and `after` (a replay)
     /// reading newer ones oldest first. `nextCursor` is set while more lie beyond the page, and is the page's last id.
     private func rootPage(channelID: Uuid, query: [String: String]) -> MessagePage {
-        let roots = (messagesByChannel[channelID] ?? []).sorted { $0.id < $1.id }
+        let roots = (messagesByChannel[channelID] ?? []).map(moderation.asRead).sorted { $0.id < $1.id }
         let size = pageSize(query)
         if let after = query["after"].flatMap({ Uuid($0) }) {
             let newer = roots.filter { $0.id > after }
@@ -1640,7 +1677,7 @@ private actor DemoBackend {
 
     /// The replies of a root: oldest first, or newest first when read `before` a reply.
     private func replyPage(rootID: Uuid, query: [String: String]) -> MessagePage {
-        let replies = (threadReplies[rootID] ?? []).sorted { $0.id < $1.id }
+        let replies = (threadReplies[rootID] ?? []).map(moderation.asRead).sorted { $0.id < $1.id }
         let size = pageSize(query)
         if let before = query["before"].flatMap({ Uuid($0) }) {
             let older = replies.filter { $0.id < before }
@@ -1655,7 +1692,7 @@ private actor DemoBackend {
     /// The feed around a message: the root it lives under with `messageWindowSide` roots either side, newest first. A cursor is
     /// set only while that end is not in the window.
     private func window(around target: Message) -> MessageWindow {
-        let roots = (messagesByChannel[target.channelId] ?? []).sorted { $0.id < $1.id }
+        let roots = (messagesByChannel[target.channelId] ?? []).map(moderation.asRead).sorted { $0.id < $1.id }
         let rootID = target.parentId ?? target.id
         guard let position = roots.firstIndex(where: { $0.id == rootID }) else {
             return MessageWindow(data: [target], newerCursor: nil, olderCursor: nil, target: target)
@@ -1707,7 +1744,7 @@ private actor DemoBackend {
         }
 
         let hits = pool.filter { message in
-            guard message.deletedAt == nil else { return false }
+            guard message.deletedAt == nil, !moderation.isBlocked(message.sender) else { return false }
             if let senderFilter, message.sender?.id != senderFilter { return false }
             if let since, message.createdAt < since { return false }
             if let until, message.createdAt >= until { return false }
@@ -2512,9 +2549,11 @@ private struct DemoPeers {
     let zeynep = DemoPeers.make(18, "Zeynep Ünal", "zeynep")
     let omer = DemoPeers.make(19, "Ömer Güneş", "omer")
     let sebnem = DemoPeers.make(20, "Şebnem Doğan", "sebnem")
+    /// Whom the person blocks from the start: their messages are in #random and in a direct message.
+    let kerem = DemoPeers.make(22, "Kerem Aydın", "kerem")
     let longName = DemoPeers.make(21, "Bartholomew Alexander Fitzgerald-Montgomery", "bartholomew")
 
-    var all: [User] { [cagri, ipek, ayse, burak, zeynep, omer, sebnem, longName] }
+    var all: [User] { [cagri, ipek, ayse, burak, zeynep, omer, sebnem, longName, kerem] }
     var online: [User] { [cagri, ayse, omer] }
     var away: [User] { [ipek, zeynep] }
 
@@ -2777,6 +2816,8 @@ extension DemoBackend {
             level: NotificationLevel.none,
             unread: 7, members: 11, lastAgo: 75)
         seed.addHistory(randomID, DemoContent.random, from: 400, to: 75, authors: cast.talkers)
+        seed.post(randomID, by: peers.kerem, "Who still uses light mode? Seriously.", ago: 104)
+        seed.post(randomID, by: peers.kerem, "Told you so.", ago: 77)
         let longID = seed.addChannel(
             117, name: "cross-functional-platform-reliability-and-observability-working-group-weekly-sync",
             topic:
@@ -2873,6 +2914,9 @@ extension DemoBackend {
         seed.addDirectMessage(
             147, with: [peers.longName], workspace: labsID, lastAgo: 13_000, unread: 0,
             lines: ["Thanks for the introduction to the platform team last week.", "Anytime."])
+        seed.addDirectMessage(
+            154, with: [peers.kerem], workspace: labsID, lastAgo: 4_400, unread: 0,
+            lines: ["Can we keep this to work, please?", "You never take a joke."])
         seed.addDirectMessage(
             148, with: [cast.mert], workspace: labsID, lastAgo: 40, unread: 0,
             lines: ["Did you see the crash on the beta?", "Yes, it is the socket reconnect. Fixing now."])
