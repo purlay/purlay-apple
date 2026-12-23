@@ -110,6 +110,7 @@ land, headed "Unreleased" until it ships, under New, Improved, Fixed or Security
 
 ### Fixed
 
+- On iPad, VoiceOver and Switch Control reach your account at the foot of the sidebar.
 - In Turkish, the reaction picker names its groups of emoji in Turkish, and the button that adds a bookmark says Ekle.
 - In Turkish, a reminder or a scheduled message that fails, and a list that does not load, say why in Turkish.
 - At the largest text sizes, a project item's reference and Mark as Done stand one under the other; the words broke in the middle.
