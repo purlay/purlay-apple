@@ -1884,9 +1884,10 @@ extension Channel {
 extension AppModel {
     /// For drawing a screen from state in a test: puts in place what a signed-in window would hold, without a server. A debug seam
     /// only, and in this file so that what is private to the model stays private to it: a release build has no way to set it.
-    func adoptForDrawing(chat: ChatState, workspace: Workspace?) {
+    func adoptForDrawing(chat: ChatState, workspace: Workspace?, serverInfo: ClientInfo? = nil) {
         self.chat = chat
         self.workspace = workspace
+        self.serverInfo = serverInfo ?? self.serverInfo
     }
 }
 #endif
