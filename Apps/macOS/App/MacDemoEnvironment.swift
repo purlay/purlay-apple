@@ -164,6 +164,10 @@ private final class MacDemoSocketHandle: SocketHandle {
             case .unsubscribe(let unsub):
                 self.emit(ServerFrame.ack(.ack(AckFrame(data: .init(id: unsub.id), refId: unsub.id, ts: nowMs))))
             case .messageSend(let outgoing):
+                if let refusal = await self.backend.refusal(of: outgoing) {
+                    self.emit(ServerFrame.error(ErrorFrame(data: refusal, refId: outgoing.id, ts: nowMs)))
+                    return
+                }
                 let created = await self.backend.sendSocketMessage(outgoing)
                 self.emit(ServerFrame.ack(.ack(AckFrame(data: .init(id: created.id), refId: outgoing.id, ts: nowMs))))
                 self.emit(ServerFrame.messageCreated(MessageCreatedFrame(data: created, ts: nowMs)))
@@ -245,6 +249,10 @@ private actor MacDemoBackend {
     private var blockedByItem: [String: BlockedBy]
     private var nextWorkItemNumber = 120
 
+    /// Whom the person blocks from the start: their messages are in #random and in a direct message.
+    private let keremUser: User
+    private var moderation: MacDemoModeration
+
     private var nextSeq = 1200
     private var activeSocket: MacDemoSocketHandle?
 
@@ -267,6 +275,11 @@ private actor MacDemoBackend {
         self.adaUser = User(avatarUrl: nil, displayName: "Ada Lovelace", id: adaID, username: "ada")
         self.denizUser = User(avatarUrl: nil, displayName: "Deniz Kaya", id: denizID, username: "deniz")
         self.mertUser = User(avatarUrl: nil, displayName: "Mert Demir", id: mertID, username: "mert")
+        self.keremUser = User(
+            avatarUrl: nil, displayName: "Kerem Aydın", id: MacDemoBackend.uuid(14), username: "kerem")
+        self.moderation = MacDemoModeration(blocks: [
+            BlockedPerson(blockedAt: Timestamp(Date().addingTimeInterval(-86400 * 3)), user: keremUser)
+        ])
         self.profile = Profile(
             status: "Designing macOS 26 Liquid Glass", statusEmoji: "✨", statusUntil: nil,
             timeZone: "Europe/Istanbul", title: "Principal Architect")
@@ -317,6 +330,34 @@ private actor MacDemoBackend {
         self.workItemsByWorkspace = seed.workItemsByWorkspace
         self.myWorkPlacements = seed.myWorkPlacements
         self.blockedByItem = seed.blocked
+
+        self.inboxUpdates[coreWorkspaceID]?.insert(
+            contentsOf: MacDemoModeration.reportEntries(by: adaUser, now: now), at: 0)
+        let randomID = MacDemoBackend.uuid(104)
+        let dmID = MacDemoBackend.uuid(109)
+        func message(_ number: Int, _ channel: Uuid, _ sender: User, _ content: String, _ minutesAgo: Double) -> Message
+        {
+            Message(
+                attachments: [], channelId: channel, content: content,
+                createdAt: Timestamp(now.addingTimeInterval(-minutesAgo * 60)), deletedAt: nil, editedAt: nil,
+                githubEvent: nil, id: MacDemoBackend.uuid(number), mentions: [], parentId: nil, reactions: [],
+                sender: sender, thread: nil)
+        }
+        self.messagesByChannel[randomID, default: []].append(
+            message(360, randomID, keremUser, "Who still uses light mode? Seriously.", 2))
+        self.messagesByChannel[dmID] = [
+            message(361, dmID, mePublic, "Can we keep this to work, please?", 4_409),
+            message(362, dmID, keremUser, "You never take a joke.", 4_400),
+        ]
+        self.channels.append(
+            Channel(
+                codeRepository: nil, id: dmID, incident: nil,
+                lastMessageAt: Timestamp(now.addingTimeInterval(-4_400 * 60)), memberCount: 2, name: nil,
+                notificationLevel: .all, onlyAdminsPost: false, peer: keremUser, peers: [keremUser],
+                sidebarGroupId: nil, starred: false,
+                state: ChannelState(
+                    lastReadMessageId: MacDemoBackend.uuid(362), unreadCount: 0, unreadMentionCount: 0),
+                topic: nil, type: .directMessage, workspaceId: coreWorkspaceID))
     }
 
     func registerSocket(_ socket: MacDemoSocketHandle) {
@@ -325,6 +366,14 @@ private actor MacDemoBackend {
 
     func threadSummary(of root: Uuid) -> ThreadSummary? {
         findMessage(id: root)?.thread
+    }
+
+    func refusal(of outgoing: MessageSendFrame) -> AppErrorBody? {
+        refusal(of: outgoing.payload.content, channelID: outgoing.payload.channelId)
+    }
+
+    private func refusal(of content: String, channelID: Uuid) -> AppErrorBody? {
+        moderation.refusal(of: content, in: channels.first { $0.id == channelID })
     }
 
     func sendSocketMessage(_ outgoing: MessageSendFrame) -> Message {
@@ -348,9 +397,9 @@ private actor MacDemoBackend {
                 auth: AuthMethods(
                     email: true, github: true, google: true, oidc: nil, password: true, signUp: .open),
                 capabilities: ClientInfo.Capabilities(
-                    apnsNotifications: false, messageReminders: true, nativeFreshSignIn: true,
-                    notificationTypeFilters: true, personalExportDownload: false, personalMessageDeletion: true,
-                    scheduledMessages: true),
+                    apnsNotifications: false, contentReports: true, forbiddenWords: true, messageReminders: true,
+                    nativeFreshSignIn: true, notificationTypeFilters: true, personBlocking: true,
+                    personalExportDownload: false, personalMessageDeletion: true, scheduledMessages: true),
                 contractVersion: ContractConstants.contractVersion,
                 minClient: ClientInfo.MinClient(
                     ios: .init(appVersion: nil, contractVersion: nil, downloadUrl: nil),
@@ -428,6 +477,8 @@ private actor MacDemoBackend {
             return jsonResponse(200, MissedMailSetting(available: false, on: false))
         }
 
+        if let answer = moderation.answer(method, path, people: workspaceUsers()) { return answer }
+
         if path.hasPrefix("/api/workspaces/") {
             return handleWorkspaceRoute(method: method, path: path, query: query, body: request.body)
         }
@@ -453,7 +504,9 @@ private actor MacDemoBackend {
             let wsFilter = query["workspaceId"].flatMap { Uuid($0) }
             let wsChannels = Set(channels.filter { wsFilter == nil || $0.workspaceId == wsFilter }.map(\.id))
             let rows = notifications.filter { note in
-                guard wsChannels.contains(note.channelId) else { return false }
+                guard wsChannels.contains(note.channelId), !moderation.isBlocked(note.message.sender) else {
+                    return false
+                }
                 if unreadOnly && note.readAt != nil { return false }
                 return true
             }.sorted { $0.createdAt.date > $1.createdAt.date }
@@ -715,6 +768,11 @@ private actor MacDemoBackend {
                         status: "QA automation", statusEmoji: nil, statusUntil: nil,
                         timeZone: "Europe/Istanbul", title: "Release Engineer"),
                     role: .member, user: mertUser),
+                WorkspaceMember(
+                    joinedAt: joined,
+                    profile: Profile(
+                        status: nil, statusEmoji: nil, statusUntil: nil, timeZone: "Europe/Istanbul", title: nil),
+                    role: .member, user: keremUser),
             ]
             return jsonResponse(200, list)
         case ("GET", "channel-groups"):
@@ -739,7 +797,8 @@ private actor MacDemoBackend {
         case ("POST", "inbox/read"):
             let stamp = Timestamp(Date())
             if var entries = inboxUpdates[workspaceID] {
-                for idx in entries.indices { entries[idx].readAt = stamp }
+                let ids = body.flatMap { try? decoder.decode(MarkInboxReadRequest.self, from: $0) }?.ids
+                for idx in entries.indices where ids?.contains(entries[idx].id) ?? true { entries[idx].readAt = stamp }
                 inboxUpdates[workspaceID] = entries
             }
             return HTTPResponse(status: 204)
@@ -757,8 +816,10 @@ private actor MacDemoBackend {
             return jsonResponse(200, ids)
         case ("GET", "unresolved"):
             let allRoots = channels.filter { $0.workspaceId == workspaceID }.flatMap { messagesByChannel[$0.id] ?? [] }
-            let unresolved = allRoots.filter { $0.thread != nil && $0.thread?.resolvedAt == nil }
-                .sorted { $0.id > $1.id }
+            let unresolved = allRoots.filter {
+                $0.thread != nil && $0.thread?.resolvedAt == nil && !moderation.isBlocked($0.sender)
+            }
+            .sorted { $0.id > $1.id }
             return jsonResponse(200, UnresolvedPage(data: unresolved, nextCursor: nil))
         case ("GET", "search"):
             return jsonResponse(200, searchPage(workspaceID: workspaceID, query: query))
@@ -797,13 +858,19 @@ private actor MacDemoBackend {
             guard let body, let req = try? decoder.decode(SendMessageRequest.self, from: body) else {
                 return HTTPResponse(status: 400)
             }
+            if let refusal = refusal(of: req.content, channelID: channelID) {
+                return MacDemoModeration.response(refusal)
+            }
             let created = store(
                 id: req.id, channelID: channelID, content: req.content, parentID: req.parentId,
                 attachmentIDs: req.attachmentIds ?? [])
             return jsonResponse(201, created)
         case ("GET", "changes"):
             return jsonResponse(
-                200, ChangePage(asOf: Timestamp(Date()), data: messagesByChannel[channelID] ?? [], nextCursor: nil))
+                200,
+                ChangePage(
+                    asOf: Timestamp(Date()), data: (messagesByChannel[channelID] ?? []).map(moderation.asRead),
+                    nextCursor: nil))
         case ("GET", "pins"):
             return jsonResponse(200, pinsByChannel[channelID] ?? [])
         case ("GET", "bookmarks"):
@@ -881,6 +948,13 @@ private actor MacDemoBackend {
         let parts = path.split(separator: "/").map(String.init)
         guard parts.count >= 3, let messageID = Uuid(parts[2]) else { return HTTPResponse(status: 404) }
         let suffix = parts.dropFirst(3).joined(separator: "/")
+
+        if method == "PATCH" && suffix.isEmpty, let target = findMessage(id: messageID),
+            let body, let req = try? decoder.decode(EditMessageRequest.self, from: body),
+            let refusal = refusal(of: req.content, channelID: target.channelId)
+        {
+            return MacDemoModeration.response(refusal)
+        }
 
         if method == "PATCH" && suffix.isEmpty,
             let body, let req = try? decoder.decode(EditMessageRequest.self, from: body),
@@ -1343,14 +1417,14 @@ private actor MacDemoBackend {
     }
 
     private func rootPage(channelID: Uuid, query: [String: String]) -> MessagePage {
-        let roots = (messagesByChannel[channelID] ?? []).sorted { $0.createdAt < $1.createdAt }
+        let roots = (messagesByChannel[channelID] ?? []).map(moderation.asRead).sorted { $0.createdAt < $1.createdAt }
         let limit = ContractConstants.pageLimit.default
         let page = Array(roots.suffix(limit))
         return MessagePage(data: page.reversed(), nextCursor: nil)
     }
 
     private func replyPage(rootID: Uuid, query: [String: String]) -> MessagePage {
-        let replies = (threadReplies[rootID] ?? []).sorted { $0.createdAt < $1.createdAt }
+        let replies = (threadReplies[rootID] ?? []).map(moderation.asRead).sorted { $0.createdAt < $1.createdAt }
         return MessagePage(data: replies, nextCursor: nil)
     }
 
@@ -1359,7 +1433,8 @@ private actor MacDemoBackend {
         let wsIDs = Set(channels.filter { $0.workspaceId == workspaceID }.map(\.id))
         let pool = wsIDs.flatMap { messagesByChannel[$0] ?? [] }
         let hits = pool.filter { msg in
-            msg.deletedAt == nil && (needle.isEmpty || msg.content.lowercased().contains(needle))
+            msg.deletedAt == nil && !moderation.isBlocked(msg.sender)
+                && (needle.isEmpty || msg.content.lowercased().contains(needle))
         }.sorted { $0.createdAt > $1.createdAt }
         return SearchPage(data: hits, nextCursor: nil)
     }
@@ -1369,7 +1444,7 @@ private actor MacDemoBackend {
     }
 
     private func workspaceUsers() -> [User] {
-        [currentMePublicUser(), adaUser, denizUser, mertUser]
+        [currentMePublicUser(), adaUser, denizUser, mertUser, keremUser]
     }
 
     private func currentMeResponse() -> MeResponse {

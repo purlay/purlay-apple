@@ -137,7 +137,7 @@ struct WorkItemFilterBar: View {
             RoundedRectangle(cornerRadius: Radius.radiusControl)
                 .strokeBorder(
                     isSearchFocused
-                        ? Brand.composerFocus
+                        ? Brand.focusRing
                         : (contrast == .increased ? Brand.borderStrong : Brand.workBorder),
                     lineWidth: isSearchFocused ? 1.5 : Stroke.strokeHairline
                 )

@@ -289,6 +289,7 @@ public struct SettingsView: View {
                     LabeledContent("Name", value: me.user.displayName)
                 }
                 DeviceSessionsSection(model: model).id(model.me?.user.id)
+                if model.supportsBlocking { BlockedPeopleSection(model: model) }
             }
             // Who the workspace is, once, on its own page: the pages beside it in the sidebar are already its.
             if page == .workspace, let workspace = model.workspace {

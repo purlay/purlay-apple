@@ -8,6 +8,8 @@ extension AppModel {
         case created(Uuid)
         case invalidName
         case nameTaken
+        /// The workspace does not allow this word, in the name or in the topic.
+        case forbiddenWord(String)
         case failed
     }
 
@@ -41,7 +43,7 @@ extension AppModel {
         } catch let error as APIError where error.code == .channelNameTaken {
             return .nameTaken
         } catch {
-            return .failed
+            return (error as? APIError)?.forbiddenWord.map(CreateChannelOutcome.forbiddenWord) ?? .failed
         }
     }
 
@@ -100,8 +102,18 @@ extension AppModel {
                     workspaceId: workspace.id.value, body: OpenConversationRequest(userIds: ids)))
             return true
         } catch {
-            say(.joinFailed)
+            say(Self.conversationRefusal(error) ?? .joinFailed)
             return false
+        }
+    }
+
+    /// What a conversation of two that is closed is refused with, said as itself: whoever blocks is told so, and the other only that
+    /// the person cannot be written to, as the server tells them.
+    static func conversationRefusal(_ error: any Error) -> Notice.Kind? {
+        switch (error as? APIError)?.code {
+        case .personBlocked: .personBlocked
+        case .conversationUnavailable: .conversationUnavailable
+        default: nil
         }
     }
 

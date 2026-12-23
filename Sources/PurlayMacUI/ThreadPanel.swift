@@ -65,7 +65,7 @@ struct ThreadPanel: View {
                             ForEach(model.threadPending) { pending in
                                 PendingRow(
                                     pending: pending, me: model.me?.user, retry: { model.retry(pending.id) },
-                                    discard: { model.discard(pending.id) }
+                                    discard: { model.discard(pending.id) }, edit: { model.editUnsent(pending.id) }
                                 )
                                 .id("pending-" + pending.id.value)
                             }
@@ -132,12 +132,16 @@ struct ThreadPanel: View {
                     .scrollIndicators(.automatic)
                     .scrollEdgeEffectStyle(.soft, for: .bottom)
                     .safeAreaBar(edge: .bottom) {
-                        ComposerView(
-                            model: model, channel: thread.channel, parent: thread.root,
-                            placeholder: String(localized: "Reply…"), compact: true
-                        )
-                        .environment(\.composerRowLimit, rowLimit)
-                        .id(thread.root)
+                        if let blocked = model.blockedPeer(in: thread.channel) {
+                            BlockedConversationNote(model: model, user: blocked)
+                        } else {
+                            ComposerView(
+                                model: model, channel: thread.channel, parent: thread.root,
+                                placeholder: String(localized: "Reply…"), compact: true
+                            )
+                            .environment(\.composerRowLimit, rowLimit)
+                            .id(thread.root)
+                        }
                     }
                 }
             }

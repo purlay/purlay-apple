@@ -7,7 +7,7 @@ SIGNING IN
 
 USER CONTENT (GUIDELINE 1.2)
 - Terms: the sign-in screen names and links the terms, which allow no objectionable content or abusive behaviour.
-- Report a message: touch and hold a message from another person, then Report. Report a person: tap their picture, then Report.
+- Report a message: touch and hold a message from another person, then Report (near the end of the menu: scroll it). Report a person: tap their picture, then Report.
 - Block a person: from the same two places. Their messages are hidden at once. Account > Blocked People lists them, with Unblock.
 - Filter: a message with a word the workspace forbids is refused before it is sent.
 - Reports go to the workspace's administrators and to us. We look at them within 24 hours, remove the content and remove the person who posted it.

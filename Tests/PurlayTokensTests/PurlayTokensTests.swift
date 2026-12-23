@@ -32,16 +32,10 @@ struct PurlayTokensTests {
     /// The server's named contrast exceptions (D-401), site by site as `packages/tokens/exceptions.json` lists them; the
     /// bundle does not carry them. A pair is excused only at the sites below, in no other background or theme.
     /// `soft-control-edge`: a control's resting edge in the light theme is soft by design (D-247).
-    /// `composer-focus-edge`: the focused composer's edge, whose caret is the other focus cue.
     static let namedExceptions: Set<ContrastSite> = {
-        let softControlEdge = ["surface-000", "surface-050", "surface-100", "surface-200", "accent-subtle", "code-bg"]
-            .map { ContrastSite(foreground: "border-strong", background: $0, theme: "light") }
-        let composerFocusEdge = ["surface-000", "surface-050", "surface-100", "surface-200"].flatMap { background in
-            ["dark", "light", "midnight"].map {
-                ContrastSite(foreground: "composer-focus", background: background, theme: $0)
-            }
-        }
-        return Set(softControlEdge + composerFocusEdge)
+        Set(
+            ["surface-000", "surface-050", "surface-100", "surface-200", "accent-subtle", "code-bg"]
+                .map { ContrastSite(foreground: "border-strong", background: $0, theme: "light") })
     }()
 
     /// The themes a pair is held in: the one it names, or light and dark.
@@ -107,7 +101,7 @@ struct PurlayTokensTests {
         #expect(Motion.durationCollapse == .milliseconds(100))
         #expect(Typography.body.size == 14 && Typography.body.weight == 400 && Typography.body.family == .sans)
         #expect(Typography.code.family == .mono)
-        #expect(Typography.pageTitle.family == .work)
+        #expect(Typography.pageTitle.family == .sans && Typography.pageTitle.weight == 600)
         #expect(Typography.display.tracking == -0.02)
     }
 

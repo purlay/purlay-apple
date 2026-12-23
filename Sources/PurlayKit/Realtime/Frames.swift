@@ -17,6 +17,7 @@ extension ServerFrame {
         case .error(let frame): return frame.refId
         case .messageCreated(let frame): return frame.refId
         case .messageHidden(let frame): return frame.refId
+        case .blocksUpdated(let frame): return frame.refId
         case .threadUpdated(let frame): return frame.refId
         case .reactionsUpdated(let frame): return frame.refId
         case .messageRevised(let frame): return frame.refId
@@ -49,6 +50,7 @@ extension AppErrorBody {
     public var code: ErrorCode {
         switch self {
         case .validationFailed: return .validationFailed
+        case .forbiddenWord: return .forbiddenWord
         case .lastOwner: return .lastOwner
         case .storageQuotaExceeded: return .storageQuotaExceeded
         case .setupStepRefused: return .setupStepRefused
@@ -57,6 +59,7 @@ extension AppErrorBody {
         case .clientTooOld: return .clientTooOld
         case .workspaceAccessRequired: return .workspaceAccessRequired
         case .passwordRejected: return .passwordRejected
+        case .passwordNotOffered: return .passwordNotOffered
         case .stageHasOpenItems: return .stageHasOpenItems
         case .depthLimit: return .depthLimit
         case .containerDone: return .containerDone
@@ -65,6 +68,7 @@ extension AppErrorBody {
         case .linkCycle: return .linkCycle
         case .blockedByOpenItem: return .blockedByOpenItem
         case .blockingLeadRequired: return .blockingLeadRequired
+        case .ideaDecisionChanged: return .ideaDecisionChanged
         case .other(let other): return ErrorCode(rawValue: other.code.rawValue)
         }
     }

@@ -43,6 +43,10 @@ extension AppModel {
             reread(refresh) { await $0.loadPresence() }
         case .pins(let channel) where channel == selectedChannel:
             reread(refresh) { await $0.reloadPins(channel) }
+        case .blockList where sessionOwner == nil:
+            reread(refresh) { await $0.loadBlockedPeople() }
+        case .blocked(let user, let on):
+            blockChanged(user, on: on)
         case .bookmarks(let channel) where channel == selectedChannel:
             reread(refresh) { await $0.reloadBookmarks(channel) != .failed }
         case .thread(let root) where root == thread?.root:

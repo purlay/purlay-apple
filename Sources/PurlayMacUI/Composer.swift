@@ -185,7 +185,7 @@ struct ComposerView: View {
         .modifier(
             ControlSurface(
                 radius: Radius.radiusOverlay,
-                borderColor: dropping ? Brand.accent : (state.isFocused ? Brand.composerFocus : Brand.composerRest),
+                borderColor: dropping ? Brand.accent : (state.isFocused ? Brand.focusRing : Brand.composerRest),
                 borderWidth: dropping ? Stroke.strokeFocus : Stroke.strokeHairline
             )
         )

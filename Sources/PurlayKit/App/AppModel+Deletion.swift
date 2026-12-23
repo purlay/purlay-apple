@@ -9,7 +9,8 @@ extension AppModel {
     }
 
     public func canDeleteForMe(_ message: Message) -> Bool {
-        supportsPersonalDeletion && message.hiddenForMe != true && !isPersonallyDeleted(message.id)
+        supportsPersonalDeletion && message.hiddenForMe != true && !message.isFromBlockedPerson
+            && !isPersonallyDeleted(message.id)
     }
 
     func isPersonallyDeleted(_ id: Uuid) -> Bool { (sessionOwner ?? self).chat.hiddenMessages[id] != nil }

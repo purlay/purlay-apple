@@ -227,7 +227,9 @@ private struct InboxRowView: View {
                             .lineLimit(1)
                     }
                     Group {
-                        if row.message.deletedAt == nil {
+                        if row.message.isFromBlockedPerson {
+                            Text(SharedWords.blockedMessage)
+                        } else if row.message.deletedAt == nil {
                             MessagePreview.text(row.message.content)
                         } else {
                             Text("This message was deleted.")
@@ -477,6 +479,7 @@ extension Words {
         case .workItemStatusChanged: return String(localized: "\(name) updated an item’s status")
         case .workItemUnblocked: return String(localized: "\(name) unblocked an item")
         case .projectDueChanged: return String(localized: "\(name) updated a project due date")
+        case .contentReported(let person): return String(localized: SharedWords.reported(person: person, by: name))
         case .other(let module): return String(localized: "\(Words.moduleName(module)) has an update for you")
         }
     }
@@ -500,6 +503,7 @@ private struct ModuleGlyph: View {
         case .workItemAssigned, .workItemStatusChanged, .workItemUnblocked: "checklist"
         case .workItemMentioned, .workItemCommented: "text.bubble"
         case .projectDueChanged: "calendar"
+        case .contentReported: "flag"
         case .other: "bell"
         }
     }

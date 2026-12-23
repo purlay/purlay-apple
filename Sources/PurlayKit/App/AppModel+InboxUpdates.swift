@@ -120,6 +120,8 @@ extension AppModel {
                 return nil
             }
             return webURL(.projects)
+        // Reports are decided on in the browser.
+        case .contentReported: return webURL(.reports)
         case .other: return nil
         }
     }

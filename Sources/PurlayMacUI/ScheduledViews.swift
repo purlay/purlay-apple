@@ -335,7 +335,14 @@ private struct ScheduledRow: View {
                     .font(.caption)
                     .foregroundStyle(Brand.inkMuted)
             }
-            if message.state == .failed,
+            if message.state == .failed, let refusal = SharedWords.scheduledRefusal(message.failureCode) {
+                Label {
+                    Text(refusal)
+                } icon: {
+                    Image(systemName: "hand.raised")
+                }
+                .font(.caption).foregroundStyle(Brand.dangerText)
+            } else if message.state == .failed,
                 message.failureCode.map(ErrorCode.init(rawValue:)) == .onlyAdminsPost
             {
                 Label(
