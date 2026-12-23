@@ -1,6 +1,7 @@
 {
   "primaryCategory": "BUSINESS",
   "secondaryCategory": "PRODUCTIVITY",
+  "copyright": "2026 Purlay",
   "contentRights": "DOES_NOT_USE_THIRD_PARTY_CONTENT",
   "ageRating": {
     "advertising": false,
@@ -34,7 +35,7 @@
     "en-US": {
       "name": "Purlay: Team Chat",
       "subtitle": "Conversations and projects",
-      "keywords": "team,chat,work,messages,channels,projects,tasks,board,timeline,collaboration,business,workspace",
+      "keywords": "work,messages,channels,threads,tasks,kanban,board,timeline,calendar,collaboration,business,workspace",
       "description": [
         "Purlay brings your team's conversations and projects to iPhone and iPad.",
         "",
@@ -68,14 +69,14 @@
     "tr": {
       "name": "Purlay: Ekip Sohbeti",
       "subtitle": "Sohbetler ve projeler",
-      "keywords": "ekip,sohbet,iş,mesaj,kanal,proje,görev,pano,takvim,işbirliği,şirket,çalışma alanı",
+      "keywords": "iş,mesaj,kanal,görev,pano,takvim,çizelge,yazışma,işbirliği,şirket,ofis,iletişim,toplantı",
       "description": [
         "Purlay, ekibinizin sohbetlerini ve projelerini iPhone'a ve iPad'e getirir.",
         "",
         "Bir Purlay çalışma alanında hesabınız olmalıdır: ekibiniz sizi davet eder ya da kendi Purlay sunucusunu çalıştırır.",
         "",
         "SOHBET",
-        "• Kanallar, ileti dizileri ve doğrudan mesajlar; dosyalar, tepkiler ve bahsetmeler",
+        "• Kanallar, konular ve doğrudan mesajlar; dosyalar, tepkiler ve bahsetmeler",
         "• Mesajı düzenleyin, ileri bir saate zamanlayın ya da hatırlatıcı kurun",
         "• Yazdıkça arayın; kanala, kişiye ve zamana göre daraltın",
         "• Bildirimden ya da Apple Watch'unuzdan yanıtlayın",
