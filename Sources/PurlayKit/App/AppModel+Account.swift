@@ -49,6 +49,15 @@ extension AppModel {
         if held && !fresh.mustEnrolTwoFactor && workspace == nil { await bootstrap() }
     }
 
+    // MARK: Whose server it is (`GET /api/instance`)
+
+    /// The privacy policy, terms and support addresses the server publishes; an address it does not give is nil, and so is one
+    /// that is not a web page (or, for support, a mail address). Nil altogether when the server could not be asked.
+    public func serverLinks() async -> ServerLinks? {
+        guard let api, let instance = try? await api.getInstanceInfo() else { return nil }
+        return ServerLinks(instance)
+    }
+
     // MARK: Where the account is signed in (`/api/me/sessions`)
 
     /// The devices and browsers this account is signed in on, the one in use first, then the most recently used.

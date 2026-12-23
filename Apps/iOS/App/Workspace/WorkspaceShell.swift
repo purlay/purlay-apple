@@ -336,7 +336,10 @@ struct WorkspaceShell: View {
         NavigationStack(path: pagePath(tab)) {
             root()
                 .toolbar {
-                    if sizeClass != .regular { rootToolbar }
+                    if sizeClass != .regular { workspaceItem }
+                }
+                .purlayAvatarToolbar {
+                    if sizeClass != .regular { accountItem }
                 }
                 .navigationDestination(for: Uuid.self) { channelID in
                     chat?.makeChannel(channelID)
@@ -462,7 +465,8 @@ struct WorkspaceShell: View {
                 Tab(value: Optional(ShellTab.feature(.chat))) {
                     NavigationStack(path: $chatPath) {
                         chat.makeRoot()
-                            .toolbar { rootToolbar }
+                            .toolbar { workspaceItem }
+                            .purlayAvatarToolbar { accountItem }
                     }
                     .id(ObjectIdentifier(model))
                 } label: {
@@ -497,7 +501,8 @@ struct WorkspaceShell: View {
                             showCreateProject: $showingCreateProject,
                             onOpenInspector: { item in model.selectedWorkItem = item }
                         )
-                        .toolbar { rootToolbar }
+                        .toolbar { workspaceItem }
+                        .purlayAvatarToolbar { accountItem }
                     }
                     .id(ObjectIdentifier(model))
                 } label: {
@@ -991,7 +996,8 @@ struct WorkspaceShell: View {
                 }
             }
             .purlayCanvas()
-            .toolbar { rootToolbar }
+            .toolbar { workspaceItem }
+            .purlayAvatarToolbar { accountItem }
         }
     }
 
@@ -1005,15 +1011,18 @@ struct WorkspaceShell: View {
         }
     }
 
-    /// The bar's two standing controls, each in the bar's own round glass and so the size of every other control in it:
-    /// the workspace on its accent, which opens the drawer, and the person, who opens their account.
+    /// The first of the bar's two standing controls: the workspace, which opens the drawer.
     @ToolbarContentBuilder
-    private var rootToolbar: some ToolbarContent {
+    private var workspaceItem: some ToolbarContent {
         if let workspace = sessions.active.workspace {
             ToolbarItem(placement: .topBarLeading) {
                 drawerTriggerButton(workspace: workspace)
             }
         }
+    }
+
+    /// The second: the person, who opens their account.
+    private var accountItem: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             if sessions.isSigningOut {
                 ProgressView()
@@ -1030,7 +1039,6 @@ struct WorkspaceShell: View {
                 .disabled(sessions.isChangingSession)
             }
         }
-        .purlayToolbarAvatarChrome()
     }
 
     private func drawerTriggerButton(workspace: Workspace) -> some View {

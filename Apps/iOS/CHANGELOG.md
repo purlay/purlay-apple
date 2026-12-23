@@ -81,3 +81,5 @@ land, headed "Unreleased" until it ships (`scripts/ci/changelog-versions` requir
 - Notices on the iPhone from the server's pushes, asked for once you are in a workspace; one about a conversation has a
   Reply action, so you can answer from the notice or from an Apple Watch that mirrors it. A reply that cannot be sent
   waits in that conversation's box. Tapping a notice opens its conversation, in its workspace.
+- Account opens the privacy policy, terms and support page your server publishes; a row your server gives no address for is
+  not shown.
