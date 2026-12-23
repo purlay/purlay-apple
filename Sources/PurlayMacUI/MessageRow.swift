@@ -363,7 +363,7 @@ private struct EditBox: View {
             .background(Brand.workSurface, in: .rect(cornerRadius: Radius.radiusMd))
             .overlay {
                 RoundedRectangle(cornerRadius: Radius.radiusMd)
-                    .strokeBorder(Brand.composerFocus, lineWidth: Stroke.strokeHairline)
+                    .strokeBorder(Brand.focusRing, lineWidth: Stroke.strokeHairline)
             }
             HStack(spacing: Spacing.space2) {
                 HStack(spacing: Spacing.space1) {

@@ -74,7 +74,7 @@ apps use. Where a test is named: *engine* tests are in `Tests/PurlayKitTests` (o
 | FR-135 | Confirm signing out | Given the account menu or the menu bar, when the person chooses Sign Out…, then the app asks first, and says that the browser is used to sign in again and other devices stay signed in | Later | Done | — (checked by hand) |
 | FR-136 | Projects on server 0.16.0 | Given a project, then List, Board, Timeline and Calendar show its items; a column's work-in-progress limit (soft or hard) is set from its menu and a hard limit refuses a card in words; an item carries a start day; My Work lists what was finished lately; every drag has a menu and VoiceOver alternative with Undo | MVP | Done | engine `ProjectsServer016Tests`, `ProjectsGateTests`; `FeatureProjectsTests` (Timeline, Calendar, table fit) |
 | FR-137 | Quiet hours on every device | Given quiet hours set on one device, then every device holds them, read from and written to the server; they leave with the session | Later | Done | engine `QuietHoursTests` |
-| FR-138 | Project labels, saved views, dependency arrows and critical path, an item's mentions | Given the web's labels, saved views, Timeline arrows and an item's mentions, then the apps show them | Later | Blocked: the 0.16.0 contract has the schemas but no endpoints | — |
+| FR-138 | Project labels, saved views, dependency arrows and critical path, an item's mentions | Given the web's labels, saved views, Timeline arrows and an item's mentions, then the apps show them | Later | Blocked: the pinned contract has the schemas but no endpoints | — |
 
 ## Shared engine
 
@@ -117,7 +117,7 @@ apps use. Where a test is named: *engine* tests are in `Tests/PurlayKitTests` (o
 | NFR-OBS | Observability | Partly | No telemetry by design; the server's logs are the record. The engine's `Log` and `Diagnostics` give what an app can show a person who reports a problem. Crash reports come from Apple's channel once distributed | `DiagnosticsTests`, `DiagnosticsModelTests` |
 | NFR-OFF | Offline / sync | Yes | Sends survive a lost connection and a relaunch (outbox) and replay on reconnect; iOS needs a cached channel list and recent messages for cold start (A-003) | `OutboxStoreTests`, `ConnectionReplayTests` |
 | NFR-REC | Failure and recovery | Yes | A server problem, an ended session, a failed load and a failed send are each shown and recoverable (Try Again, Retry, sign in again); no RPO/RTO: the apps hold no source of truth | engine tests; `LoadFailureTests`; Mac UI snapshot of a channel that could not be loaded |
-| NFR-VER | Versioning and compatibility | Yes | iOS 18 and macOS 26 floors, one number each; reads servers from 0.5.0, speaks the contract of the pinned server (0.16.0); the server's minimum-client gate refuses an app that is too old with a message, each app by its own platform's minimum (D-340) | `HandshakeTests`, `scripts/enforcement` |
+| NFR-VER | Versioning and compatibility | Yes | iOS 18 and macOS 26 floors, one number each; reads servers from 0.5.0, speaks the contract of the pinned server (`Contract/contract.lock`); the server's minimum-client gate refuses an app that is too old with a message, each app by its own platform's minimum (D-340) | `HandshakeTests`, `scripts/enforcement` |
 | NFR-COST | Cost and speed of change | Yes | A pull request is mergeable within 3 minutes and a release ships within 10; CI fits the free plan's 5 concurrent macOS jobs | the timing summary of every run ([ci.md](../development/ci.md)) |
 | NFR-SCALE | Scale | No: one person's device | — | — |
 

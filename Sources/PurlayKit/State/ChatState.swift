@@ -228,6 +228,9 @@ public struct ChatState: Sendable, Equatable {
         // The connection's own: acknowledgements, errors and the answer to a ping are read there and by the send coordinator.
         case .ack, .error, .pong, .unknown:
             return []
+
+        // Not offered here yet: whom the person blocks.
+        case .blocksUpdated: return []
         }
     }
 

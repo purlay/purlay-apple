@@ -143,7 +143,7 @@ person before it sends.
 
 ## Server features
 
-The contract is pinned to server 0.16.0 (`Contract/contract.lock`) and the oldest server this build reads is 0.5.0
+The contract is pinned to one server version (`Contract/contract.lock`) and the oldest server this build reads is 0.5.0
 (`CompatibleContracts.minimumServer`): a channel's `sidebarGroupId` is required from 0.5.0. `GET /api/me` types the server's `modules`
 and each membership's grant; `AppModel.hasModule(_:)` decides what a workspace has, and a module this app does not know is ignored.
 
@@ -167,5 +167,5 @@ and each membership's grant; `AppModel.hasModule(_:)` decides what a workspace h
   generated as a double optional, so "leave it" and "clear it" are different things to send.
 
 Not done, each blocked or deliberate: the web's project labels, saved views, Timeline dependency arrows and critical path
-(the project snapshot) and an item's mentions list (the 0.16.0 contract has the schemas but no endpoints for them); followed threads (the contract bundle has the schemas but no endpoint for
+(the project snapshot) and an item's mentions list (the pinned contract has the schemas but no endpoints for them); followed threads (the contract bundle has the schemas but no endpoint for
 `/followed-threads`, and the generator never takes a wire fact by hand); PDF attachments use Quick Look's own viewer.

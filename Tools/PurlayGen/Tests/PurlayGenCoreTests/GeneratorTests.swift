@@ -224,6 +224,18 @@ struct GeneratorTests {
         #expect(text.contains("case forever"))
     }
 
+    @Test("a value of a project's field is a text, a number, a flag or a list, each held as itself")
+    func fieldValueUnion() throws {
+        let text = try models(
+            #"""
+            "FieldValue":{"anyOf":[{"type":"string"},{"type":"number"},{"const":true,"type":"boolean"},{"type":"array","items":{"$ref":"Uuid"}}]}
+            """#)
+        #expect(text.contains("case text(String)"))
+        #expect(text.contains("case number(Double)"))
+        #expect(text.contains("case boolean(Bool)"))
+        #expect(text.contains("case array([Uuid])"))
+    }
+
     @Test("a named union that may be null is declared as its value and named as that value's optional")
     func nullableNamedUnion() throws {
         let text = try models(
