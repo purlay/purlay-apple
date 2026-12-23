@@ -101,7 +101,6 @@ land, headed "Unreleased" until it ships, under New, Improved, Fixed or Security
 ### Fixed
 
 - On iPad, a message opened from Inbox, Open Questions, Saved, Search or another page shows its channel; the page came up blank.
-||||||| parent of b782c73 (fix(ios): give the iPad's thread panel its own name and Close button)
 - On iPad, a thread beside its channel has its own name and Close button; Close stood at the far side of the page.
 - A server's update requirement for iPhone and iPad is the one the app follows; the Mac's no longer applies to it.
 - A reply sent in a thread shows as sent while the thread is open, and its count in the channel goes up at once; it
