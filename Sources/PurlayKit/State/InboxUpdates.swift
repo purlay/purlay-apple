@@ -12,6 +12,8 @@ public struct InboxUpdateRow: Identifiable, Equatable, Sendable {
         case workItemStatusChanged
         case workItemUnblocked
         case projectDueChanged
+        /// Somebody reported a message or a person, told to those who decide on reports.
+        case contentReported(person: Bool)
         /// A kind this app was not built for — a newer server's, or a module it has no screen for: said by the module's name.
         case other(module: String)
     }
@@ -41,6 +43,7 @@ public enum InboxUpdates {
         case ("projects", "work_item_status_changed"): .workItemStatusChanged
         case ("projects", "work_item_unblocked"): .workItemUnblocked
         case ("projects", "project_due_changed"): .projectDueChanged
+        case ("chat", "content_reported"): .contentReported(person: entry.params["about"] == .string("person"))
         default: .other(module: entry.module)
         }
     }

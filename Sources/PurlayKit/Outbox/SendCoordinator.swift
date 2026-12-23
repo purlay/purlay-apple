@@ -9,8 +9,19 @@ public enum SendFailure: Sendable, Equatable {
     case timeout
     /// The server answered no, with its code.
     case code(ErrorCode)
+    /// The workspace does not allow a word of it, and this is the word: the same text is refused again, so it is for changing.
+    case forbiddenWord(String)
     /// A failure nobody described.
     case unknown
+
+    /// Whether the same message, sent again, can be answered differently. A word that is not allowed, and a conversation that is
+    /// closed while a block stands, are not a matter of trying again.
+    public var canRetry: Bool {
+        switch self {
+        case .forbiddenWord, .code(.personBlocked), .code(.conversationUnavailable): false
+        case .network, .timeout, .code, .unknown: true
+        }
+    }
 }
 
 public enum Delivery: Sendable, Equatable {
@@ -196,7 +207,11 @@ public final class SendCoordinator {
             guard let reference = error.refId, find(reference) != nil else { return false }
             let code = error.data.code
             if code == .invalidMessageId && remint(reference) { return true }
-            fail(reference, .code(code))
+            if case .forbiddenWord(let refusal) = error.data {
+                fail(reference, .forbiddenWord(refusal.details.word))
+            } else {
+                fail(reference, .code(code))
+            }
             return true
         case .messageCreated(let created):
             forget(created.data.id)
@@ -287,7 +302,7 @@ public final class SendCoordinator {
             // This node does not serve the send endpoint. Keep the outbox for another connection.
             cancelTimer(id)
             return
-        case let api as APIError: reason = .code(api.code)
+        case let api as APIError: reason = api.forbiddenWord.map(SendFailure.forbiddenWord) ?? .code(api.code)
         case TransportError.noSession: reason = .code(.unauthenticated)
         case let transport as TransportError where transport.isTransient: reason = .network
         default: reason = .unknown

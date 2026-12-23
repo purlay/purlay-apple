@@ -14,6 +14,7 @@ public enum WebPage: Hashable, Sendable {
     case server
     case projects
     case workItem(Uuid)
+    case reports
     case audit
     case data
     case channel(Uuid)
@@ -32,6 +33,7 @@ public enum WebPage: Hashable, Sendable {
         case .server: "settings/server"
         case .projects: "projects"
         case .workItem(let id): "projects/i/\(id.value)"
+        case .reports: "settings/reports"
         case .audit: "settings/audit"
         case .data: "settings/data"
         case .channel(let id): "c/\(id.value)"

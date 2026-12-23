@@ -34,6 +34,15 @@ final class FakeServer: HTTPTransport {
         var reminderError: (status: Int, code: String)?
         var reminderDelay = 0
         var beforeReminderResponse: (@Sendable () async -> Void)?
+        /// Whom the person blocks, latest first. What they wrote is blanked in a channel and in a thread, as the server does.
+        var blocks: [BlockedPerson] = []
+        /// When set, a change of a block, or a read of the list, is refused with this.
+        var blockError: (status: Int, code: String)?
+        /// Runs while `GET /api/me/blocks` is at the server, after it has read the list and before it answers.
+        var beforeBlocksResponse: (@Sendable () async -> Void)?
+        /// The reports that were taken: where each was sent, and what it said.
+        var reports: [(path: String, request: ReportRequest)] = []
+        var reportError: (status: Int, code: String)?
         var scheduled: [ScheduledMessage] = []
         var scheduledError: (status: Int, code: String)?
         var scheduledDelay = 0
@@ -167,6 +176,9 @@ final class FakeServer: HTTPTransport {
         var beforeEraseResponse: (@Sendable () async -> Void)?
         /// What `POST /api/channels/{id}/messages` answers when set: a send over HTTP that is not taken.
         var sendMessageStatus: Int?
+        /// A word the workspace does not allow: a send over HTTP, a change of a message and a scheduled one that say it are
+        /// refused with it (D-480).
+        var forbiddenWord: String?
         /// Runs while `POST /auth/logout` is at the server, before it answers: what happens during a sign-out's round trip.
         var beforeLogoutResponse: (@Sendable () async -> Void)?
         /// What the transport throws for `POST /api/me/erase` after the server received it: an answer lost on the way back.
@@ -270,7 +282,8 @@ final class FakeServer: HTTPTransport {
     static func clientInfo(
         minApp: String = "0.1.0", contract: Int = 1, appUrl: String = "http://localhost:4390",
         notificationTypeFilters: Bool? = true, scheduledMessages: Bool? = nil, messageReminders: Bool? = nil,
-        personalMessageDeletion: Bool? = nil, nativeFreshSignIn: Bool? = nil, ios: String? = nil
+        personalMessageDeletion: Bool? = nil, nativeFreshSignIn: Bool? = nil, ios: String? = nil,
+        personBlocking: Bool? = nil, contentReports: Bool? = nil
     )
         -> String
     {
@@ -279,6 +292,8 @@ final class FakeServer: HTTPTransport {
             scheduledMessages.map { "\"scheduledMessages\":\($0)" },
             personalMessageDeletion.map { "\"personalMessageDeletion\":\($0)" },
             messageReminders.map { "\"messageReminders\":\($0)" },
+            personBlocking.map { "\"personBlocking\":\($0)" },
+            contentReports.map { "\"contentReports\":\($0)" },
             nativeFreshSignIn.map { "\"nativeFreshSignIn\":\($0)" },
         ].compactMap { $0 }.joined(separator: ",")
         let iosMinimum = ios.map { ",\"ios\":\($0)" } ?? ""
@@ -361,6 +376,16 @@ final class FakeServer: HTTPTransport {
         }
         func unauthenticated() -> HTTPResponse {
             json(401, #"{"error":{"code":"UNAUTHENTICATED","message":"x"}}"#)
+        }
+        if path.hasPrefix("/api/me/blocks") || path.hasSuffix("/report") {
+            guard hasSession, snapshot.sessionValid else { return unauthenticated() }
+            return await moderation(request, snapshot)
+        }
+        if let word = snapshot.forbiddenWord, ["POST", "PUT", "PATCH"].contains(request.method),
+            path.contains("/messages") || path.contains("/scheduled"),
+            let body = request.body, String(decoding: body, as: UTF8.self).contains(word)
+        {
+            return json(400, Self.forbidden(word))
         }
         if path.contains("/reminder") {
             guard hasSession, snapshot.sessionValid else { return unauthenticated() }
@@ -575,7 +600,7 @@ final class FakeServer: HTTPTransport {
             if snapshot.threadStatus != 200, !snapshot.threadErrorOnCursor || after != nil {
                 return json(snapshot.threadStatus, #"{"error":{"code":"\#(snapshot.threadErrorCode)","message":"x"}}"#)
             }
-            var items = snapshot.threads[id] ?? []
+            var items = Self.asRead(snapshot.threads[id] ?? [], blocks: snapshot.blocks)
             if let after { items = items.filter { $0.id.value > after } }
             let size = snapshot.threadPageSize ?? 100
             let page = Array(items.prefix(size))
@@ -1655,7 +1680,7 @@ final class FakeServer: HTTPTransport {
                     let data = (try? JSONEncoder().encode(older)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
                     return json(200, #"{"data":\#(data),"nextCursor":null}"#)
                 }
-                let messages = snapshot.messages[id] ?? []
+                let messages = Self.asRead(snapshot.messages[id] ?? [], blocks: snapshot.blocks)
                 let data = (try? JSONEncoder().encode(messages)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
                 let next = snapshot.hasOlder ? messages.first.map { "\"\($0.id.value)\"" } ?? "null" : "null"
                 return json(200, #"{"data":\#(data),"nextCursor":\#(next)}"#)
@@ -1687,6 +1712,57 @@ final class FakeServer: HTTPTransport {
             ProjectType(contains: false, glyph: .bug, id: idAt(44_002), name: "Bug", position: 1),
             ProjectType(contains: true, glyph: .epic, id: idAt(44_003), name: "Epic", position: 2),
         ]
+    }
+
+    /// What a person who blocks somebody is given of their messages: that there is one, and `deletedAt` for older apps.
+    static func asRead(_ messages: [Message], blocks: [BlockedPerson]) -> [Message] {
+        let blocked = Set(blocks.map(\.user.id))
+        return messages.map { message in
+            guard let sender = message.sender, blocked.contains(sender.id) else { return message }
+            return message.fromBlockedPerson()
+        }
+    }
+
+    static func forbidden(_ word: String) -> String {
+        #"{"error":{"code":"FORBIDDEN_WORD","message":"x","details":{"field":"content","word":"\#(word)"}}}"#
+    }
+
+    /// Blocks and reports (D-478, D-479).
+    private func moderation(_ request: HTTPRequest, _ snapshot: State) async -> HTTPResponse {
+        func json(_ status: Int, _ body: String) -> HTTPResponse {
+            HTTPResponse(status: status, headers: ["Content-Type": "application/json"], body: Data(body.utf8))
+        }
+        func refusal(_ status: Int, _ code: String) -> HTTPResponse {
+            json(status, #"{"error":{"code":"\#(code)","message":"x"}}"#)
+        }
+        let path = request.url.path
+        if path.hasSuffix("/report") {
+            if let error = snapshot.reportError { return refusal(error.status, error.code) }
+            guard let body = request.body, let input = try? JSONDecoder().decode(ReportRequest.self, from: body) else {
+                return refusal(400, "VALIDATION_FAILED")
+            }
+            state.withLock { $0.reports.append((path, input)) }
+            return json(200, #"{"id":"\#(idAt(70_001).value)","createdAt":"2026-10-28T12:00:00.000Z"}"#)
+        }
+        if request.method == "GET" { await snapshot.beforeBlocksResponse?() }
+        if let error = snapshot.blockError { return refusal(error.status, error.code) }
+        if request.method == "GET" { return json(200, Self.encoded(snapshot.blocks)) }
+        guard let id = path.split(separator: "/").last.flatMap({ Uuid(String($0)) }) else {
+            return refusal(404, "USER_NOT_FOUND")
+        }
+        if request.method == "DELETE" {
+            state.withLock { $0.blocks.removeAll { $0.user.id == id } }
+            return HTTPResponse(status: 204)
+        }
+        let sender = snapshot.messages.values.joined().compactMap(\.sender).first { $0.id == id }
+        let user = sender ?? User(avatarUrl: nil, displayName: "Bob", id: id, username: "bob")
+        let blocked = BlockedPerson(
+            blockedAt: Timestamp(Date(timeIntervalSince1970: Double(epochMs) / 1_000)), user: user)
+        state.withLock {
+            $0.blocks.removeAll { $0.user.id == id }
+            $0.blocks.insert(blocked, at: 0)
+        }
+        return json(200, Self.encoded(blocked))
     }
 
     /// A channel's bookmarks: listed oldest first, and the same address added again is the one already there.

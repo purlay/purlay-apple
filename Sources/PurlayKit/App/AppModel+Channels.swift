@@ -100,8 +100,18 @@ extension AppModel {
                     workspaceId: workspace.id.value, body: OpenConversationRequest(userIds: ids)))
             return true
         } catch {
-            say(.joinFailed)
+            say(Self.conversationRefusal(error) ?? .joinFailed)
             return false
+        }
+    }
+
+    /// What a conversation of two that is closed is refused with, said as itself: whoever blocks is told so, and the other only that
+    /// the person cannot be written to, as the server tells them.
+    static func conversationRefusal(_ error: any Error) -> Notice.Kind? {
+        switch (error as? APIError)?.code {
+        case .personBlocked: .personBlocked
+        case .conversationUnavailable: .conversationUnavailable
+        default: nil
         }
     }
 

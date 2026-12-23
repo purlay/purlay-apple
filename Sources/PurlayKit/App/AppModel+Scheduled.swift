@@ -1,8 +1,11 @@
 import Foundation
 import PurlayContract
 
-public enum SchedulingFailure: Error, LocalizedError {
+public enum SchedulingFailure: Error, LocalizedError, Equatable {
     case unavailable, temporarilyUnavailable, files, content, time, limit, sent, access, failed, sessionChanged
+    /// The person blocks whom it is to; whom it is to cannot be written to; the workspace does not allow a word of it.
+    case personBlocked, conversationUnavailable
+    case forbiddenWord(String)
 
     public var errorDescription: String? {
         switch self {
@@ -16,6 +19,10 @@ public enum SchedulingFailure: Error, LocalizedError {
         case .access: "This conversation or message is no longer available to you."
         case .failed: "The change could not be confirmed. Check your connection and try again."
         case .sessionChanged: "The account changed. Open this action again in the current account."
+        // Said by `EngineWords.sendRefusal` in the app's own language; this is what a log reads.
+        case .personBlocked: "The person blocks whom this is to."
+        case .conversationUnavailable: "The person this is to cannot receive messages."
+        case .forbiddenWord: "The workspace does not allow a word of this message."
         }
     }
 
@@ -24,7 +31,10 @@ public enum SchedulingFailure: Error, LocalizedError {
         if error.isMissingRoute, !TransportError.isCancellation(error) {
             return currentContext ? .temporarilyUnavailable : .sessionChanged
         }
+        if let word = error.forbiddenWord { return .forbiddenWord(word) }
         switch error.code {
+        case .personBlocked: return .personBlocked
+        case .conversationUnavailable: return .conversationUnavailable
         case .scheduledMessageLimit: return .limit
         case .scheduledMessageSent: return .sent
         case .channelNotFound, .messageNotFound, .notAChannelMember, .scheduledMessageNotFound: return .access

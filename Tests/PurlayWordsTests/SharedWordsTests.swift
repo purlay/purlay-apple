@@ -1,4 +1,6 @@
 import Foundation
+import PurlayContract
+import PurlayKit
 import PurlayWords
 import Testing
 
@@ -13,7 +15,15 @@ struct SharedWordsTests {
 
     @Test("every sentence is translated: in Turkish it is not the English one")
     func translated() {
-        for sentence in SharedWords.fixed + SharedWords.fixedActions + [SharedWords.unread(2)] {
+        let named = [
+            SharedWords.blockPerson("Bob"), SharedWords.blockTitle("Bob"), SharedWords.unblockPerson("Bob"),
+            SharedWords.blockedOn(Date(timeIntervalSince1970: 0)), SharedWords.reportPersonTitle("Bob"),
+            SharedWords.reportThenBlock("Bob"), SharedWords.reported(person: true, by: "Bob"),
+            SharedWords.reported(person: false, by: "Bob"),
+        ]
+        for sentence in SharedWords.fixed + SharedWords.fixedActions + SharedWords.fixedModeration + named
+            + [SharedWords.unread(2)]
+        {
             let english = text(sentence, in: "en")
             let turkish = text(sentence, in: "tr")
             #expect(!english.isEmpty && !turkish.isEmpty)
@@ -44,5 +54,22 @@ struct SharedWordsTests {
     func unread() {
         #expect(text(SharedWords.unread(1), in: "en") == "1 unread")
         #expect(text(SharedWords.unread(3), in: "tr") == "3 okunmamış")
+    }
+
+    @Test("a refusal that is about the words or the person says so; the rest is each screen's own")
+    func refusals() throws {
+        let word = try #require(SharedWords.sendRefusal(SendFailure.forbiddenWord("heck")))
+        #expect(text(word, in: "en") == "“heck” is not allowed in this workspace.")
+        #expect(text(word, in: "tr") == "“heck” bu çalışma alanında kullanılamaz.")
+        let blocked = try #require(SharedWords.sendRefusal(SendFailure.code(.personBlocked)))
+        let closed = try #require(SharedWords.sendRefusal(SendFailure.code(.conversationUnavailable)))
+        #expect(text(blocked, in: "en") != text(closed, in: "en"))
+        // The other side is never told that they are blocked.
+        #expect(!text(closed, in: "en").lowercased().contains("block") && !text(closed, in: "tr").contains("ngel"))
+        #expect(SharedWords.sendRefusal(SendFailure.network) == nil)
+        #expect(SharedWords.sendRefusal(SendFailure.code(.rateLimited)) == nil)
+        #expect(SharedWords.scheduledRefusal("PERSON_BLOCKED") != nil)
+        #expect(SharedWords.scheduledRefusal("ONLY_ADMINS_POST") == nil && SharedWords.scheduledRefusal(nil) == nil)
+        #expect(SharedWords.reportProblem(.sent) == nil)
     }
 }

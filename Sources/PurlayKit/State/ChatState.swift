@@ -41,6 +41,10 @@ public enum Refresh: Sendable, Hashable {
     /// A channel's messages, whole: what a feed read before a subscription was answered may have missed, or a hole a replay could not fill.
     case messages(channel: Uuid)
     case files(channel: Uuid)
+    /// Whom the person blocks, as a list (D-478).
+    case blockList
+    /// The person blocked somebody, or no longer does: every list with messages in it is not what the server says now.
+    case blocked(user: Uuid, on: Bool)
 }
 
 /// What the app knows from frames: the windows of messages, the channels, who is typing and who is online. A value, changed by
@@ -62,9 +66,33 @@ public struct ChatState: Sendable, Equatable {
     /// Kept for this session so a response already in flight cannot restore personally deleted content.
     public private(set) var hiddenMessages: [Uuid: Timestamp] = [:]
 
+    /// Whom the person blocks, as last heard: kept so an answer already on its way cannot bring back what they wrote.
+    public private(set) var blocked: Set<Uuid> = []
+
     public func personalProjection(_ message: Message) -> Message {
+        var message = message
+        if let sender = message.sender?.id, blocked.contains(sender) { message = message.fromBlockedPerson() }
         guard let at = hiddenMessages[message.id] else { return message }
         return message.deletedForMe(at: at)
+    }
+
+    /// The person blocks somebody, or no longer does. What is held of theirs goes at once; what comes back when the block is
+    /// lifted has to be read. Returns whether this was news.
+    @discardableResult
+    public mutating func setBlocked(_ user: Uuid, _ on: Bool) -> Bool {
+        guard on != blocked.contains(user) else { return false }
+        guard on else {
+            blocked.remove(user)
+            return true
+        }
+        blocked.insert(user)
+        for channel in windows.keys {
+            for id in windows[channel]?.messages.filter({ $0.sender?.id == user }).map(\.id) ?? [] {
+                windows[channel]?.update(id) { $0 = $0.fromBlockedPerson() }
+            }
+        }
+        for channel in Array(typing.keys) { endTyping(channel: channel, user: user) }
+        return true
     }
 
     public mutating func hideMessage(_ id: Uuid, in channel: Uuid, at: Timestamp) {
@@ -132,7 +160,10 @@ public struct ChatState: Sendable, Equatable {
             let data = revised.data
             guard isNewest("revision", data.messageId, revised.version) else { return [] }
             if let root = data.parentId { return [.refresh(.thread(root: root))] }
+            let blocked = blocked
             windows[data.channelId]?.update(data.messageId) {
+                // An edit that was on its way when its author was blocked.
+                if let sender = $0.sender?.id, blocked.contains(sender) { return }
                 $0.content = data.content
                 $0.editedAt = data.editedAt
                 $0.deletedAt = data.deletedAt
@@ -220,6 +251,11 @@ public struct ChatState: Sendable, Equatable {
         case .notificationsUpdated(let changed): return [.refresh(.notifications(workspace: changed.data.workspaceId))]
         case .inboxUpdated(let changed): return [.refresh(.inbox(workspace: changed.data.workspaceId))]
         case .pinsUpdated(let changed): return [.refresh(.pins(channel: changed.data.channelId))]
+        case .blocksUpdated(let changed):
+            let data = changed.data
+            // Said to every device of the person's, this one among them: what this app did itself is not done again.
+            let news = setBlocked(data.userId, data.blocked)
+            return [.refresh(.blockList)] + (news ? [.refresh(.blocked(user: data.userId, on: data.blocked))] : [])
         case .bookmarksUpdated(let changed): return [.refresh(.bookmarks(channel: changed.data.channelId))]
         case .incidentUpdated(let changed): return [.refresh(.incident(channel: changed.data.channelId))]
         case .messageVersionsUpdated(let changed):
@@ -229,8 +265,6 @@ public struct ChatState: Sendable, Equatable {
         case .ack, .error, .pong, .unknown:
             return []
 
-        // Not offered here yet: whom the person blocks.
-        case .blocksUpdated: return []
         }
     }
 

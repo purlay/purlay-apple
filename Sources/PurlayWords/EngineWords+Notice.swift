@@ -121,6 +121,15 @@ extension EngineWords {
         case .deleteFailed:
             LocalizedStringResource(
                 "Could not delete the message. Check your connection and try again.", bundle: .module)
+        case .blockFailed:
+            LocalizedStringResource(
+                "Could not block this person. Check your connection and try again.", bundle: .module)
+        case .unblockFailed:
+            LocalizedStringResource(
+                "Could not unblock this person. Check your connection and try again.", bundle: .module)
+        case .personBlocked: SharedWords.blockedConversation
+        case .conversationUnavailable: SharedWords.conversationUnavailable
+        case .forbiddenWord(let word): SharedWords.forbiddenWord(word)
         case .quietHoursFailed:
             LocalizedStringResource(
                 "Could not save your quiet hours. Check that your profile has a time zone and the times differ.",

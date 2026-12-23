@@ -70,6 +70,15 @@ public struct Notice: Equatable, Identifiable, Sendable {
         case followFailed
         case editFailed
         case deleteFailed
+        case blockFailed
+        case unblockFailed
+        /// Nothing can be written to somebody the person blocks, in a conversation of two (`PERSON_BLOCKED`).
+        case personBlocked
+        /// The other person of a conversation of two cannot be written to (`CONVERSATION_UNAVAILABLE`): why is not said, since the
+        /// server does not say it.
+        case conversationUnavailable
+        /// A change of a message was refused for a word its workspace does not allow.
+        case forbiddenWord(String)
         case profileFailed
         /// Quiet hours could not be saved: no time zone on the profile, equal ends, or the server refused.
         case quietHoursFailed
@@ -468,6 +477,14 @@ public final class AppModel {
     public var remindersOpen = false { didSet { if remindersOpen { closePages(except: .reminders) } } }
     public var reminderTarget: Message?
     public var deletionTarget: Message?
+    /// What the person is reporting in this window: the sheet that asks why is open while it is set.
+    public var reportTarget: ReportTarget?
+    /// Whom the person is asked about blocking in this window.
+    public var blockTarget: User?
+    var storedBlocks: [BlockedPerson] = []
+    var storedBlocksStatus: SavedStatus = .idle
+    var changingBlocks: Set<Uuid> = []
+    var blocksGeneration = 0
     var deletingMessages: Set<Uuid> = []
     var storedReminders: [MessageReminder] = []
     var loadingReminders = false
@@ -1369,6 +1386,7 @@ public final class AppModel {
             }
             workspace = membership.workspace
             loadSidebarLayout()
+            reread(.blockList) { await $0.loadBlockedPeople() }
             environment.preferences.set(membership.workspace.slug, for: "workspace")
             guard chatAvailable else {
                 phase = .ready
@@ -1387,6 +1405,8 @@ public final class AppModel {
             guard context == contextGeneration else { return }
             let engine = makeEngine(me: me, client: client, api: api, origin: origin, manager: manager)
             self.engine = engine
+            // The list of blocks may have been read before there was an engine to tell.
+            for blocked in storedBlocks { engine.setBlocked(blocked.user.id, true, announced: false) }
             let load = engine.restore()
             if load.unrestorable > 0 { say(.unrestorable(load.unrestorable)) }
             if load.corruptFile != nil { say(.outboxCorrupt) }
@@ -1560,6 +1580,12 @@ public final class AppModel {
         savedIDs = [:]
         deletionTarget = nil
         deletingMessages = []
+        reportTarget = nil
+        blockTarget = nil
+        storedBlocks = []
+        storedBlocksStatus = .idle
+        changingBlocks = []
+        blocksGeneration += 1
         scheduledItems = []
         scheduledOpen = false
         // A sheet left open by the session that ended must not open by itself for the next.
@@ -1717,6 +1743,8 @@ public final class AppModel {
             ("threadMarked", threadMarked.count), ("knowledgeSaving", knowledgeSaving.count),
             ("thread", thread == nil ? 0 : 1), ("inboxRows", inboxRows.count),
             ("inboxNotes", inboxNotes.count), ("savedIDs", savedIDs.count), ("savedItems", savedItems.count),
+            ("blockedPeople", storedBlocks.count + changingBlocks.count),
+            ("moderationTargets", (reportTarget == nil ? 0 : 1) + (blockTarget == nil ? 0 : 1)),
             ("pins", pins.count), ("bookmarks", bookmarks.count), ("unreadHold", unreadHold == nil ? 0 : 1),
             ("uploads", uploadsByPlace.count), ("uploadBytes", uploadBytes.count),
             ("attachmentCache", attachmentCache.count + attachmentCacheOrder.count + attachmentCacheBytes),
