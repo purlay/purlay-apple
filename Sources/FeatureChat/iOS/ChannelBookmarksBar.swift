@@ -2,6 +2,7 @@ import PurlayContract
 import PurlayDesign
 import PurlayKit
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 
 #if canImport(UIKit)
@@ -214,7 +215,7 @@ struct AddBookmarkSheet: View {
                         if busy {
                             ProgressView()
                         } else {
-                            Text(words.add)
+                            Text(SharedWords.add)
                         }
                     }
                     .disabled(normalizedURL == nil || busy)

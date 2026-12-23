@@ -21,7 +21,7 @@ public struct ScheduleMessageSheet: View {
     @State private var date: Date
     @State private var files: [Attachment]
     @State private var busy = false
-    @State private var errorText: String?
+    @State private var errorText: LocalizedStringResource?
 
     public init(
         model: AppModel,
@@ -124,7 +124,7 @@ public struct ScheduleMessageSheet: View {
 
                 if let errorText {
                     Section {
-                        Text(verbatim: errorText)
+                        Text(errorText)
                             .font(.footnote)
                             .foregroundStyle(Brand.dangerText)
                     }
@@ -209,9 +209,7 @@ public struct ScheduleMessageSheet: View {
             completed()
             dismiss()
         } catch {
-            errorText =
-                SharedWords.sendRefusal(error as? SchedulingFailure).map { String(localized: $0) }
-                ?? error.localizedDescription
+            errorText = EngineWords.timing(error)
         }
     }
 }

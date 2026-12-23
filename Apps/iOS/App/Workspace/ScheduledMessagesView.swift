@@ -14,7 +14,7 @@ struct ScheduledMessagesView: View {
     @State private var editing: ScheduledMessage?
     @State private var showingEditSheet = false
     @State private var busyID: Uuid?
-    @State private var errorText: String?
+    @State private var errorText: LocalizedStringResource?
 
     var body: some View {
         Group {
@@ -49,7 +49,7 @@ struct ScheduledMessagesView: View {
             } else {
                 List {
                     if let errorText {
-                        Text(verbatim: errorText)
+                        Text(errorText)
                             .font(.footnote)
                             .foregroundStyle(Brand.dangerText)
                             .listRowBackground(Color.clear)
@@ -192,11 +192,6 @@ struct ScheduledMessagesView: View {
         .disabled(busyID == scheduled.id)
     }
 
-    /// A refusal about the words or the person is said in the app's own language.
-    private static func words(for error: any Error) -> String {
-        SharedWords.sendRefusal(error as? SchedulingFailure).map { String(localized: $0) } ?? error.localizedDescription
-    }
-
     private func sendNow(_ scheduled: ScheduledMessage) {
         Task {
             busyID = scheduled.id
@@ -205,7 +200,7 @@ struct ScheduledMessagesView: View {
             do {
                 try await model.sendScheduledNow(scheduled)
             } catch {
-                errorText = Self.words(for: error)
+                errorText = EngineWords.timing(error)
             }
         }
     }
@@ -218,7 +213,7 @@ struct ScheduledMessagesView: View {
             do {
                 try await model.cancelScheduled(scheduled)
             } catch {
-                errorText = Self.words(for: error)
+                errorText = EngineWords.timing(error)
             }
         }
     }

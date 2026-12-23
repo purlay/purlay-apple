@@ -14,7 +14,7 @@ struct RemindersView: View {
     @State private var showingReschedule = false
     @State private var rescheduleDate = Date().addingTimeInterval(3_600)
     @State private var busyID: Uuid?
-    @State private var errorText: String?
+    @State private var errorText: LocalizedStringResource?
 
     var body: some View {
         Group {
@@ -49,7 +49,7 @@ struct RemindersView: View {
             } else {
                 List {
                     if let errorText {
-                        Text(verbatim: errorText)
+                        Text(errorText)
                             .font(.footnote)
                             .foregroundStyle(Brand.dangerText)
                             .listRowBackground(Color.clear)
@@ -165,7 +165,7 @@ struct RemindersView: View {
 
                 if let errorText {
                     Section {
-                        Text(verbatim: errorText)
+                        Text(errorText)
                             .font(.footnote)
                             .foregroundStyle(Brand.dangerText)
                     }
@@ -196,7 +196,7 @@ struct RemindersView: View {
                                 showingReschedule = false
                                 rescheduling = nil
                             } catch {
-                                errorText = error.localizedDescription
+                                errorText = EngineWords.timing(error)
                             }
                         }
                     } label: {
@@ -217,7 +217,7 @@ struct RemindersView: View {
             do {
                 try await model.cancelReminder(reminder)
             } catch {
-                errorText = error.localizedDescription
+                errorText = EngineWords.timing(error)
             }
         }
     }

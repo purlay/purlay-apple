@@ -50,7 +50,7 @@ struct ReactionEmojiPicker: View {
             Picker("Category", selection: $category) {
                 Text("All Emoji").tag(nil as EmojiCategory?)
                 ForEach(EmojiCategory.allCases) { category in
-                    Text(category.title).tag(Optional(category))
+                    Text(SharedWords.name(of: category)).tag(Optional(category))
                 }
             }
             .pickerStyle(.menu)
@@ -68,17 +68,19 @@ struct ReactionEmojiPicker: View {
                         } else if isSearching {
                             grid(results)
                         } else if let category {
-                            section(category.title, emoji: results)
+                            section(Text(SharedWords.name(of: category)), emoji: results)
                         } else {
                             let recent = ReactionEmojiCatalog.recent(storedRecent)
-                            if !recent.isEmpty { section("Recently Used", emoji: recent) }
+                            if !recent.isEmpty { section(Text(SharedWords.recentEmoji), emoji: recent) }
                             section(
-                                "Quick Reactions",
+                                Text(SharedWords.suggestedReactions),
                                 emoji: ReactionEmojiCatalog.quick.compactMap { symbol in
                                     ReactionEmojiCatalog.all.first { $0.symbol == symbol }
                                 })
                             ForEach(EmojiCategory.allCases) { category in
-                                section(category.title, emoji: ReactionEmojiCatalog.matching("", category: category))
+                                section(
+                                    Text(SharedWords.name(of: category)),
+                                    emoji: ReactionEmojiCatalog.matching("", category: category))
                             }
                         }
                     }
@@ -96,9 +98,9 @@ struct ReactionEmojiPicker: View {
         .onExitCommand { dismiss() }
     }
 
-    private func section(_ title: String, emoji: [ReactionEmoji]) -> some View {
+    private func section(_ title: Text, emoji: [ReactionEmoji]) -> some View {
         VStack(alignment: .leading, spacing: Spacing.space2) {
-            Text(title).font(.caption.weight(.semibold)).foregroundStyle(Brand.inkMuted)
+            title.font(.caption.weight(.semibold)).foregroundStyle(Brand.inkMuted)
                 .accessibilityAddTraits(.isHeader)
             grid(emoji)
         }

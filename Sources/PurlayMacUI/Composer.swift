@@ -64,7 +64,7 @@ struct ComposerView: View {
             if !state.commands.isEmpty { CommandList(state: state) }
             if !state.suggestions.isEmpty { SuggestionList(state: state) }
             if state.suggestions.isEmpty && !state.emoji.isEmpty { EmojiSuggestionList(state: state) }
-            if let notice = state.notice { InlineInformation(text: notice) { state.notice = nil } }
+            if let notice = state.notice { InlineInformation(text: Text(notice)) { state.notice = nil } }
             TypingLine(model: model, channel: channel)
             UploadChips(model: model, channel: channel, parent: parent)
             if model.isWaiting(channel: channel, parent: parent) {
@@ -559,13 +559,13 @@ private struct EmojiSuggestionList: View {
 }
 
 struct InlineInformation: View {
-    let text: LocalizedStringKey
+    let text: Text
     let dismiss: (() -> Void)?
 
     var body: some View {
         HStack {
             Image(systemName: "info.circle").accessibilityHidden(true)
-            Text(text).foregroundStyle(Brand.ink).fixedSize(horizontal: false, vertical: true)
+            text.foregroundStyle(Brand.ink).fixedSize(horizontal: false, vertical: true)
             Spacer()
             if let dismiss {
                 Button(action: dismiss) {

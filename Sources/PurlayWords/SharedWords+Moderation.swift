@@ -131,15 +131,6 @@ extension SharedWords {
         }
     }
 
-    public static func sendRefusal(_ failure: SchedulingFailure?) -> LocalizedStringResource? {
-        switch failure {
-        case .forbiddenWord(let word): forbiddenWord(word)
-        case .personBlocked: blockedConversation
-        case .conversationUnavailable: conversationUnavailable
-        default: nil
-        }
-    }
-
     /// Why the server did not send a scheduled message, when a block is the reason.
     public static func scheduledRefusal(_ code: String?) -> LocalizedStringResource? {
         switch code.map(ErrorCode.init(rawValue:)) {

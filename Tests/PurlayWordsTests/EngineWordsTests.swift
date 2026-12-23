@@ -201,4 +201,35 @@ struct EngineWordsTests {
         #expect(text(two, in: "en").hasPrefix("You are the last owner of 2 workspaces with other people in them."))
         #expect(text(two, in: "tr").contains("2 çalışma alanının son sahibisiniz"))
     }
+
+    @Test("a scheduled message refused for a word or a block is said as in the conversation")
+    func timingRefusals() {
+        #expect(text(EngineWords.timing(SchedulingFailure.forbiddenWord("heck")), in: "tr").contains("heck"))
+        for (scheduled, sent) in [
+            (SchedulingFailure.personBlocked, SendFailure.code(.personBlocked)),
+            (.conversationUnavailable, .code(.conversationUnavailable)),
+        ] {
+            let said = SharedWords.sendRefusal(sent).map { text($0, in: "tr") }
+            #expect(said == text(EngineWords.timing(scheduled), in: "tr"))
+        }
+    }
+
+    @Test("scheduling and reminders say why they failed in each language, and never the engine's English")
+    func timing() {
+        let scheduling: [SchedulingFailure] = [
+            .unavailable, .temporarilyUnavailable, .files, .content, .time, .limit, .sent, .access, .failed,
+            .sessionChanged,
+        ]
+        let reminders: [ReminderFailure] = [
+            .unavailable, .temporarilyUnavailable, .time, .validation, .access, .failed, .sessionChanged,
+        ]
+        for failure in scheduling as [any Error] + reminders as [any Error] {
+            let english = text(EngineWords.timing(failure), in: "en")
+            #expect(english == failure.localizedDescription, "the sentence the log has, too")
+            #expect(text(EngineWords.timing(failure), in: "tr") != english, "not translated: \(english)")
+        }
+        #expect(
+            text(EngineWords.timing(CancellationError()), in: "tr")
+                == text(EngineWords.timing(ReminderFailure.failed), in: "tr"))
+    }
 }

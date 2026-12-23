@@ -13,6 +13,11 @@ User-facing changes to Purlay for macOS. Releases require macOS 26 or later.
 - A message with a word your workspace does not allow says which word, and Edit gives you its text back to change.
 - Owners and admins see in Inbox ▸ Updates when somebody reports a message or a person, and open the reports in the browser from there.
 
+### Fixed
+
+- In Turkish, the reaction picker names its groups of emoji in Turkish.
+- In Turkish, a reminder or a scheduled message that fails says why in Turkish.
+
 ## [0.4.0] — 2026-12-23
 
 **Coming from 0.3.1 or earlier? Download this version once by hand:** those versions cannot install it as an update. Later

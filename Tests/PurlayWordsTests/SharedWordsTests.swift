@@ -21,7 +21,10 @@ struct SharedWordsTests {
             SharedWords.reportThenBlock("Bob"), SharedWords.reported(person: true, by: "Bob"),
             SharedWords.reported(person: false, by: "Bob"),
         ]
-        for sentence in SharedWords.fixed + SharedWords.fixedActions + SharedWords.fixedModeration + named
+        let emoji =
+            [SharedWords.recentEmoji, SharedWords.suggestedReactions]
+            + EmojiCategory.allCases.map(SharedWords.name(of:))
+        for sentence in SharedWords.fixed + SharedWords.fixedActions + SharedWords.fixedModeration + named + emoji
             + [SharedWords.unread(2)]
         {
             let english = text(sentence, in: "en")
