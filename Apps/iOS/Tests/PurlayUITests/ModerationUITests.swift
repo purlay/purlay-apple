@@ -109,13 +109,7 @@ final class ModerationUITests: XCTestCase {
     }
 
     func testBlockedPeopleInTheAccount() {
-        if isPad {
-            // The system leaves the sidebar's bottom bar out of what a test can ask for, so its button is found by its place.
-            let window = app.windows.firstMatch
-            window.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 1)).withOffset(CGVector(dx: 134, dy: -50)).tap()
-        } else {
-            tap("account.menu")
-        }
+        tap("account.menu")
         tap("account.blockedPeople")
         XCTAssertTrue(element("account.unblock.kerem").waitForExistence(timeout: 5))
         tap("account.unblock.kerem")
