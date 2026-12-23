@@ -9,6 +9,7 @@ land, headed "Unreleased" until it ships, under New, Improved, Fixed or Security
 
 - Sign in through your browser, on the server's own page: the app never asks for your password, and keeps you signed
   in.
+- The sign-in screen names the terms you accept by signing in, and links them and the privacy policy.
 - Open joined channels from Chat and read their native message history. Load earlier messages without leaving the
   feed.
 - Send text messages from the native channel feed and retry a failed send in place.

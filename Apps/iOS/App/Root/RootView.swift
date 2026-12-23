@@ -42,7 +42,9 @@ struct RootView: View {
                 returnWorkspace: sessions.returnWorkspace?.name,
                 returnToWorkspace: { await sessions.returnToPreviousWorkspace() })
         case .signIn:
-            WelcomeView(server: model.server?.origin.host(), brand: brand, signIn: { await RootActions.signIn(model) })
+            WelcomeView(
+                server: model.server?.origin.host(), brand: brand, serverLinks: { await model.serverLinks() },
+                signIn: { await RootActions.signIn(model) })
         case .ready, .twoFactorRequired, .noWorkspace: WorkspaceShell(sessions: sessions)
         }
     }

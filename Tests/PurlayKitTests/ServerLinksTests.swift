@@ -26,6 +26,18 @@ struct ServerLinksTests {
         #expect(links?.support?.absoluteString == "mailto:help@example.com")
     }
 
+    @Test("are read before anybody signs in, and no session goes with the question")
+    func signedOut() async {
+        let h = ModelHarness()
+        h.server.edit { $0.instance = instance(terms: "https://example.com/terms") }
+        await h.model.launch()
+        #expect(h.model.phase == .signedOut)
+        #expect(await h.model.serverLinks()?.terms?.absoluteString == "https://example.com/terms")
+        let asked = h.server.requests.last
+        #expect(asked?.url.path == "/api/instance")
+        #expect(asked?.headers["Cookie"] == nil)
+    }
+
     @Test("are none when the server cannot say")
     func unanswered() async {
         let h = ModelHarness()
