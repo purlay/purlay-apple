@@ -83,6 +83,8 @@ public enum SharedWords {
     public static let newChannel = LocalizedStringResource("New Channel", bundle: .module)
     public static let createChannel = LocalizedStringResource("Create Channel", bundle: .module)
     public static let browseChannels = LocalizedStringResource("Browse Channels", bundle: .module)
+    /// The button of a form that adds the one thing it describes.
+    public static let add = LocalizedStringResource("Add", bundle: .module)
     public static let join = LocalizedStringResource("Join", bundle: .module)
     public static let openInApp = LocalizedStringResource("Open in App", bundle: .module)
 
@@ -108,6 +110,6 @@ public enum SharedWords {
         signOutEverywhere, signOutEverywhereMenu, twoStepVerificationRequired, markAllRead, star, muted, online, edited,
         severalTyping, inbox, search, saved, all, unreadLabel, mentions, dms, threads, done, archived, newChannel,
         createChannel,
-        browseChannels, join, openInApp,
+        browseChannels, add, join, openInApp,
     ]
 }

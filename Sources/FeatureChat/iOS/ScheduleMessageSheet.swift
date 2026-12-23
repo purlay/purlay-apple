@@ -2,6 +2,7 @@ import PurlayContract
 import PurlayDesign
 import PurlayKit
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 
 public struct ScheduleMessageSheet: View {
@@ -20,7 +21,7 @@ public struct ScheduleMessageSheet: View {
     @State private var date: Date
     @State private var files: [Attachment]
     @State private var busy = false
-    @State private var errorText: String?
+    @State private var errorText: LocalizedStringResource?
 
     public init(
         model: AppModel,
@@ -123,7 +124,7 @@ public struct ScheduleMessageSheet: View {
 
                 if let errorText {
                     Section {
-                        Text(verbatim: errorText)
+                        Text(errorText)
                             .font(.footnote)
                             .foregroundStyle(Brand.dangerText)
                     }
@@ -208,7 +209,7 @@ public struct ScheduleMessageSheet: View {
             completed()
             dismiss()
         } catch {
-            errorText = error.localizedDescription
+            errorText = EngineWords.timing(error)
         }
     }
 }

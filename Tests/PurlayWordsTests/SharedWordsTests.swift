@@ -1,4 +1,5 @@
 import Foundation
+import PurlayKit
 import PurlayWords
 import Testing
 
@@ -13,7 +14,10 @@ struct SharedWordsTests {
 
     @Test("every sentence is translated: in Turkish it is not the English one")
     func translated() {
-        for sentence in SharedWords.fixed + SharedWords.fixedActions + [SharedWords.unread(2)] {
+        let emoji =
+            [SharedWords.recentEmoji, SharedWords.suggestedReactions]
+            + EmojiCategory.allCases.map(SharedWords.name(of:))
+        for sentence in SharedWords.fixed + SharedWords.fixedActions + [SharedWords.unread(2)] + emoji {
             let english = text(sentence, in: "en")
             let turkish = text(sentence, in: "tr")
             #expect(!english.isEmpty && !turkish.isEmpty)

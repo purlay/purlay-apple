@@ -4807,6 +4807,264 @@
           }
         }
       }
+    },
+    "Faces & People": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yüzler ve İnsanlar"
+          }
+        }
+      }
+    },
+    "Hearts": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalpler"
+          }
+        }
+      }
+    },
+    "Nature": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğa"
+          }
+        }
+      }
+    },
+    "Food & Drink": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yiyecek ve İçecek"
+          }
+        }
+      }
+    },
+    "Activities": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etkinlikler"
+          }
+        }
+      }
+    },
+    "Travel & Objects": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seyahat ve Nesneler"
+          }
+        }
+      }
+    },
+    "Symbols & Flags": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semboller ve Bayraklar"
+          }
+        }
+      }
+    },
+    "Add": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekle"
+          }
+        }
+      }
+    },
+    "Recent Emoji": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son Kullanılan Emojiler"
+          }
+        }
+      }
+    },
+    "Suggested Reactions": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önerilen Tepkiler"
+          }
+        }
+      }
+    },
+    "This server does not support scheduled messages yet.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sunucu henüz zamanlanmış mesajları desteklemiyor."
+          }
+        }
+      }
+    },
+    "Scheduled messages are temporarily unavailable. Try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamanlanmış mesajlar geçici olarak kullanılamıyor. Tekrar deneyin."
+          }
+        }
+      }
+    },
+    "Wait for every attachment to finish uploading before scheduling.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamanlamadan önce bütün eklerin yüklenmesini bekleyin."
+          }
+        }
+      }
+    },
+    "Add a message or an attachment, within the message length limit.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir mesaj yazın veya dosya ekleyin; mesaj uzunluk sınırını aşmamalı."
+          }
+        }
+      }
+    },
+    "Choose a time at least a minute from now and within the next year.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En az bir dakika sonrası ve en çok bir yıl içi bir zaman seçin."
+          }
+        }
+      }
+    },
+    "Cancel a scheduled message before adding another.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yenisini eklemeden önce zamanlanmış bir mesajı iptal edin."
+          }
+        }
+      }
+    },
+    "This message has already been sent. Refresh the list to see what is still scheduled.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu mesaj zaten gönderildi. Hâlâ zamanlanmış olanları görmek için listeyi yenileyin."
+          }
+        }
+      }
+    },
+    "This conversation or message is no longer available to you.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sohbete veya mesaja artık erişiminiz yok."
+          }
+        }
+      }
+    },
+    "The change could not be confirmed. Check your connection and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Değişiklik doğrulanamadı. Bağlantınızı kontrol edip tekrar deneyin."
+          }
+        }
+      }
+    },
+    "The account changed. Open this action again in the current account.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesap değişti. Bu işlemi şimdiki hesapta yeniden açın."
+          }
+        }
+      }
+    },
+    "This server does not support message reminders yet.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sunucu henüz mesaj hatırlatıcılarını desteklemiyor."
+          }
+        }
+      }
+    },
+    "Message reminders are temporarily unavailable. Try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesaj hatırlatıcıları geçici olarak kullanılamıyor. Tekrar deneyin."
+          }
+        }
+      }
+    },
+    "Check the reminder time. You can keep up to 100 pending reminders per workspace.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hatırlatma zamanını kontrol edin. Her çalışma alanında en çok 100 bekleyen hatırlatıcınız olabilir."
+          }
+        }
+      }
+    },
+    "This message is no longer available to you.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu mesaja artık erişiminiz yok."
+          }
+        }
+      }
+    },
+    "The reminder change could not be confirmed. Check your connection and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hatırlatıcı değişikliği doğrulanamadı. Bağlantınızı kontrol edip tekrar deneyin."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

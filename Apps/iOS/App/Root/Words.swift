@@ -144,8 +144,8 @@ enum Words {
         remind15Min: remind15Min, remind1Hour: remind1Hour, remindTomorrow: remindTomorrow,
         markUnread: markUnread, hideForMe: hideForMe,
         addReaction: addReaction, moreReactions: moreReactions, searchEmoji: searchEmoji,
-        allEmoji: allEmoji, noEmojiFound: noEmojiFound, recentlyUsed: recentlyUsed,
-        quickReactions: quickReactions, personGuest: personGuest,
+        allEmoji: allEmoji, noEmojiFound: noEmojiFound, recentlyUsed: SharedWords.recentEmoji,
+        quickReactions: SharedWords.suggestedReactions, personGuest: personGuest,
         roleOwner: workspaceOwner, roleAdmin: workspaceAdmin, personOnline: SharedWords.online,
         personAway: personAway, personOffline: personOffline, startDM: startDM,
         bookmarksTitle: bookmarksTitle, noBookmarks: noBookmarks, addBookmark: addBookmark,
@@ -327,8 +327,6 @@ enum Words {
     static let searchEmoji = LocalizedStringResource("Search emoji by name…")
     static let allEmoji = LocalizedStringResource("All Categories")
     static let noEmojiFound = LocalizedStringResource("No Matching Emoji")
-    static let recentlyUsed = LocalizedStringResource("Recent Emoji")
-    static let quickReactions = LocalizedStringResource("Suggested Reactions")
     static let personGuest = LocalizedStringResource("Guest Member")
     static let personAway = LocalizedStringResource("Away")
     static let personOffline = LocalizedStringResource("Currently Offline")
@@ -463,7 +461,7 @@ enum Words {
         versionsFailed, loadEarlierVersions, forwardMessage, forwardNow, searchConversations,
         optionalNote, shareMessage, remindMe, remind15Min, remind1Hour, remindTomorrow,
         markUnread, hideForMe, addReaction, moreReactions, searchEmoji, allEmoji, noEmojiFound,
-        recentlyUsed, quickReactions, personGuest, personAway, personOffline, startDM,
+        personGuest, personAway, personOffline, startDM,
         bookmarksTitle, noBookmarks, addBookmark, bookmarkAddress, bookmarkName,
         bookmarkAddressInvalid, openInBrowser, copyLink, removeBookmark, addPeople, addSelected,
         everybodyIsHere, addPeopleFailed, leaveChannel, leaveChannelConfirm, followThread,

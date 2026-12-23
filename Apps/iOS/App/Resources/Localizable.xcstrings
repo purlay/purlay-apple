@@ -1864,16 +1864,6 @@
         }
       }
     },
-    "Recent Emoji": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Son Kullanılan Emojiler"
-          }
-        }
-      }
-    },
     "Recent Queries": {
       "localizations": {
         "tr": {
@@ -2352,16 +2342,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Durum Mesajı"
-          }
-        }
-      }
-    },
-    "Suggested Reactions": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Önerilen Tepkiler"
           }
         }
       }

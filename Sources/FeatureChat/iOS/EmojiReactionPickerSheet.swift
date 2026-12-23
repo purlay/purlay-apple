@@ -1,6 +1,7 @@
 import PurlayDesign
 import PurlayKit
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 
 struct EmojiReactionPickerSheet: View {
@@ -40,7 +41,7 @@ struct EmojiReactionPickerSheet: View {
                         } else if isSearching {
                             emojiGrid(results)
                         } else if let category {
-                            emojiSection(Text(verbatim: category.title), emoji: results)
+                            emojiSection(Text(SharedWords.name(of: category)), emoji: results)
                         } else {
                             let recent = ReactionEmojiCatalog.recent(storedRecent)
                             if !recent.isEmpty {
@@ -52,7 +53,7 @@ struct EmojiReactionPickerSheet: View {
                             emojiSection(Text(words.quickReactions), emoji: quick)
                             ForEach(EmojiCategory.allCases) { item in
                                 emojiSection(
-                                    Text(verbatim: item.title),
+                                    Text(SharedWords.name(of: item)),
                                     emoji: ReactionEmojiCatalog.matching("", category: item))
                             }
                         }
@@ -84,7 +85,7 @@ struct EmojiReactionPickerSheet: View {
                     category = nil
                 }
                 ForEach(EmojiCategory.allCases) { item in
-                    categoryChip(title: Text(verbatim: item.title), selected: category == item) {
+                    categoryChip(title: Text(SharedWords.name(of: item)), selected: category == item) {
                         category = item
                     }
                 }

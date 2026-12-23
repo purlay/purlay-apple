@@ -14,7 +14,7 @@ struct ScheduledMessagesView: View {
     @State private var editing: ScheduledMessage?
     @State private var showingEditSheet = false
     @State private var busyID: Uuid?
-    @State private var errorText: String?
+    @State private var errorText: LocalizedStringResource?
 
     var body: some View {
         Group {
@@ -49,7 +49,7 @@ struct ScheduledMessagesView: View {
             } else {
                 List {
                     if let errorText {
-                        Text(verbatim: errorText)
+                        Text(errorText)
                             .font(.footnote)
                             .foregroundStyle(Brand.dangerText)
                             .listRowBackground(Color.clear)
@@ -194,7 +194,7 @@ struct ScheduledMessagesView: View {
             do {
                 try await model.sendScheduledNow(scheduled)
             } catch {
-                errorText = error.localizedDescription
+                errorText = EngineWords.timing(error)
             }
         }
     }
@@ -207,7 +207,7 @@ struct ScheduledMessagesView: View {
             do {
                 try await model.cancelScheduled(scheduled)
             } catch {
-                errorText = error.localizedDescription
+                errorText = EngineWords.timing(error)
             }
         }
     }

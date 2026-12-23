@@ -9,22 +9,22 @@ import SwiftUI
 enum TimingActionFeedback: Equatable, View {
     case schedulingUnavailable
     case remindersUnavailable
-    case failure(String)
+    case failure(LocalizedStringResource)
 
     init(_ error: any Error) {
         switch (error as? SchedulingFailure, error as? ReminderFailure) {
         case (.temporarilyUnavailable, _): self = .schedulingUnavailable
         case (_, .temporarilyUnavailable): self = .remindersUnavailable
-        default: self = .failure(error.localizedDescription)
+        default: self = .failure(EngineWords.timing(error))
         }
     }
 
     var body: some View {
         switch self {
         case .schedulingUnavailable:
-            InlineInformation(text: "Scheduled messages are temporarily unavailable. Try again.", dismiss: nil)
+            InlineInformation(text: Text(EngineWords.timing(SchedulingFailure.temporarilyUnavailable)), dismiss: nil)
         case .remindersUnavailable:
-            InlineInformation(text: "Message reminders are temporarily unavailable. Try again.", dismiss: nil)
+            InlineInformation(text: Text(EngineWords.timing(ReminderFailure.temporarilyUnavailable)), dismiss: nil)
         case .failure(let message):
             Text(message).font(.callout).foregroundStyle(Colors.dangerText.style)
                 .fixedSize(horizontal: false, vertical: true)
