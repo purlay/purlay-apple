@@ -39,10 +39,13 @@ User-facing changes to Purlay for macOS. Releases require macOS 26 or later.
 - The smallest window is 780 × 600, and the sidebar folds while the inspector needs the room. A channel's controls live
   in the toolbar only. The settings window is called Settings, with one Settings… menu item.
 - "Focus" is called Deep Work everywhere.
-- The workspace at the head of the sidebar and your account at its foot are one pair of light, edged cards. The workspace shows
-  its mark, its name and your role, and says Reconnecting, Offline or Deep Work only while that is so; its menu shows each
-  workspace's mark with its unread count. Chat and Projects switch in a sunken track between them. The toolbar offers its own
-  workspace switcher only while the sidebar is hidden.
+- The workspace at the head of the sidebar and your account at its foot are one pair of finely edged cards, a tone lighter than
+  the sidebar. The workspace shows its mark, its name and your role, and says Reconnecting, Offline or Deep Work only while that
+  is so; its menu shows each workspace's mark with its unread count. The Chat and Projects switch and the search field between
+  them are quiet, edgeless wells. The toolbar offers its own workspace switcher only while the sidebar is hidden.
+- Switching between Chat and Projects, and from one channel to the next, no longer stutters: the new page fades in while it is
+  being built.
+- A message under the pointer has half as much room again round it, on all four sides.
 - Saved Messages, Drafts, Reminders, Scheduled and Pinned Messages say their name once, in the window's title, with Refresh in
   the toolbar.
 - Sign Out asks first, from the Purlay menu and from the account menu.

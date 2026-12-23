@@ -83,8 +83,7 @@ struct SidebarView: View {
         .contentMargins(.bottom, Spacing.space4, for: .scrollContent)
         .accessibilityLabel("Workspace navigation")
         .environment(\.defaultMinListRowHeight, Size.sizeRow + Spacing.space1)
-        .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: selection)
-        .animation(Motion.smooth.animation(reduceMotion: reduceMotion), value: model.projectsOpen)
+        .fadesIn(on: model.projectsOpen, over: Colors.navSurface)
         .safeAreaBar(edge: .top, spacing: 0) {
             topRailHeader
         }
@@ -212,18 +211,7 @@ struct SidebarView: View {
                 .accessibilityLabel("Filter and organize channels")
             }
         }
-        .background(
-            searchHovering ? Brand.navHover : Brand.surfaceRaised2.opacity(0.92),
-            in: .rect(cornerRadius: Radius.radiusMd)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: Radius.radiusMd)
-                .strokeBorder(
-                    searchHovering ? Brand.borderDefault : Brand.navBorder,
-                    lineWidth: Stroke.strokeHairline
-                )
-                .allowsHitTesting(false)
-        }
+        .background(searchHovering ? SidebarTone.lifted : SidebarTone.well, in: .capsule)
         .onHover { searchHovering = $0 }
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: searchHovering)
     }
@@ -1094,8 +1082,15 @@ private struct AccountFooter: View {
     }
 }
 
-/// The card the workspace and the account rest on, at the sidebar's head and foot: well lighter than the sidebar and edged, so the
-/// two read as one pair. The rows scroll under them, so it is opaque.
+/// The two tones the sidebar's own parts are drawn in, and nothing else, so that they read as the sidebar and not as patches on it.
+/// A card (the workspace, the account) and the chosen side of the mode switch are lifted: lighter than the sidebar, short of white.
+/// What is typed or switched in (the search field, the switch's track) is a quiet, edgeless well.
+enum SidebarTone {
+    static let lifted = Color(nsColor: NativePalette.sidebarLifted.nsColor)
+    static let well = Color(nsColor: NativePalette.sidebarWell.nsColor)
+}
+
+/// The card the workspace and the account rest on, at the sidebar's head and foot: lifted and finely edged, with no shadow.
 private struct SidebarCard: ViewModifier {
     let active: Bool
     @State private var hovering = false
@@ -1105,13 +1100,12 @@ private struct SidebarCard: ViewModifier {
         content
             .padding(.horizontal, Spacing.space2_5)
             .padding(.vertical, Spacing.space2)
-            .background(NativePalette.raised.style, in: .rect(cornerRadius: Radius.radiusXl))
+            .background(SidebarTone.lifted, in: .rect(cornerRadius: Radius.radiusXl))
             .overlay {
                 RoundedRectangle(cornerRadius: Radius.radiusXl)
                     .strokeBorder(
                         active || hovering ? Brand.borderStrong : Brand.borderDefault, lineWidth: Stroke.strokeHairline)
             }
-            .purlayTokenShadow(Shadows.shadowCard, intensity: 0.20)
             .contentShape(.rect(cornerRadius: Radius.radiusXl))
             .onHover { hovering = $0 }
             .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering || active)

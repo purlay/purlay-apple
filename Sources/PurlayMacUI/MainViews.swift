@@ -18,7 +18,6 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
     @State private var detailsOpen = false
     @State private var detailsTab = ChannelDetailTab.about
     @State private var inspectorPresented = false
-    @State private var forward = true
     @State private var columns = NavigationSplitViewVisibility.automatic
     @State private var widths = WindowLayout.Widths()
     /// Kept with the window, so a sidebar folded for room comes back after a relaunch, as the split view restores the fold:
@@ -135,8 +134,6 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
         } detail: {
             detail
                 .purlayWindowToolbarSeamless()
-                .animation(Motion.smooth.animation(reduceMotion: reduceMotion), value: shown)
-                .animation(Motion.smooth.animation(reduceMotion: reduceMotion), value: model.projectsOpen)
                 .inspector(isPresented: $inspectorPresented) {
                     inspectorContent
                         .onGeometryChange(for: Double.self) { proxy in
@@ -289,7 +286,6 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
 
     private func handleSelectionChange(_ new: SidebarSelection?) {
         guard let new, new != shown else { return }
-        forward = position(new) >= position(shown)
         switch new {
         case .inbox: Task { await model.openInboxPlace() }
         case .unresolved: Task { await model.openUnresolved() }
@@ -308,9 +304,10 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
         return model.selectedChannel.map(SidebarSelection.channel)
     }
 
-    private func position(_ item: SidebarSelection?) -> Int {
-        guard case .channel(let id) = item else { return -1 }
-        return model.sidebar.flatMap(\.channels).firstIndex(where: { $0.id == id }) ?? 0
+    /// What the detail holds, as far as moving from one to another is a change of page.
+    private struct Place: Equatable {
+        let projects: Bool
+        let selection: SidebarSelection?
     }
 
     private var showingProjects: Bool {
@@ -370,8 +367,8 @@ struct MainView<ProjectsContent: View, WorkItemInspectorContent: View>: View {
                 }
             }
         }
-        .modifier(ChannelEntrance(forward: forward))
         .id(showingProjects ? nil : shown)
+        .fadesIn(on: Place(projects: showingProjects, selection: shown), over: Colors.surface100)
         .safeAreaBar(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
                 ConnectionBar(status: model.connection, degradedCount: model.degraded.count) { model.retryDegraded() }

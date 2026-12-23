@@ -13,6 +13,7 @@ struct ProjectsOverviewView: View {
     var onDismissBackground: () -> Void = {}
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isFailedBannerDismissed = false
 
     private var overviewRows: [OverviewRow] {
@@ -50,6 +51,10 @@ struct ProjectsOverviewView: View {
         overviewRows.filter { row in
             activeProjectIDs.isEmpty || activeProjectIDs.contains(row.projectId)
         }
+    }
+
+    private var showsLoading: Bool {
+        ProjectsOverviewLoad.showsLoading(status: model.projectsStatus, hasRows: !activeRows.isEmpty)
     }
 
     private var openItemsTotal: Int {
@@ -165,10 +170,9 @@ struct ProjectsOverviewView: View {
                         )
                     }
 
-                    if ProjectsOverviewLoad.showsLoading(status: model.projectsStatus, hasRows: !activeRows.isEmpty) {
-                        ProgressView(ProjectsWords.loadingProjects)
-                            .frame(maxWidth: .infinity)
-                            .padding(Spacing.space8)
+                    if showsLoading {
+                        ProjectsOverviewPlaceholder(columns: projectColumns(for: containerWidth))
+                            .transition(.opacity)
                     } else if activeRows.isEmpty {
                         ProjectsEmptyStateCard(
                             systemImage: "folder.badge.plus",
@@ -177,6 +181,7 @@ struct ProjectsOverviewView: View {
                             actionTitle: ProjectsWords.createProject,
                             action: onCreateProject
                         )
+                        .transition(.opacity)
                     } else {
                         VStack(alignment: .leading, spacing: Spacing.space3) {
                             Text(ProjectsWords.activeProjectsHeading)
@@ -220,6 +225,9 @@ struct ProjectsOverviewView: View {
                 .padding(.horizontal, pageHorizontalPadding(for: containerWidth))
                 .padding(.vertical, isCompact ? Spacing.space2_5 : Spacing.space4)
                 .purlayCanvasBackgroundTap(minHeight: proxy.size.height, action: onDismissBackground)
+                // What was read takes the placeholder's place in one fade, instead of jumping in.
+                .animation(Motion.smooth.animation(reduceMotion: reduceMotion), value: activeRows.isEmpty)
+                .animation(Motion.smooth.animation(reduceMotion: reduceMotion), value: showsLoading)
             }
             .scrollDismissesKeyboard(.interactively)
             .scrollIndicators(.automatic)
@@ -250,6 +258,28 @@ struct ProjectsOverviewView: View {
         Task {
             await model.reloadProjectsData(for: .overview)
         }
+    }
+}
+
+/// The active projects before they are read: their heading and cards, in the places the real ones take.
+private struct ProjectsOverviewPlaceholder: View {
+    let columns: [GridItem]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.space3) {
+            RoundedRectangle(cornerRadius: Radius.radiusSm)
+                .fill(Brand.skeleton)
+                .frame(width: Size.sizeAvatarLg * 3, height: Spacing.space5)
+            LazyVGrid(columns: columns, spacing: Spacing.space3) {
+                ForEach(0..<4, id: \.self) { _ in
+                    RoundedRectangle(cornerRadius: Radius.radiusXl)
+                        .fill(Brand.skeleton)
+                        .frame(height: Size.sizeAvatarLg * 3)
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(ProjectsWords.loadingProjects))
     }
 }
 

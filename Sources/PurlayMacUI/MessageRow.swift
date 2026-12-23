@@ -33,7 +33,11 @@ struct MessageRow: View {
     /// A root open in the thread panel is also in the feed: it is edited in the feed only, so there is one box and one Return.
     private var editing: Bool { model.editing == message.id && !(inThread && message.parentId == nil) }
     /// The space before a message that starts a run; none inside one.
-    private var runGap: Double { continuation ? 0 : compact ? Spacing.space1 : Spacing.space3 }
+    private var runGap: Double { continuation ? 0 : compact ? Spacing.space1 : Spacing.space2 }
+    /// The mark's room round the message: twice as wide as it is tall, 12 by 6, or 12 by 4 in the compact feed.
+    private var markHeight: Double { compact ? Spacing.space1 : Spacing.space1_5 }
+    /// The mark's inset from the row. With the row's own padding it leaves the 12 at each side.
+    private static let markInset: Double = Spacing.space1
     private var deleted: Bool { message.deletedAt != nil }
     private var mine: Bool { message.sender?.id == model.me?.user.id }
 
@@ -48,7 +52,7 @@ struct MessageRow: View {
         }
         .padding(.horizontal, Spacing.space4)
         // The mark hugs the message with the same room above and below; the gap that sets a new run apart is outside it.
-        .padding(.vertical, Spacing.space1)
+        .padding(.vertical, markHeight)
         .background(background)
         .padding(.top, runGap)
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovering)
@@ -68,7 +72,7 @@ struct MessageRow: View {
                 ) {
                     menu
                 }
-                .padding(.trailing, Spacing.space3)
+                .padding(.trailing, Self.markInset + Spacing.space1_5)
                 .padding(.top, runGap > 0 ? max(0, runGap - Spacing.space2) : 0)
                 .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .topTrailing)))
             }
@@ -215,16 +219,16 @@ struct MessageRow: View {
     /// A soft, inset rounded mark rather than a full-width band: light grey under the pointer, the accent's tint for a search
     /// hit, nothing at rest, so the canvas shows through.
     private var background: some View {
-        RoundedRectangle(cornerRadius: Radius.radiusMd)
+        RoundedRectangle(cornerRadius: Radius.radiusXl)
             .fill(highlighted ? Brand.accentSubtle : Brand.surface050)
             .overlay {
                 if hovering && !editing && !highlighted {
-                    RoundedRectangle(cornerRadius: Radius.radiusMd)
+                    RoundedRectangle(cornerRadius: Radius.radiusXl)
                         .strokeBorder(Brand.borderSubtle, lineWidth: Stroke.strokeHairline)
                 }
             }
             .opacity(highlighted || (hovering && !editing) ? 1 : 0)
-            .padding(.horizontal, Spacing.space2)
+            .padding(.horizontal, Self.markInset)
     }
 
     @ViewBuilder private var menu: some View {

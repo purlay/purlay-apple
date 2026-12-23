@@ -9,11 +9,11 @@ import Testing
 @MainActor
 @Suite("window chrome")
 struct WindowChromeTests {
-    @Test("the sidebar's cards and its sunken mode switch keep their words readable", arguments: Appearance.allCases)
+    @Test("the sidebar's cards and its quiet wells keep their words readable", arguments: Appearance.allCases)
     func sidebarContrast(_ appearance: Appearance) {
         let muted = Colors.inkMuted.value(in: appearance)
-        #expect(RGBA.contrast(muted, NativePalette.raised.value(in: appearance)) >= 4.5)
-        #expect(RGBA.contrast(muted, Colors.navRail.value(in: appearance)) >= 4.5)
+        #expect(RGBA.contrast(muted, NativePalette.sidebarLifted.value(in: appearance)) >= 4.5)
+        #expect(RGBA.contrast(muted, NativePalette.sidebarWell.value(in: appearance)) >= 4.5)
     }
 
     @Test("beside its emblem a channel's name has no second hash; alone, it keeps it")

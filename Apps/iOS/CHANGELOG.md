@@ -68,7 +68,7 @@ land, headed "Unreleased" until it ships (`scripts/ci/changelog-versions` requir
 - New Channel says at once when a name is taken, and points out a channel whose name differs only by Turkish letters
   ("urun-gelistirme" next to "ürün-geliştirme").
 - On iPhone the Projects tab says its name in the bar, New Project is offered once, and the project health counts have the
-  page's whole width.
+  page's whole width. While projects are read, their cards' places are shown and the projects fade into them.
 - The workspace drawer's New Workspace mark is seen on the light ground, and Turkish calls Scheduled Sends "Zamanlanmış", which
   the iPad's sidebar shows whole.
 - Inbox keeps Unread Only and Mark All as Read on one line, so the first message sits higher.
