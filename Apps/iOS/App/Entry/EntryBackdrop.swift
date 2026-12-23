@@ -55,11 +55,11 @@ struct EntryBackdrop: View {
         return zip(resting, drifted).map { rest, away in rest * (1 - eased) + away * eased }
     }
 
-    /// The logo's own blues (`Logo`, from Design/purlay.svg), light to deep, so the field reads as the mark's colour.
+    /// The logo's own blues (`Logo`, from Design/), light to deep, so the field reads as the mark's colour.
     private static let colors: [Color] = [
+        Logo.tipEnd, Logo.ribbonEnd, Logo.ribbonMiddle,
         Logo.ribbonEnd, Logo.ribbonMiddle, Logo.stemEnd,
-        Logo.ribbonMiddle, Logo.stemEnd, Logo.stemStart,
-        Logo.stemEnd, Logo.stemStart, Logo.ribbonMiddle,
+        Logo.ribbonMiddle, Logo.stemEnd, Logo.ribbonEnd,
     ]
 
     /// The corners and the centre stay; the four points in the middle of the edges slide along their edges.

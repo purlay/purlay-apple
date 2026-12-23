@@ -54,9 +54,11 @@ struct BrandTests {
     private static let channelTolerance = 24
     private static let differingShareAllowed = 0.002
 
-    @Test("drawn at 120 points, the mark is the launch screen's mark, pixel for pixel")
+    @Test(
+        "drawn at 120 points, the mark is the launch screen's mark, pixel for pixel, in light and in dark",
+        arguments: [(ColorScheme.light, "purlay-mark.svg"), (.dark, "purlay-mark-dark.svg")])
     @MainActor
-    func markIsTheLaunchMark() throws {
+    func markIsTheLaunchMark(scheme: ColorScheme, file: String) throws {
         let scale = 2
         let side = Int(PurlayMark.launchSize) * scale
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -64,9 +66,10 @@ struct BrandTests {
         let launch = try #require(
             NSImage(
                 contentsOf: root.appending(
-                    path: "Apps/iOS/App/Resources/Assets.xcassets/LaunchMark.imageset/purlay-mark.svg")))
+                    path: "Apps/iOS/App/Resources/Assets.xcassets/LaunchMark.imageset/\(file)")))
         let renderer = ImageRenderer(
-            content: PurlayMark().frame(width: PurlayMark.launchSize, height: PurlayMark.launchSize))
+            content: PurlayMark().frame(width: PurlayMark.launchSize, height: PurlayMark.launchSize)
+                .environment(\.colorScheme, scheme))
         renderer.scale = CGFloat(scale)
         let mark = try #require(renderer.cgImage)
         let frame = CGRect(x: 0, y: 0, width: side, height: side)

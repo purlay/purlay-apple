@@ -3,6 +3,16 @@
     {
       "filename" : "purlay-mark.svg",
       "idiom" : "universal"
+    },
+    {
+      "appearances" : [
+        {
+          "appearance" : "luminosity",
+          "value" : "dark"
+        }
+      ],
+      "filename" : "purlay-mark-dark.svg",
+      "idiom" : "universal"
     }
   ],
   "info" : {

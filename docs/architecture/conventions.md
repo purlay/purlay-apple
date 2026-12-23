@@ -30,8 +30,8 @@ module rules are in [modules-and-layers.md](modules-and-layers.md).
   `Apps/iOS/App`, `Apps/iOS/Tests/*` and `Apps/macOS/App` need no registration: those folders are synchronized.
 - Bundle ids: `dev.purlay.ios` (tests `dev.purlay.ios.tests`, `dev.purlay.ios.uitests`) and `dev.purlay.mac`, which never
   changes (the Keychain and Sparkle depend on it).
-- Icons are generated: `scripts/icon` writes both apps' icon sets and the iOS launch mark from `Design/purlay.svg`. Change the
-  SVG and run the script; never edit a PNG.
+- Icons are generated: `scripts/icon` writes both apps' icon sets and the iOS launch mark from `Design/`, where the logo is one
+  drawing in three sets of colours (light, dark, tinted). Change the SVGs and run the script; never edit a PNG.
 - Each app's version is `MARKETING_VERSION` in `Config/iOS.xcconfig` or `Config/macOS.xcconfig`, made from its changelog by
   `scripts/version`; the build number is the commit
   count, written by `scripts/build-number` into the ignored `Config/BuildNumber.xcconfig`.

@@ -15,7 +15,7 @@ versioned bundle with a manifest of digests. An Android client is planned, and a
 - Each platform generates its own types; Android keeps its own Kotlin core and shares only the bundle.
 - A colour is the bundle's token. A colour literal (a hex value, or components given as numbers) is allowed only where its value
   is stated: the generated tokens, the logo (`Sources/PurlayDesign/Logo.swift`, which `scripts/icon` writes from
-  `Design/purlay.svg`), and `Sources/PurlayMacUI/NativePalette.swift`, the Mac's neutral greys and status colours that no token
+  `Design/`), and `Sources/PurlayMacUI/NativePalette.swift`, the Mac's neutral greys and status colours that no token
   states yet. Both apps' accent is the token's. `scripts/enforcement` refuses a literal anywhere else.
 
 **Rejected.** *A separate contract repository:* a route and its type could no longer change in one commit, and it would own nothing

@@ -199,12 +199,14 @@ check_tree() { # root: every rule but the layers
   fi
 
   # --- The iOS app.
-  # The icon is one 1024 by 1024 picture with no alpha channel (the App Store refuses one that has it, and the system rounds the
-  # corners itself); scripts/icon writes it from Design/purlay.svg. PNG colour type 0 (grey) and 2 (RGB) have no alpha.
-  local set="$root/Apps/iOS/App/Resources/Assets.xcassets/AppIcon.appiconset" icon="icon-1024.png"
-  if [ ! -f "$set/$icon" ] || ! grep -q "\"$icon\"" "$set/Contents.json"; then
-    echo "FAIL: the iOS icon set has no $icon" >&2; failed=1
-  else
+  # The icon is a 1024 by 1024 picture for each appearance of the Home Screen (light, dark, tinted) with no alpha channel (the App
+  # Store refuses one that has it, and the system rounds the corners itself); scripts/icon writes them from Design/. PNG colour
+  # type 0 (grey) and 2 (RGB) have no alpha.
+  local set="$root/Apps/iOS/App/Resources/Assets.xcassets/AppIcon.appiconset" icon
+  for icon in icon-1024.png icon-1024-dark.png icon-1024-tinted.png; do
+    if [ ! -f "$set/$icon" ] || ! grep -q "\"$icon\"" "$set/Contents.json"; then
+      echo "FAIL: the iOS icon set has no $icon" >&2; failed=1; continue
+    fi
     if [ "$(png_field "$set/$icon" 16 4)x$(png_field "$set/$icon" 20 4)" != "1024x1024" ]; then
       echo "FAIL: $icon is not 1024x1024" >&2; failed=1
     fi
@@ -212,16 +214,20 @@ check_tree() { # root: every rule but the layers
       0 | 2) ;;
       *) echo "FAIL: $icon has an alpha channel" >&2; failed=1 ;;
     esac
-  fi
-  # The launch screen's mark is the logo, drawn at the size PurlayMark has on the first frame: Design/purlay.svg with the root
-  # width and height set to 120. Apart from that first line it is the logo byte for byte, so a change to the logo cannot leave it behind.
-  local launch="$root/Apps/iOS/App/Resources/Assets.xcassets/LaunchMark.imageset/purlay-mark.svg"
-  if [ ! -f "$launch" ]; then
-    echo "FAIL: there is no launch mark ($launch)" >&2; failed=1
-  elif ! cmp -s <(tail -n +2 "$launch") <(tail -n +2 "$root/Design/purlay.svg") \
-      || ! head -n 1 "$launch" | grep -q '^<svg [^>]*width="120" height="120" viewBox="0 0 1024 1024"'; then
-    echo "FAIL: the launch mark is not Design/purlay.svg at 120 pt (run scripts/icon)" >&2; failed=1
-  fi
+  done
+  # The launch screen's mark is the logo, drawn at the size PurlayMark has on the first frame, light and dark: the logo's file with
+  # the root width and height set to 120. Apart from that first line it is the logo byte for byte, so a change to the logo cannot
+  # leave it behind.
+  local marks="$root/Apps/iOS/App/Resources/Assets.xcassets/LaunchMark.imageset" launch pair
+  for pair in purlay-mark.svg:purlay.svg purlay-mark-dark.svg:purlay-dark.svg; do
+    launch="${pair%%:*}"
+    if [ ! -f "$marks/$launch" ] || ! grep -q "\"$launch\"" "$marks/Contents.json"; then
+      echo "FAIL: there is no launch mark $launch" >&2; failed=1
+    elif ! cmp -s <(tail -n +2 "$marks/$launch") <(tail -n +2 "$root/Design/${pair##*:}") \
+        || ! head -n 1 "$marks/$launch" | grep -q '^<svg [^>]*width="120" height="120" viewBox="0 0 1024 1024"'; then
+      echo "FAIL: the launch mark $launch is not Design/${pair##*:} at 120 pt (run scripts/icon)" >&2; failed=1
+    fi
+  done
   # A button is built from a text label, never from a LocalizedStringResource: on the simulator `Button(Words.x)` showed English on a
   # Turkish device while `Text(Words.x)` beside it was Turkish.
   if grep -rnE --include='*.swift' 'Button\(Words\.' "$root/Apps/iOS/App"; then
@@ -246,7 +252,7 @@ DiskSpace|volumeAvailableCapacity|volumeTotalCapacity|systemFreeSize|statfs|geta
 ActiveKeyboards|activeInputModes
 APIS
 
-  # The logo is stated once, in Design/purlay.svg: PurlayMark and the Welcome field draw `Logo`, which scripts/icon writes from it.
+  # The logo is stated once, in Design/ (light, dark and tinted, one drawing): PurlayMark and the Welcome field draw `Logo`, which scripts/icon writes from it.
   if ! scripts/logo-swift --check "$root"; then failed=1; fi
   # The rules that read files as data, in one process (scripts/lib/rules.py, where each is described): the privacy manifest's
   # reasons; the four catalogues (languages, final values, format specifiers, plural forms, one home per sentence) and that
@@ -289,10 +295,10 @@ APIS
   if [ "$(sed -nE 's/^PRODUCT_BUNDLE_IDENTIFIER *= *//p' "$root/Config/macOS.xcconfig")" != "dev.purlay.mac" ]; then
     echo "FAIL: Config/macOS.xcconfig no longer names the shipped bundle identifier dev.purlay.mac" >&2; failed=1
   fi
-  # A colour written in hex is read in one place: RGBA(hex:) in the tokens, which Color(hex:) in PurlayDesign draws through.
+  # A colour written in hex is read in one place: RGBA(hex:) in the tokens, which the logo's colours in PurlayDesign are read through.
   if grep -rnE --include='*.swift' 'init\(hex[: ]' "$root/Sources" "$root"/Apps/*/App | grep -v '/Generated/' \
-      | grep -vE "^$root/Sources/PurlayTokens/PurlayTokens.swift:|^$root/Sources/PurlayDesign/HexColor.swift:"; then
-    echo "FAIL: a second hex colour decoder; use Color(hex:) or RGBA(hex:)" >&2; failed=1
+      | grep -vE "^$root/Sources/PurlayTokens/PurlayTokens.swift:"; then
+    echo "FAIL: a second hex colour decoder; use RGBA(hex:)" >&2; failed=1
   fi
   # Both apps' controls are tinted with the accent token: the build names the AccentColor asset as the app's accent (and
   # scripts/lib/rules.py holds each app's asset to the token's value).
@@ -487,6 +493,11 @@ plant_in "an iOS icon at the wrong size" Apps/iOS/App/Resources/Assets.xcassets/
   'printf "\x00\x00\x01\x00" | dd of=icon-1024.png bs=1 seek=16 conv=notrunc 2>/dev/null'
 plant_in "an iOS icon with an alpha channel" Apps/iOS/App/Resources/Assets.xcassets/AppIcon.appiconset \
   'printf "\x06" | dd of=icon-1024.png bs=1 seek=25 conv=notrunc 2>/dev/null'
+plant_in "a dark iOS icon missing" Apps/iOS/App/Resources/Assets.xcassets/AppIcon.appiconset 'rm icon-1024-dark.png'
+plant_in "a tinted iOS icon the set does not name" Apps/iOS/App/Resources/Assets.xcassets/AppIcon.appiconset \
+  'sed -i.bak "s/icon-1024-tinted.png/icon-1024.png/" Contents.json'
+plant_in "a dark launch mark that has drifted from the logo" Apps/iOS/App/Resources/Assets.xcassets/LaunchMark.imageset \
+  'echo "<!-- drift -->" >> purlay-mark-dark.svg'
 plant_in "a launch mark missing" Apps/iOS/App/Resources/Assets.xcassets/LaunchMark.imageset 'rm purlay-mark.svg'
 plant_in "a launch mark that has drifted from the logo" Apps/iOS/App/Resources/Assets.xcassets/LaunchMark.imageset \
   'echo "<!-- drift -->" >> purlay-mark.svg'
@@ -495,16 +506,20 @@ plant_in "a launch mark at the wrong size" Apps/iOS/App/Resources/Assets.xcasset
 plant "the logo's Swift edited by hand" Sources/PurlayDesign/Logo.swift "// drawn a little differently"
 # The launch mark follows the changed logo, so only the Swift is behind it.
 plant_in "the logo changed without its Swift" . \
-  'sed -i.bak "s/#0759EB/#0759EC/" Design/purlay.svg Apps/iOS/App/Resources/Assets.xcassets/LaunchMark.imageset/purlay-mark.svg'
+  'sed -i.bak "s/#0750DC/#0750DD/" Design/purlay.svg Apps/iOS/App/Resources/Assets.xcassets/LaunchMark.imageset/purlay-mark.svg'
 # scripts/logo-swift says it refuses SVG it does not read; a logo moved, faded or given a shape that is not a path is a logo the
 # Swift does not draw. The launch mark follows each change, so only the Swift is behind it.
-LOGOS="Design/purlay.svg Apps/iOS/App/Resources/Assets.xcassets/LaunchMark.imageset/purlay-mark.svg"
+MARKS=Apps/iOS/App/Resources/Assets.xcassets/LaunchMark.imageset
+LOGOS="Design/purlay.svg Design/purlay-dark.svg Design/purlay-tinted.svg $MARKS/purlay-mark.svg $MARKS/purlay-mark-dark.svg"
+plant_in "a dark logo that is another drawing" . \
+  "sed -i.bak 's/M320 192 H560/M320 192 H561/' Design/purlay-dark.svg $MARKS/purlay-mark-dark.svg"
+plant_in "a tinted logo that is another drawing" . "sed -i.bak 's/M320 192 H560/M320 192 H561/' Design/purlay-tinted.svg"
 plant_in "the logo moved by a transform the Swift does not read" . "sed -i.bak 's/<g>/<g transform=\"translate(200 0)\">/' $LOGOS"
 plant_in "a logo shape that is not a path" . "sed -i.bak 's#</g>#<circle cx=\"512\" cy=\"512\" r=\"300\" fill=\"url(\\#stem)\"/></g>#' $LOGOS"
 plant_in "a logo shape faded by an opacity the Swift does not read" . \
   "sed -i.bak 's/<path fill=\"url(#stem)\"/<path opacity=\".2\" fill=\"url(#stem)\"/' $LOGOS"
 plant_in "a logo stop faded by a stop-opacity the Swift does not read" . \
-  "sed -i.bak 's/<stop offset=\"1\" stop-color=\"#0EA5EE\"/<stop offset=\"1\" stop-opacity=\".3\" stop-color=\"#0EA5EE\"/' $LOGOS"
+  "sed -i.bak 's/<stop offset=\"1\"/<stop offset=\"1\" stop-opacity=\".3\"/' $LOGOS"
 # A path inside <defs> is never drawn by an SVG renderer. The Swift is regenerated after it, so only the reading of the SVG
 # (where each element may stand) can refuse it.
 plant_in "a logo path inside defs, which the SVG does not draw" . \

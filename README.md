@@ -1,5 +1,8 @@
 <div align="center">
-  <img src="Design/purlay.svg" width="88" alt="Purlay logo">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="Design/purlay-dark.svg">
+    <img src="Design/purlay.svg" width="88" alt="Purlay logo">
+  </picture>
   <h1>Purlay for Apple platforms</h1>
   <p>Your team’s conversations, native on iPhone, iPad and Mac.</p>
   <p>The SwiftUI clients of <a href="https://github.com/purlay/purlay">Purlay</a>, team chat and projects today and the modules that follow, drawn in Liquid Glass.</p>

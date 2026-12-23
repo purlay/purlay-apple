@@ -2,9 +2,10 @@ import PurlayTokens
 import SwiftUI
 
 extension Color {
-    /// An sRGB colour from its `0xRRGGBB` value, as the logo and the tokens write it, read as the tokens read it.
-    public init(hex: UInt32) {
-        let rgba = RGBA(hex: hex)
-        self.init(.sRGB, red: rgba.red, green: rgba.green, blue: rgba.blue, opacity: rgba.alpha)
+    /// One of the logo's colours, from its two `0xRRGGBB` values: it follows the appearance as a token does, and each value is
+    /// read as the tokens read it.
+    init(light: UInt32, dark: UInt32) {
+        let dark = RGBA(hex: dark)
+        self.init(TokenColor(name: "logo", light: RGBA(hex: light), dark: dark, midnight: dark))
     }
 }

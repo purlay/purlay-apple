@@ -56,6 +56,7 @@ land, headed "Unreleased" until it ships, under New, Improved, Fixed or Security
 
 ### Improved
 
+- Purlay has a new logo, and the Home Screen icon has a dark and a tinted look of its own.
 - A link's card opens the page in Safari's own sheet, with its address, your content blockers and Reader; the app sees nothing
   of what you do there.
 - Projects text grows with your text size; at the largest sizes rows stack the key above the title. Every drag has a

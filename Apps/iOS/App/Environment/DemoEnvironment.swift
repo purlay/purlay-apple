@@ -2476,7 +2476,7 @@ private actor DemoBackend {
             let colors = [
                 UIColor(Brand.navSelected).cgColor,
                 UIColor(Brand.accent).cgColor,
-                UIColor(Logo.ribbonEnd).cgColor,
+                UIColor(Logo.tipEnd).cgColor,
             ]
             if let gradient = CGGradient(
                 colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray, locations: [0, 0.55, 1])

@@ -1458,7 +1458,7 @@ private actor MacDemoBackend {
         let rect = NSRect(origin: .zero, size: size)
         let startColor = NSColor(Brand.navSelected)
         let midColor = NSColor(Brand.accent)
-        let endColor = NSColor(Logo.ribbonEnd)
+        let endColor = NSColor(Logo.tipEnd)
         if let gradient = NSGradient(colors: [startColor, midColor, endColor]) {
             gradient.draw(in: rect, angle: 35)
         }
