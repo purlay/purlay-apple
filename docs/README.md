@@ -24,7 +24,7 @@ The entry point: where things stand, what holds the code in shape, and which doc
 
 ## Next
 
-1. The iOS upload to TestFlight (TD-005), and what App Review needs before a submission (P-3, P-4, P-7), with the contract pin on the published server that has reports and blocks.
+1. The iOS upload to TestFlight (TD-005), and what App Review needs before a submission (TD-005, P-7), with the contract pinned to the published server that has reports and blocks.
 
 ## Quick start
 

@@ -13,6 +13,7 @@ public struct WorkItemDetailView: View {
     private let embeddedInInspector: Bool
     private let onDismiss: (() -> Void)?
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.dismiss) private var dismiss
 
     @State private var title: String
@@ -166,7 +167,12 @@ public struct WorkItemDetailView: View {
 
             Form {
                 Section {
-                    HStack(spacing: Spacing.space2) {
+                    // One under the other at the largest text sizes, where a row broke "Mark as Done" inside a word.
+                    let heading =
+                        dynamicTypeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space2))
+                        : AnyLayout(HStackLayout(spacing: Spacing.space2))
+                    heading {
                         if let itemKey {
                             PurlayBadge(Text(itemKey), prominent: true)
                         }
@@ -185,18 +191,20 @@ public struct WorkItemDetailView: View {
                         .purlayActionButton(
                             selectedState == .done ? .secondary : .ghost, compact: true, shape: .capsule)
 
-                        Spacer(minLength: 0)
+                        if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
 
                         if showUpdatedBadge {
                             PurlayStatusPill(Text(ProjectsWords.workItemUpdated), tone: .green, showDot: true)
                         }
                     }
+                    .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
 
                     TextField("", text: $title, prompt: Text(ProjectsWords.itemTitlePlaceholder))
                         .purlayType(Typography.dialogTitle)
                         .foregroundStyle(Brand.ink)
 
-                    if !trimmedTitle.isEmpty {
+                    // Only when the limit is near: until then the count says nothing a person needs.
+                    if trimmedTitle.count >= 160 {
                         HStack {
                             Spacer(minLength: 0)
                             Text("\(trimmedTitle.count)/200")
