@@ -57,6 +57,8 @@ land, headed "Unreleased" until it ships, under New, Improved, Fixed or Security
 
 ### Improved
 
+- Delete Account says what is removed and what stays before it asks for the username.
+- Each field of Your Profile keeps its name once it is filled in.
 - Purlay has a new logo, and the Home Screen icon has a dark and a tinted look of its own.
 - A link's card opens the page in Safari's own sheet, with its address, your content blockers and Reader; the app sees nothing
   of what you do there.
