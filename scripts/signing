@@ -12,6 +12,7 @@ BUNDLE="${PURLAY_SIGNING_BUNDLE:-$HOME/Library/Mobile Documents/com~apple~CloudD
 KEYCHAIN="${PURLAY_SIGNING_KEYCHAIN:-$HOME/Library/Keychains/login.keychain-db}"
 ITEM="Purlay signing bundle"
 PROFILE="purlay-notary"
+PROFILES="${PURLAY_SIGNING_PROFILES:-$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles}"
 
 fail() { echo "FAIL: $1" >&2; exit 1; }
 passphrase() { security find-generic-password -s "$ITEM" -a purlay -w "$KEYCHAIN" 2>/dev/null; }
@@ -47,6 +48,13 @@ case "${1:-}" in
     else
       echo "absent: the image has no notarization key"
     fi
+    for profile in "$mount"/*.mobileprovision; do
+      [ -f "$profile" ] || continue
+      uuid="$(security cms -D -i "$profile" 2>/dev/null | plutil -extract UUID raw -o - -)" || fail "$profile is not a profile"
+      mkdir -p "$PROFILES"
+      cp "$profile" "$PROFILES/$uuid.mobileprovision"
+      echo "installed: $(basename "$profile" .mobileprovision)"
+    done
     ;;
   status)
     security find-identity -v -p codesigning "$KEYCHAIN" | grep -E 'Developer ID Application|Apple Distribution' \

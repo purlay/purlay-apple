@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# The iPhone and iPad app, archived and exported for the App Store, and checked to be what Apple accepts. The release workflow runs
+# it; it runs the same on a Mac with the owner's signing credentials (docs/runbooks/signing-credentials.md).
+#
+#   scripts/archive-ios PROFILE OUT     PROFILE: the App Store .mobileprovision; OUT: the folder the .ipa and the symbols go to
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+profile="${1:?usage: scripts/archive-ios PROFILE OUT}"
+out="${2:?usage: scripts/archive-ios PROFILE OUT}"
+fail() { echo "FAIL: $1" >&2; exit 1; }
+work="$(mktemp -d)"
+# Config/iOS.xcconfig includes this file, so the signing settings reach the app alone and not the package's own targets.
+settings=Config/Local.xcconfig
+[ ! -f "$settings" ] || mv "$settings" "$work/Local.xcconfig"
+trap 'rm -f "$settings"; [ ! -f "$work/Local.xcconfig" ] || mv "$work/Local.xcconfig" "$settings"; rm -rf "$work"' EXIT
+
+security cms -D -i "$profile" -o "$work/profile.plist" 2>/dev/null || fail "$profile is not a provisioning profile"
+read_profile() { plutil -extract "$1" raw -o - "$work/profile.plist"; }
+uuid="$(read_profile UUID)"; name="$(read_profile Name)"; team="$(read_profile TeamIdentifier.0)"
+installed="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+mkdir -p "$installed"
+[ "$profile" -ef "$installed/$uuid.mobileprovision" ] || cp "$profile" "$installed/$uuid.mobileprovision"
+# By its SHA-1, not its name, which is not ASCII (as in release-macos.yml).
+identity="$(security find-identity -v -p codesigning | sed -n 's/.*) \([0-9A-F]\{40\}\) "Apple Distribution:.*/\1/p' | head -n 1)"
+[ -n "$identity" ] || fail "no valid Apple Distribution identity (docs/runbooks/signing-credentials.md)"
+printf 'CODE_SIGN_STYLE = Manual\nDEVELOPMENT_TEAM = %s\nCODE_SIGN_IDENTITY = %s\nPROVISIONING_PROFILE_SPECIFIER = %s\n' \
+  "$team" "$identity" "$name" >"$settings"
+
+scripts/build-number
+xcodebuild -project Apps/Purlay.xcodeproj -scheme Purlay-iOS -configuration Release -destination 'generic/platform=iOS' \
+  -archivePath "$work/Purlay.xcarchive" COMPILATION_CACHE_ENABLE_CACHING=YES \
+  COMPILATION_CACHE_CAS_PATH="${PURLAY_CACHE_DIR:-$HOME/Library/Caches/dev.purlay/compilation-cache}" \
+  COMPILER_INDEX_STORE_ENABLE=NO -quiet archive
+plutil -create xml1 "$work/export.plist"
+plutil -insert method -string app-store-connect "$work/export.plist"
+plutil -insert signingStyle -string manual "$work/export.plist"
+plutil -insert signingCertificate -string "$identity" "$work/export.plist"
+plutil -insert teamID -string "$team" "$work/export.plist"
+plutil -insert manageAppVersionAndBuildNumber -bool false "$work/export.plist"
+plutil -insert provisioningProfiles -json "{\"dev.purlay.ios\":\"$name\"}" "$work/export.plist"
+xcodebuild -exportArchive -archivePath "$work/Purlay.xcarchive" -exportOptionsPlist "$work/export.plist" -exportPath "$work/export" -quiet
+mkdir -p "$out"
+cp "$work"/export/*.ipa "$out/Purlay.ipa"
+ditto -c -k --keepParent "$work/Purlay.xcarchive/dSYMs" "$out/Purlay-dSYMs.zip"
+
+# What leaves here is what App Review and the push service expect, read from the package itself.
+unzip -q "$out/Purlay.ipa" -d "$work/ipa"
+app="$work/ipa/Payload/Purlay.app"
+codesign --verify --deep --strict "$app"
+codesign -d --entitlements - --xml "$app" >"$work/entitlements.plist" 2>/dev/null
+[ "$(plutil -extract aps-environment raw -o - "$work/entitlements.plist")" = production ] || fail "push is not set for production"
+[ "$(plutil -extract get-task-allow raw -o - "$work/entitlements.plist" 2>/dev/null || echo false)" = false ] || fail "a debugger may attach"
+[ "$(plutil -extract ITSAppUsesNonExemptEncryption raw -o - "$app/Info.plist")" = false ] || fail "the encryption question is not answered"
+if plutil -extract NSAppTransportSecurity raw -o - "$app/Info.plist" >/dev/null 2>&1; then fail "the package relaxes transport security"; fi
+[ -f "$app/PrivacyInfo.xcprivacy" ] || fail "the package has no privacy manifest"
+for key in CFBundleShortVersionString CFBundleVersion; do plutil -extract "$key" raw -o - "$app/Info.plist"; done | paste -sd' ' - >"$out/version"
+echo "ok  signed for the App Store: version and build $(cat "$out/version")"

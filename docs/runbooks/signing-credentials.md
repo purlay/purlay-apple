@@ -1,18 +1,21 @@
 # Renew or replace a signing credential
 
-The Mac's release uses three credentials, all secrets of the `release` environment ([releasing.md](../development/releasing.md)).
+What the releases sign and upload with, all of it secrets of the `release` environment ([releasing.md](../development/releasing.md)).
 
 | Symptom in the release run | Cause | Section |
 |---|---|---|
 | "no valid Developer ID Application identity" at the import step | the certificate expired or was revoked | Developer ID certificate |
 | `security import` fails | a wrong `MACOS_CERTIFICATE_PASSWORD`, or a P12 that is not base64 | Developer ID certificate |
 | notarization: HTTP 401 or "invalid credentials" | the API key was revoked, or a secret is wrong | Notarization key |
+| "no valid Apple Distribution identity", or the archive finds no matching profile | the certificate or the profile expired: they go together | Apple Distribution certificate and profile |
+| `scripts/app-store`: 401 or 403 | the App Manager key was revoked, or an agreement waits for the owner in App Store Connect | App Store key |
 | notarization: status `Invalid` | Apple refused the build: read `xcrun notarytool log <submission-id> --key … --key-id … --issuer …` | — |
 
 Put an expiry reminder in the owner's calendar for each credential the day it is made.
 
 The team is `7VAYTNB5WE`. Made on 2026-12-23: a Developer ID Application certificate (until 2028-01-22), an Apple Distribution
-certificate for the App Store (until 2027-12-23), and the API key `Purlay release`. The team's older Developer ID certificates
+certificate for the App Store (until 2027-12-23), the profile `Purlay iOS App Store` (until 2027-12-23), and the API keys `Purlay
+release` (Developer) and `Purlay App Store` (App Manager). The team's older Developer ID certificates
 were left alone: revoking one can stop the apps signed with it.
 
 ## On each of the owner's Macs
@@ -24,8 +27,9 @@ not sync a certificate's private key.
 - **What this Mac has, and until when:** `scripts/signing status`.
 - **The passphrase:** `scripts/signing passphrase` copies it. Keep it in the password manager: without it the image is lost.
 - **After a renewal:** `scripts/signing save DIR`, then `scripts/signing install` on every Mac. `DIR` holds one `.p12` per
-  identity, their shared password in `p12.pass`, Apple's intermediate certificates in `ca/`, and `notary.p8`, `notary.key-id` and
-  `notary.issuer`, and Sparkle's key in `sparkle.key` and `sparkle.pub` (kept there, not installed). The image before it is kept beside it; delete that and `DIR` once the new one installs.
+  identity, their shared password in `p12.pass`, Apple's intermediate certificates in `ca/`, `notary.p8`, `notary.key-id` and
+  `notary.issuer`, `store.p8` and `store.key-id`, the App Store `.mobileprovision`, and Sparkle's key in `sparkle.key` and
+  `sparkle.pub` (kept there, not installed). The image before it is kept beside it; delete that and `DIR` once the new one installs.
 
 ## Developer ID certificate (Developer ID Application)
 
@@ -52,3 +56,18 @@ The bundle id and the team stay the same, so the Keychain's items and Sparkle's 
    `APP_STORE_CONNECT_KEY_ID` and `APP_STORE_CONNECT_ISSUER_ID` the same way. Put the `.p8` in the image (above), then
    delete the file.
 4. Revoke the old key in App Store Connect. Rehearse as above.
+
+## Apple Distribution certificate and profile (the App Store)
+
+A profile names its certificate, so a new certificate needs a new profile. People's installed apps do not notice either.
+
+1. Xcode → Settings → Apple Accounts → the team → *Manage Certificates* → + → *Apple Distribution*; export it as a `.p12`.
+2. developer.apple.com → Profiles → + → *App Store Connect* → `dev.purlay.ios` → the new certificate; download the profile.
+3. Set `IOS_CERTIFICATE_P12`, `IOS_CERTIFICATE_PASSWORD` and `IOS_PROVISIONING_PROFILE` as above, and put both files in the image.
+4. Rehearse: `gh workflow run release-ios.yml --ref main`.
+
+## App Store key (App Manager)
+
+As the notarization key, with the role *App Manager*; its secrets are `APP_STORE_SUBMIT_KEY_P8` and `APP_STORE_SUBMIT_KEY_ID`, and its files
+in the image `store.p8` and `store.key-id`. Check it with `scripts/app-store ready X.Y.Z` before storing it. It can submit and change the
+app's listing, so it stays apart from the key that only notarizes.

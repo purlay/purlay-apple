@@ -1,7 +1,7 @@
-# The iPhone and iPad app's release rehearsal: an `ios/vX.Y.Z` tag on a commit that passed CI on main becomes an unsigned Release
-# archive, kept as a workflow artefact. Nothing is signed or distributed until its upload to TestFlight is built (docs/decisions/0013)
-# (docs/product/requirements.md); this keeps the path from the tag to an archive working until then. Runbook:
-# docs/development/releasing.md.
+# The iPhone and iPad app's release: an `ios/vX.Y.Z` tag on a commit that passed CI on main becomes a build signed for the App Store
+# and uploaded to TestFlight. The tests are not run again: the gate refuses a commit whose CI run on main did not succeed. App Review
+# gets the same build from submit-ios.yml, once the owner has tried it. Run this by hand to rehearse everything but the upload.
+# Runbook: docs/runbooks/release-ios.md.
 name: Release iOS
 on:
   push:
@@ -45,10 +45,13 @@ jobs:
           DRY_RUN: ${{ !startsWith(github.ref, 'refs/tags/ios/v') }}
           GH_TOKEN: ${{ github.token }}
 
+  # The signing secrets exist only in the `release` environment, whose reviewer approves each run. This job cannot write to the
+  # repository, and no action runs between the import of the certificate and its removal.
   archive:
     needs: gate
     runs-on: xcode-27
-    timeout-minutes: 25
+    timeout-minutes: 40
+    environment: release
     permissions:
       contents: read
     env:
@@ -56,6 +59,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The build number is the commit count.
           fetch-depth: 0
           persist-credentials: false
       - name: Xcode, as .github/toolchain.env names it
@@ -69,25 +73,52 @@ jobs:
           restore-keys: |
             ${{ steps.keys.outputs.this_week }}
             ${{ steps.keys.outputs.last_week }}
-      - name: An unsigned Release archive for iPhone and iPad
+      - name: Import the distribution certificate into a keychain of this run
+        env:
+          CERTIFICATE: ${{ secrets.IOS_CERTIFICATE_P12 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
         run: |
-          scripts/build-number
-          xcodebuild -project Apps/Purlay.xcodeproj -scheme Purlay-iOS -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Purlay.xcarchive" \
-            COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH="$PURLAY_CACHE_DIR" COMPILER_INDEX_STORE_ENABLE=NO \
-            CODE_SIGNING_ALLOWED=NO -quiet archive
-          plist="$RUNNER_TEMP/Purlay.xcarchive/Products/Applications/Purlay.app/Info.plist"
-          built="$(plutil -extract CFBundleShortVersionString raw -o - "$plist")"
-          [ "$built" = "$VERSION" ] || { echo "FAIL: the archive says $built, the configuration $VERSION" >&2; exit 1; }
-          mkdir -p dist
-          ditto -c -k --keepParent "$RUNNER_TEMP/Purlay.xcarchive" "dist/Purlay-$VERSION-iOS-unsigned.xcarchive.zip"
-          (cd dist && shasum -a 256 ./*.zip > SHA256SUMS)
+          [ -n "$CERTIFICATE" ] && [ -n "$CERTIFICATE_PASSWORD" ] && [ -n "$PROFILE" ] || { echo "FAIL: the release environment has no iOS signing secrets" >&2; exit 1; }
+          keychain="$RUNNER_TEMP/release.keychain-db"
+          password="$(openssl rand -base64 32)"
+          echo "::add-mask::$password"
+          (umask 077 && printf '%s' "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12")
+          printf '%s' "$PROFILE" | base64 --decode > "$RUNNER_TEMP/store.mobileprovision"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -P "$CERTIFICATE_PASSWORD" -x -T /usr/bin/codesign -t cert -f pkcs12 -k "$keychain"
+          rm -f "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -k "$password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" "$HOME/Library/Keychains/login.keychain-db"
+      - name: Archive, sign for the App Store, and check the package
+        run: |
+          scripts/archive-ios "$RUNNER_TEMP/store.mobileprovision" dist
+          built="$(cut -d' ' -f1 dist/version)"
+          [ "$built" = "$VERSION" ] || { echo "FAIL: the package says $built, the configuration $VERSION" >&2; exit 1; }
+      - name: Upload to TestFlight
+        if: startsWith(github.ref, 'refs/tags/ios/v')
+        env:
+          KEY: ${{ secrets.APP_STORE_SUBMIT_KEY_P8 }}
+          APP_STORE_KEY_ID: ${{ secrets.APP_STORE_SUBMIT_KEY_ID }}
+          APP_STORE_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          export APP_STORE_KEY="$RUNNER_TEMP/AuthKey_$APP_STORE_KEY_ID.p8"
+          (umask 077 && printf '%s' "$KEY" | base64 --decode > "$APP_STORE_KEY")
+          scripts/app-store upload dist/Purlay.ipa
+      - name: Remove the signing material
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/release.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/certificate.p12" "$RUNNER_TEMP/store.mobileprovision" "$RUNNER_TEMP"/AuthKey_*.p8
+          security list-keychains -d user -s "$HOME/Library/Keychains/login.keychain-db"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: purlay-ios-${{ needs.gate.outputs.version }}-unsigned
+          name: purlay-ios-${{ needs.gate.outputs.version }}
           path: dist/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
 
   summary:
     needs: [gate, archive]
@@ -102,7 +133,7 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: scripts/ci
-      - name: The time each step of the rehearsal took
-        run: scripts/ci/summary 600 "iOS release rehearsal"
+      - name: The time each step of the release took
+        run: scripts/ci/summary 600 "iOS release"
         env:
           GH_TOKEN: ${{ github.token }}

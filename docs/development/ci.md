@@ -31,7 +31,8 @@ Every run shows the target and where the time went, on the run's summary page an
 | `ci-cancel.yml` | a pull request closed or merged | cancels that pull request's `ci.yml` run in flight (below) |
 | `ci-heal.yml` | a `ci.yml` run that failed on its first attempt | runs its failed jobs once more when only machines failed ([below](#what-heals-itself)) |
 | `release-macos.yml` | a `macos/v*` tag; by hand, `publish` off, for a rehearsal | [the Mac release](../runbooks/release-macos.md) |
-| `release-ios.yml` | an `ios/v*` tag; by hand | an unsigned Release archive, kept 14 days |
+| `release-ios.yml` | an `ios/v*` tag; by hand, for a rehearsal without the upload | [the iOS build, to TestFlight](../runbooks/release-ios.md) |
+| `submit-ios.yml` | by hand, from an `ios/v*` tag | that tag's build, to App Review |
 | `contract-drift.yml` | Mondays 04:41 UTC, by hand | one issue when the server has released past the pin ([runbook](../runbooks/contract-drift.md)) |
 | `scorecard.yml` | every push to main, Mondays, by hand | the OpenSSF Scorecard, under Security → Code scanning |
 | `labels.yml` | a change to `.github/labels.yml`; every pull request | syncs the labels; labels a pull request by its paths (not a fork's: its token cannot write) |

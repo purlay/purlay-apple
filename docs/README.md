@@ -13,7 +13,7 @@ The entry point: where things stand, what holds the code in shape, and which doc
 - **CI and releases:** the lanes run side by side behind one required check; releases run from tags
   ([ci.md](development/ci.md), [releasing.md](development/releasing.md)). Their times on hosted runners are estimates until the
   first week of runs (TD-021).
-- **Known debts:** [tech-debt.md](architecture/tech-debt.md). The ones that block a release: TD-005 (iOS signing) and TD-019 (the
+- **Known debts:** [tech-debt.md](architecture/tech-debt.md). The ones that block a release: TD-005 (what App Review still lacks) and TD-019 (the
   Mac's feed).
 
 ## What holds the code in shape

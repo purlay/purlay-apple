@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+"""The iPhone and iPad app in App Store Connect: what is missing, the upload to TestFlight, and the submission to App Review.
+
+Usage: scripts/app-store listing VERSION           write Apps/iOS/Store/listing.json to the version's page, which it makes or renames
+       scripts/app-store ready VERSION             what App Review would refuse the listing for; fails when anything is missing
+       scripts/app-store upload IPA                check the package with Apple, then upload it to TestFlight
+       scripts/app-store wait VERSION BUILD        until Apple has processed the build
+       scripts/app-store submit VERSION BUILD      submit that build to App Review; it goes live by itself when Apple approves it
+
+`submit` runs `ready` first and submits nothing while anything is missing. The key, in the environment: APP_STORE_KEY (the path of
+the .p8), APP_STORE_KEY_ID and APP_STORE_ISSUER_ID; its role is App Manager (docs/decisions/0013).
+"""
+from __future__ import annotations
+
+import base64
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+BUNDLE = "dev.purlay.ios"
+LISTING = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Apps", "iOS", "Store", "listing.json")
+# What App Store Connect accepts, in characters.
+LIMITS = {"name": 30, "subtitle": 30, "keywords": 100, "description": 4000}
+# The largest iPhone and iPad: Apple scales these for every other size.
+SCREENSHOTS = {"APP_IPHONE_67": "6.9-inch iPhone", "APP_IPAD_PRO_3GEN_129": "13-inch iPad"}
+EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")
+
+
+def b64(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+def raw_signature(der: bytes) -> bytes:
+    """An ECDSA signature as JWT wants it (r and s, 32 bytes each), from the DER openssl writes."""
+    at, parts = 2, b""
+    for _ in range(2):
+        size = der[at + 1]
+        parts += der[at + 2:at + 2 + size].lstrip(b"\0").rjust(32, b"\0")
+        at += 2 + size
+    return parts
+
+
+def token() -> str:
+    now = int(time.time())
+    header = {"alg": "ES256", "kid": os.environ["APP_STORE_KEY_ID"], "typ": "JWT"}
+    claims = {"iss": os.environ["APP_STORE_ISSUER_ID"], "iat": now, "exp": now + 600, "aud": "appstoreconnect-v1"}
+    message = f"{b64(json.dumps(header).encode())}.{b64(json.dumps(claims).encode())}"
+    signed = subprocess.run(["/usr/bin/openssl", "dgst", "-sha256", "-sign", os.environ["APP_STORE_KEY"]],
+                            input=message.encode(), capture_output=True, check=True).stdout
+    return f"{message}.{b64(raw_signature(signed))}"
+
+
+def call(method: str, path: str, body: dict | None = None) -> dict:
+    request = urllib.request.Request(
+        f"https://api.appstoreconnect.apple.com/v1/{path}", method=method, data=json.dumps(body).encode() if body else None,
+        headers={"Authorization": f"Bearer {token()}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as answer:
+            data = answer.read()
+            return json.loads(data) if data else {}
+    except urllib.error.HTTPError as error:
+        errors = json.loads(error.read() or b"{}").get("errors", [])
+        sys.exit(f"FAIL: {method} {path.split('?')[0]}: {error.code} " + "; ".join(e.get("detail", "") for e in errors))
+
+
+def get(path: str, **filters: str) -> dict:
+    return call("GET", path + ("?" + urllib.parse.urlencode(filters) if filters else ""))
+
+
+def app_id() -> str:
+    found = [app for app in get("apps", **{"filter[bundleId]": BUNDLE})["data"] if app["attributes"]["bundleId"] == BUNDLE]
+    return found[0]["id"] if found else sys.exit(f"FAIL: App Store Connect has no app {BUNDLE}")
+
+
+def read_listing(app: str, version: str) -> dict:
+    """What a reviewer meets, as plain values, so that `missing` can be tested without Apple."""
+    listing: dict = {"version": None, "texts": [], "screenshots": {}, "review": {}, "privacy_urls": [], "category": None, "age": {}, "copyright": None}
+    listing["content_rights"] = get(f"apps/{app}")["data"]["attributes"].get("contentRightsDeclaration")
+    infos = [info for info in get(f"apps/{app}/appInfos")["data"] if info["attributes"].get("state") != "READY_FOR_DISTRIBUTION"]
+    info = infos[0]["id"]
+    listing["privacy_urls"] = [text["attributes"].get("privacyPolicyUrl") for text in get(f"appInfos/{info}/appInfoLocalizations")["data"]]
+    listing["category"] = (get(f"appInfos/{info}/primaryCategory").get("data") or {}).get("id")
+    listing["age"] = (get(f"appInfos/{info}/ageRatingDeclaration").get("data") or {}).get("attributes", {})
+    versions = [v for v in get(f"apps/{app}/appStoreVersions", **{"filter[platform]": "IOS"})["data"]
+                if v["attributes"]["versionString"] == version]
+    if versions:
+        listing["version"] = {"id": versions[0]["id"], "state": versions[0]["attributes"]["appStoreState"]}
+        texts = get(f"appStoreVersions/{versions[0]['id']}/appStoreVersionLocalizations")["data"]
+        listing["texts"] = [text["attributes"] for text in texts]
+        listing["copyright"] = versions[0]["attributes"].get("copyright")
+        for text in texts:
+            sets = get(f"appStoreVersionLocalizations/{text['id']}/appScreenshotSets", include="appScreenshots")["data"]
+            listing["screenshots"][text["attributes"]["locale"]] = {
+                shots["attributes"]["screenshotDisplayType"]: len(shots["relationships"]["appScreenshots"].get("data") or []) for shots in sets}
+        listing["review"] = (get(f"appStoreVersions/{versions[0]['id']}/appStoreReviewDetail").get("data") or {}).get("attributes", {})
+    return listing
+
+
+def missing(listing: dict) -> list[str]:
+    found = []
+    if listing["version"] is None:
+        return ["the version is not in App Store Connect"]
+    if listing["version"]["state"] not in EDITABLE:
+        found.append(f"the version cannot be submitted: it is {listing['version']['state']}")
+    for text in listing["texts"]:
+        for key in ("description", "keywords", "supportUrl"):
+            if not text.get(key):
+                found.append(f"{text['locale']}: no {key}")
+        for kind, name in SCREENSHOTS.items():
+            if not listing["screenshots"].get(text["locale"], {}).get(kind):
+                found.append(f"{text['locale']}: no screenshot for the {name}")
+    if not listing["texts"]:
+        found.append("the version has no text in any language")
+    if not listing["privacy_urls"] or not all(listing["privacy_urls"]):
+        found.append("no privacy policy address in every language (guideline 5.1.1)")
+    if not listing["copyright"]:
+        found.append("no copyright line")
+    if not listing["category"]:
+        found.append("no category")
+    if not listing["content_rights"]:
+        found.append("the content rights question is not answered")
+    # An unanswered question is null; these are asked only of apps for children, of games in Korea, and of nobody.
+    optional = ("kidsAgeBand", "gracRatingClassificationNumber", "developerAgeRatingInfoUrl")
+    unanswered = [key for key, value in listing["age"].items() if value is None and key not in optional]
+    if not listing["age"] or unanswered:
+        found.append("the age rating questions are not all answered" + (f" ({', '.join(sorted(unanswered)[:4])}…)" if unanswered else ""))
+    review = listing["review"]
+    for key in ("contactFirstName", "contactLastName", "contactPhone", "contactEmail", "notes"):
+        if not review.get(key):
+            found.append(f"App Review information: no {key}")
+    # People join Purlay by invitation, so a reviewer cannot make an account (guideline 2.1).
+    if not (review.get("demoAccountRequired") and review.get("demoAccountName") and review.get("demoAccountPassword")):
+        found.append("App Review information: no demo account (guideline 2.1)")
+    return found
+
+
+def too_long(listing: dict) -> list[str]:
+    return [f"{language}: {key} is {len(text)} characters, more than {LIMITS[key]}"
+            for language, texts in listing["languages"].items() for key in LIMITS
+            if len(text := "\n".join(texts[key]) if isinstance(texts[key], list) else texts[key]) > LIMITS[key]]
+
+
+def write_language(kind: str, parent: str, where: str, found: list, language: str, values: dict) -> None:
+    """The texts of one language: changed where the language is there already, added where it is not."""
+    same = [entry for entry in found if entry["attributes"]["locale"] == language]
+    if same:
+        call("PATCH", f"{kind}/{same[0]['id']}", {"data": {"type": kind, "id": same[0]["id"], "attributes": values}})
+    else:
+        call("POST", kind, {"data": {"type": kind, "attributes": {"locale": language, **values},
+                                     "relationships": {parent[:-1]: {"data": {"type": parent, "id": where}}}}})
+
+
+def write_listing(version: str) -> None:
+    with open(LISTING, encoding="utf-8") as file:
+        listing = json.load(file)
+    if problems := too_long(listing):
+        sys.exit("FAIL: nothing was written:\n  " + "\n  ".join(problems))
+    app = app_id()
+    pages = get(f"apps/{app}/appStoreVersions", **{"filter[platform]": "IOS"})["data"]
+    page = next((p for p in pages if p["attributes"]["appStoreState"] in EDITABLE), None)
+    if page is None:
+        page = call("POST", "appStoreVersions", {"data": {
+            "type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": version, "releaseType": "AFTER_APPROVAL"},
+            "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})["data"]
+    elif page["attributes"]["versionString"] != version:
+        call("PATCH", f"appStoreVersions/{page['id']}", {"data": {
+            "type": "appStoreVersions", "id": page["id"], "attributes": {"versionString": version}}})
+    info = next(i["id"] for i in get(f"apps/{app}/appInfos")["data"] if i["attributes"].get("state") != "READY_FOR_DISTRIBUTION")
+    call("PATCH", f"apps/{app}", {"data": {"type": "apps", "id": app, "attributes": {"contentRightsDeclaration": listing["contentRights"]}}})
+    call("PATCH", f"appInfos/{info}", {"data": {"type": "appInfos", "id": info, "relationships": {
+        which: {"data": {"type": "appCategories", "id": listing[which]}} for which in ("primaryCategory", "secondaryCategory")}}})
+    age = get(f"appInfos/{info}/ageRatingDeclaration")["data"]["id"]
+    call("PATCH", f"ageRatingDeclarations/{age}", {"data": {"type": "ageRatingDeclarations", "id": age, "attributes": listing["ageRating"]}})
+    # The name and subtitle first: a version's page takes a new language from them.
+    for language, texts in listing["languages"].items():
+        write_language("appInfoLocalizations", "appInfos", info, get(f"appInfos/{info}/appInfoLocalizations")["data"], language,
+                       {key: texts[key] for key in ("name", "subtitle", "privacyPolicyUrl") if key in texts})
+        write_language("appStoreVersionLocalizations", "appStoreVersions", page["id"],
+                       get(f"appStoreVersions/{page['id']}/appStoreVersionLocalizations")["data"], language,
+                       {"description": "\n".join(texts["description"]), "keywords": texts["keywords"],
+                        **({"supportUrl": texts["supportUrl"]} if "supportUrl" in texts else {})})
+        print(f"ok  {language}")
+
+
+def ready(version: str) -> bool:
+    problems = missing(read_listing(app_id(), version))
+    for problem in problems:
+        print(f"missing  {problem}")
+    print("By hand, because the API does not show them: the privacy answers (App Privacy) and the EU trader status.")
+    if not problems:
+        print(f"ok  nothing the API shows is missing for {version}")
+    return not problems
+
+
+def upload(ipa: str) -> None:
+    keys = {**os.environ, "API_PRIVATE_KEYS_DIR": os.path.dirname(os.path.abspath(os.environ["APP_STORE_KEY"]))}
+    login = ["--apiKey", os.environ["APP_STORE_KEY_ID"], "--apiIssuer", os.environ["APP_STORE_ISSUER_ID"]]
+    for step in ("--validate-app", "--upload-app"):
+        subprocess.run(["xcrun", "altool", step, "-f", ipa, "-t", "ios", *login], check=True, env=keys)
+
+
+def find_build(app: str, version: str, build: str) -> dict | None:
+    found = get("builds", **{"filter[app]": app, "filter[version]": build, "filter[preReleaseVersion.version]": version})["data"]
+    return found[0] if found else None
+
+
+def wait(version: str, build: str) -> dict:
+    app = app_id()
+    for _ in range(60):
+        found = find_build(app, version, build)
+        state = found["attributes"]["processingState"] if found else "not there yet"
+        if state == "VALID":
+            print(f"ok  build {build} of {version} is in TestFlight")
+            return found
+        if state in ("FAILED", "INVALID"):
+            sys.exit(f"FAIL: Apple refused build {build}: {state} (the reason is in Apple's email)")
+        time.sleep(30)
+    sys.exit(f"FAIL: Apple has not processed build {build} after 30 minutes; it is {state}")
+
+
+def submit(version: str, build: str) -> None:
+    app = app_id()
+    listing = read_listing(app, version)
+    if problems := missing(listing):
+        sys.exit("FAIL: nothing was submitted; missing:\n  " + "\n  ".join(problems))
+    found = find_build(app, version, build)
+    if not found or found["attributes"]["processingState"] != "VALID":
+        sys.exit(f"FAIL: build {build} of {version} is not in TestFlight")
+    page = {"type": "appStoreVersions", "id": listing["version"]["id"]}
+    call("PATCH", f"appStoreVersions/{page['id']}", {"data": {
+        **page, "attributes": {"releaseType": "AFTER_APPROVAL"},
+        "relationships": {"build": {"data": {"type": "builds", "id": found["id"]}}}}})
+    # A submission left open by an earlier try is used again: Apple allows one at a time.
+    left = get("reviewSubmissions", **{"filter[app]": app, "filter[platform]": "IOS", "filter[state]": "READY_FOR_REVIEW"})["data"]
+    submission = left[0]["id"] if left else call("POST", "reviewSubmissions", {"data": {
+        "type": "reviewSubmissions", "attributes": {"platform": "IOS"},
+        "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})["data"]["id"]
+    if not get(f"reviewSubmissions/{submission}/items")["data"]:
+        call("POST", "reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+            "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": submission}}, "appStoreVersion": {"data": page}}}})
+    call("PATCH", f"reviewSubmissions/{submission}", {"data": {
+        "type": "reviewSubmissions", "id": submission, "attributes": {"submitted": True}}})
+    print(f"ok  {version} ({build}) is with App Review; it goes live by itself when Apple approves it")
+
+
+def main() -> None:
+    commands = {"listing": (1, write_listing), "ready": (1, lambda v: sys.exit(0 if ready(v) else 1)), "upload": (1, upload), "wait": (2, wait), "submit": (2, submit)}
+    arguments = sys.argv[1:]
+    if not arguments or arguments[0] not in commands or len(arguments) - 1 != commands[arguments[0]][0]:
+        sys.exit(__doc__)
+    commands[arguments[0]][1](*arguments[1:])
+
+
+if __name__ == "__main__":
+    main()

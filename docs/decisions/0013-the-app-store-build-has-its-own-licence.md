@@ -21,5 +21,5 @@ publisher has. *Submitting every merge:* a review is for a version people should
 step with nothing left to decide.
 
 **Consequences.** A contribution without a signed CLA cannot be in the iOS app. This is the owner's decision and not legal advice.
-The upload and the submission are still to be built (TD-005), and nothing is submitted while a blocker of App Review is open
-([entry-shell-account.md](../design/entry-shell-account.md)).
+`submit-ios.yml` submits nothing while the listing lacks what App Review asks for ([release-ios.md](../runbooks/release-ios.md)). What the
+app itself still lacks for a review is in [entry-shell-account.md](../design/entry-shell-account.md) and TD-005.
