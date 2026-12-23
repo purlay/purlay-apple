@@ -2,7 +2,7 @@
 
 User-facing changes to Purlay for macOS. Releases require macOS 26 or later.
 
-## [0.3.2] — Unreleased
+## [0.4.0] — Unreleased
 
 ### New
 
@@ -13,10 +13,9 @@ User-facing changes to Purlay for macOS. Releases require macOS 26 or later.
 - The sidebar's places are Inbox, Search, Mentions and Saved, then Open Questions, Drafts, Reminders and Scheduled. ⌘K finds
   projects by name and work items by key. Projects has its own toolbar and title, and Go ▸ Chat returns.
 - VoiceOver can press every sidebar place.
-
 - **Projects module (0.10.2).** Full Overview (KPI cards & health tracking), My Work (4 planning buckets with bulk move), No Project triage, Project List & 6-tone Kanban Board views with 3 card densities, and a right-hand Work Item Inspector injected via shared `FeatureProjects`.
 - **macOS Liquid Glass & tonal-depth redesign.** Redesigned left rail with Workspace Header Card, Chat/Projects segmented mode switcher, `⌘K` Quick Jump pill, Floating User Footer Card, elevated conversation canvas (`Brand.canvas`) with clickable `PRJ-12` work item chips, floating hover `ActionBar`, and floating glass `Composer`.
-- **Workspace Time Zone setting** in Workspace Settings and live **Mac Demo Preview** (`PURLAY_DEMO_PREVIEW=1`) across two seeded workspaces.
+- **Workspace Time Zone setting** in Workspace Settings.
 - **Forward a message** to another channel or conversation, with a note if you want one, from its menu. It is sent as your
   own message with the original's link, as the web app does.
 - **Share…** a message's link from its menu.
@@ -34,7 +33,7 @@ User-facing changes to Purlay for macOS. Releases require macOS 26 or later.
   English and Turkish. Send a Message asks you before it sends.
 - **Handoff:** the conversation in front can be picked up in a browser on your other devices.
 
-### Changed
+### Improved
 
 - The smallest window is 780 × 600, and the sidebar folds while the inspector needs the room. A channel's controls live
   in the toolbar only. The settings window is called Settings, with one Settings… menu item.
@@ -89,7 +88,7 @@ User-facing changes to Purlay for macOS. Releases require macOS 26 or later.
 
 ## [0.3.1] — 2026-11-27
 
-### Changed
+### Improved
 
 - The app's icon is the new Purlay mark, in the same rounded square as before.
 
@@ -101,12 +100,6 @@ User-facing changes to Purlay for macOS. Releases require macOS 26 or later.
 
 ## [0.3.0] — 2026-11-24
 
-### Changed
-
-- The app speaks the server 0.8.0 contract.
-- **Sign-in is only at purlay.app.** The app no longer asks for a server address: it opens straight to the sign-in page, and "Use Another Server", "Choose Another Server" and "Add Server…" are gone. A workspace of another server kept by an earlier version is not opened, and a `purlay://` link to another server is refused. Workspaces of your account still switch from the toolbar.
-- The sign-in page now shows the notice of why you are signed out (an ended or expired session) above the button, and says that this Mac stays signed in until you sign out.
-
 ### New
 
 - **Edit your profile in the app.** Settings → Profile now changes your name, title, status (with an emoji and an end time) and time zone, and saves them to the server. A name that comes from GitHub stays read-only.
@@ -115,18 +108,22 @@ User-facing changes to Purlay for macOS. Releases require macOS 26 or later.
 - The member list shows each person's title and status emoji, and marks guests.
 - **Workspace switcher.** The workspace at the top of the sidebar has its own mark (its picture, or its initials on a colour of its own), your role under its name, a hover state, and a checked list of your workspaces with what is waiting in each. ⌘1 to ⌘9 in the Go menu switch between them.
 - **Person card.** Click a name or avatar in a conversation to see their title, status, the time where they are, and a Message button.
-
 - **Slash commands** in the message box: `/me`, `/shrug`, `/mute`, `/unmute`, `/star`, `/unstar`, `/invite @handle`, `/leave`, `/deepwork` and `/search`, with a list that follows what you type. `//text` sends a message that starts with a slash.
 - **Colour in code blocks** and in `diff` blocks, for the languages people paste most.
 - **Liquid Glass can be turned off** in Settings → Appearance: controls, lists and buttons the app draws become solid. Reduce Transparency always wins.
 - A calm launch screen, with the app icon breathing and no sign-in page, while a kept session is restored.
 
-### Changed (interface)
+### Improved
 
+- The app speaks the server 0.8.0 contract.
+- **Sign-in is only at purlay.app.** The app no longer asks for a server address: it opens straight to the sign-in page, and "Use Another Server", "Choose Another Server" and "Add Server…" are gone. A workspace of another server kept by an earlier version is not opened, and a `purlay://` link to another server is refused. Workspaces of your account still switch from the toolbar.
+- The sign-in page now shows the notice of why you are signed out (an ended or expired session) above the button, and says that this Mac stays signed in until you sign out.
 - Reminders, Scheduled, Saved and Drafts are pages of the window, like Inbox, not sheets over it.
 - Every filter and tab row (Inbox, Open Topics, Issues, Saved, channel details) is one control: a track with a raised, sliding pill.
 - The sidebar's destinations line up with the channels below them, the workspace and account switchers have a border at rest, the search box answers the pointer, and action buttons such as Resolve look like buttons.
 - A message under the pointer has the same room above and below it; the emoji picker's cells are squares.
+- An update nobody did, or whose person is gone, shows its module's symbol instead of a question mark, and a module this app has no screen for is named with a capital.
+- The "could not load" notice of a channel sits lower in the window instead of against its top edge.
 
 ### Fixed
 
@@ -138,11 +135,6 @@ User-facing changes to Purlay for macOS. Releases require macOS 26 or later.
 - A session that ended while the app was away is found when you return to it, not at the next refused request; one that ends within three days is announced once, so the end is not a surprise.
 - Picture and avatar fade-ins respect Reduce Motion.
 - Search, the jump palette and the list sheets (Pins, Reminders, Scheduled, Saved, Drafts, Shortcuts, Browse Channels) now close when you press anywhere outside them, including the sidebar and the toolbar, or when the window loses the keyboard, instead of only with Escape.
-
-### Improved
-
-- An update nobody did, or whose person is gone, shows its module's symbol instead of a question mark, and a module this app has no screen for is named with a capital.
-- The "could not load" notice of a channel sits lower in the window instead of against its top edge.
 
 ## [0.2.1] — 2026-11-10
 
@@ -200,6 +192,10 @@ Requires a Purlay server 0.5.0 or later (0.6.1 is current).
 
 A more native Mac experience, with built-in updates and clearer ways to catch up.
 
+- **Apple Silicon only.** This release requires an M-series Mac. Intel builds are no longer provided.
+- **Upgrading from 0.1.0:** download and install 0.1.1 manually once. Version 0.1.0 does not include the updater; subsequent releases can be installed through Purlay.
+- Download the ZIP from the release page, extract it and move Purlay.app to Applications. A compatible Purlay server is required.
+
 ### New
 
 - **Built-in updates.** Check for updates from the Purlay menu and choose automatic checks in Settings. Sparkle verifies the update feed, release notes and downloaded app before installation.
@@ -220,12 +216,6 @@ A more native Mac experience, with built-in updates and clearer ways to catch up
 - Loading older history no longer hides messages received while the request is in flight.
 - Changing Inbox filters discards stale results, and Mark All Read affects only the notifications visible in the current filter.
 - Sign Out Everywhere now asks for confirmation.
-
-### Installation
-
-- **Apple Silicon only.** This release requires an M-series Mac. Intel builds are no longer provided.
-- **Upgrading from 0.1.0:** download and install 0.1.1 manually once. Version 0.1.0 does not include the updater; subsequent releases can be installed through Purlay.
-- Download the ZIP from the release page, extract it and move Purlay.app to Applications. A compatible Purlay server is required.
 
 ## [0.1.0] — 2026-10-27
 

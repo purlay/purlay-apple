@@ -1,5 +1,5 @@
 # The iPhone and iPad app's release rehearsal: an `ios/vX.Y.Z` tag on a commit that passed CI on main becomes an unsigned Release
-# archive, kept as a workflow artefact. Nothing is signed or distributed until the licensing question Q-001 is settled
+# archive, kept as a workflow artefact. Nothing is signed or distributed until its upload to TestFlight is built (docs/decisions/0013)
 # (docs/product/requirements.md); this keeps the path from the tag to an archive working until then. Runbook:
 # docs/development/releasing.md.
 name: Release iOS

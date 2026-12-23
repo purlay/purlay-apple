@@ -139,7 +139,7 @@ apps use. Where a test is named: *engine* tests are in `Tests/PurlayKitTests` (o
 
 | ID | Question | Owner | Target date | Answer / decision |
 |----|----------|-------|-------------|-------------------|
-| Q-001 | On what licensing basis may an iOS build be released (App Store terms against the AGPL; the CLA relicensing route)? Blocks TD-005 | Owner | Before the first TestFlight | Open (server D-338) |
+| Q-001 | On what licensing basis may an iOS build be released (App Store terms against the AGPL; the CLA relicensing route)? Blocks TD-005 | Owner | Before the first TestFlight | Decided 2026-12-23: the copyright holder releases it on Apple's standard terms, the source stays AGPL ([0013](../decisions/0013-the-app-store-build-has-its-own-licence.md)) |
 | Q-002 | What adoption and retention targets (weekly active people) and dates should the vision carry, per platform? | Owner | Before the first iOS release | Open |
 | Q-003 | Does the server get a minimum-client gate for `ios` (`MIN_CLIENT_*` named macOS only)? | Owner | Before the first iOS release | Answered by the server's D-340: `minClient.ios`, `MIN_CLIENT_IOS_*`, `IOS_DOWNLOAD_URL`, released in 0.9.1; the app reads it (P-10) |
 | Q-004 | Is a white background right for the iOS icon (A-005), and should there be a dark and a tinted icon (TD-010)? | Owner | Before the first TestFlight | Open |

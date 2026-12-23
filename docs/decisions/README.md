@@ -18,6 +18,7 @@ decision gets the next number.
 | [0010](0010-no-third-party-code-beyond-sparkle.md) | No third-party code beyond Sparkle |
 | [0011](0011-one-person-per-server.md) | One person per server in the app: a second workspace joins the session in use, and somebody else is refused |
 | [0012](0012-wire-facts-the-bundle-does-not-carry.md) | Wire facts the bundle does not carry (since when a field is required, the server's contrast exceptions) are kept in one table each until it does |
+| [0013](0013-the-app-store-build-has-its-own-licence.md) | The App Store build is released under its own licence, through TestFlight, and goes live when Apple approves it |
 
 Format: a title that states the decision; `Status: accepted, <date>`; **Context**, **Decision**, **Rejected** (with why) and
 **Consequences**.

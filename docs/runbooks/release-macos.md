@@ -7,14 +7,13 @@ the owner approves the `release` environment. No release is signed on a person's
 
 1. **The feed (release blocker, TD-019).** `scripts/ci/feed-url` prints where installed Macs read their updates. Until it prints
    a `pages_path`, a release here does not reach installed Macs, and purlay-macos is archived so its feed can no longer move:
-   do not tag. Owner actions first: the DNS `CNAME` for `updates.purlay.app`, then the 0.3.2 bridge cut from the purlay-macos
+   do not tag. Owner actions first: the DNS `CNAME` for `updates.purlay.app`, then the bridge, 0.3.2 in purlay-macos, cut from its
    `v0.3.1` tag ([mac-update-feed.md](mac-update-feed.md)).
 2. **Sparkle.** `gh release view --repo sparkle-project/Sparkle --json tagName,publishedAt`. If it is newer than the version
    `Apps/Purlay.xcodeproj` pins (2.10.1), move the pin in Xcode in its own pull request, check `licenses/Sparkle.txt`, and do not
    leave a security fix for later (TD-013).
-3. **The version and its notes,** in one pull request `chore(macos): release X.Y.Z`: `MARKETING_VERSION = X.Y.Z` in
-   `Config/macOS.xcconfig`, and the `## [X.Y.Z] — Unreleased` section of `Apps/macOS/CHANGELOG.md` dated
-   (`## [X.Y.Z] — YYYY-MM-DD`). Check the notes render: `scripts/release-notes X.Y.Z "$(mktemp -d)"`.
+3. **The version and its notes,** in one pull request `chore(macos): release X.Y.Z`: `scripts/version ship macos` sets the version
+   the changelog makes and dates its section. Check the notes render: `scripts/release-notes X.Y.Z "$(mktemp -d)"`.
 4. **Merge it, and wait for main's CI run to be green.** The release builds Release from the cache that run keeps warm.
 5. **Rehearse** (once per release; it signs and notarizes, and publishes nothing):
    `gh workflow run release-macos.yml --ref main -f publish=false`, then approve the `release` environment on the run.
@@ -39,7 +38,8 @@ The keychain and keys are removed at the end whatever happened.
 2. The run's summary shows it within 10 minutes; if not, note why in the release's pull request.
 3. **By hand**, on a Mac with the previous version: Purlay → Check for Updates… offers X.Y.Z, and it installs and opens. First
    launch: notifications, the Dock badge and the login item behave as before (TD-014).
-4. In the next pull request that touches the Mac, open `## [X.Y.Z+1] — Unreleased` when the version moves.
+4. In the next pull request that touches the Mac, open `## [Unreleased]`, write the change under its
+   heading, and run `scripts/version set macos`.
 
 ## When it goes wrong
 

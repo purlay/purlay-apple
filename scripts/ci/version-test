@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# scripts/version against small changelogs: what each makes the next version, and what it refuses. The rules lane runs it.
+#
+#   scripts/ci/version-test
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/scripts" "$work/Config" "$work/Apps/iOS" "$work/Apps/macOS"
+cp scripts/version "$work/scripts/version"
+failed=0
+SHIPPED=$'\n## [0.4.2] — 2026-01-01\n\n### Fixed\n\n- Old.\n'
+app() { # stated version, the changelog's newest section (and the shipped one below it)
+  printf 'MARKETING_VERSION = %s\n' "$1" >"$work/Config/iOS.xcconfig"
+  printf '# Changelog\n\n%s' "$2" >"$work/Apps/iOS/CHANGELOG.md"
+  printf 'MARKETING_VERSION = 0.4.2\n' >"$work/Config/macOS.xcconfig"
+  printf '# Changelog\n%s' "$SHIPPED" >"$work/Apps/macOS/CHANGELOG.md"
+}
+is() { # description, what is wanted, what there is
+  if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: '$3', not '$2'" >&2; failed=1; fi
+}
+check() { if "$work/scripts/version" check >/dev/null 2>&1; then echo pass; else echo fail; fi; }
+stated() { sed -n 's/^MARKETING_VERSION = //p' "$work/Config/iOS.xcconfig"; }
+heading() { grep -m1 '^## ' "$work/Apps/iOS/CHANGELOG.md"; }
+
+for change in Improved Fixed Security; do
+  app 0.4.2 "## [Unreleased]"$'\n\n'"### $change"$'\n\n- A change.\n'"$SHIPPED"
+  is "$change is not yet in the version" fail "$(check)"
+  "$work/scripts/version" set ios >/dev/null
+  is "$change raises the last number" 0.4.3 "$(stated)"
+  is "$change: then the check passes" pass "$(check)"
+done
+app 0.4.3 $'## [0.4.3] — Unreleased\n\n### New\n\n- A thing.\n\n### Fixed\n\n- A change.\n'"$SHIPPED"
+is "a version left behind by something new" fail "$(check)"
+"$work/scripts/version" set ios >/dev/null
+is "New raises the middle number, the last returns to 0" 0.5.0 "$(stated)"
+"$work/scripts/version" ship ios 2026-02-03 >/dev/null
+is "a release is dated" "## [0.5.0] — 2026-02-03" "$(heading)"
+is "a released version stands" pass "$(check)"
+if "$work/scripts/version" set ios >/dev/null 2>&1; then got=pass; else got=fail; fi
+is "nothing unreleased, nothing to raise" fail "$got"
+
+app 0.4.3 $'## [0.4.3] — Unreleased\n\n### Fixed\n\n- A change.\n'"$SHIPPED"
+"$work/scripts/version" major ios >/dev/null
+is "a major version, asked for" 1.0.0 "$(stated)"
+is "a major version passes the check" pass "$(check)"
+"$work/scripts/version" ship ios 2026-02-03 >/dev/null
+is "a major version stays when it is released" "## [1.0.0] — 2026-02-03" "$(heading)"
+
+app 0.1.0 $'## [0.1.0] — Unreleased\n\n### New\n\n- The first.\n'
+is "a first release is the version stated" pass "$(check)"
+app 0.4.3 $'## [0.4.3] — Unreleased\n\n### Changed\n\n- A change.\n'"$SHIPPED"
+is "a heading the template does not have" fail "$(check)"
+app 0.4.3 $'## [0.4.3] — Unreleased\n\n- A change.\n'"$SHIPPED"
+is "a change under no heading" fail "$(check)"
+app 0.5.0 $'## [0.5.0] — Unreleased\n\n### Fixed\n\n- A.\n\n### New\n\n- B.\n'"$SHIPPED"
+is "headings out of order" fail "$(check)"
+app 0.9.0 $'## [0.9.0] — Unreleased\n\n### Fixed\n\n- A.\n'"$SHIPPED"
+is "a version picked by hand" fail "$(check)"
+exit "$failed"
