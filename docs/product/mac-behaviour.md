@@ -158,6 +158,15 @@ and each membership's grant; `AppModel.hasModule(_:)` decides what a workspace h
     the days that are full (`CalendarLayout`, REG-04), so a span is never missing from a day that could show it. A span also takes the
     first lanes of its week, so it is one bar across the week and a busy day pushes its chips to "+n more" rather than
     cutting the bar in pieces; the web puts due chips first.
+- **Reports** (server D-479, `AppModel+Reports`, `capabilities.contentReports`): a message somebody else wrote, or a person, for one
+  of the contract's reasons with a note. The sheet says who reads it before it is sent, and offers the block after. A
+  `content_reported` entry in Updates opens the workspace's reports page in the browser, where they are decided.
+- **Blocking** (server D-478, `AppModel+Blocking`, `capabilities.personBlocking`): the account's, in every workspace of the server. A
+  blocked person's message arrives without its words (`blockedSender`), so its row offers Unblock and not a way to read it. The
+  message box of a direct message with them gives way to a sentence and Unblock. The other side is told only that the
+  conversation is unavailable.
+- **Forbidden words** (server D-480, `FORBIDDEN_WORD`): the refused message names the word; Edit gives its text back, and Retry is not
+  offered, since the same text is refused again.
 - **Quiet hours** (`AppModel+QuietHours`): read and written at `/api/me/quiet-hours`, so every device holds the same.
 - **Away** (server D-257): `setAway`, and `away` on presence; away people are not shown as available. The app tells the server
   when the person uses it, so a person at the keyboard does not show as away.
