@@ -3,6 +3,7 @@ import PurlayContract
 import PurlayDesign
 import PurlayKit
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 
 /// Makes what it wraps open the card of a person: who they are, what they do, how they are, and what time it is for them.
@@ -57,7 +58,16 @@ struct PersonCard: View {
             if card?.isGuest == true {
                 Label("Guest", systemImage: "person.badge.key").font(.callout).foregroundStyle(Brand.inkMuted)
             }
-            if user.id != model.me?.user.id {
+            if model.isBlocked(user.id) {
+                Label {
+                    Text(SharedWords.blockStands)
+                } icon: {
+                    Image(systemName: "hand.raised.fill")
+                }
+                .font(.callout).foregroundStyle(Brand.inkMuted)
+                .fixedSize(horizontal: false, vertical: true)
+                UnblockButton(model: model, user: user)
+            } else if user.id != model.me?.user.id {
                 Button {
                     dismiss()
                     Task { await model.openConversation(with: [user]) }
@@ -66,10 +76,48 @@ struct PersonCard: View {
                 }
                 .purlayActionButton(.primary)
             }
+            moderation
         }
         .padding(Spacing.space4)
         .frame(width: 280, alignment: .leading)
         .task { if card == nil { await model.refreshPeople() } }
+    }
+
+    /// Telling those who decide about the person, and blocking them. Each opens over the window, so the card goes first.
+    @ViewBuilder private var moderation: some View {
+        let blocks = model.canBlock(user) && !model.isBlocked(user.id)
+        if model.canReport(user) || blocks {
+            VStack(alignment: .leading, spacing: Spacing.space1) {
+                if model.canReport(user) {
+                    Button {
+                        dismiss()
+                        model.reportTarget = .person(user)
+                    } label: {
+                        Label {
+                            Text(SharedWords.reportMenu)
+                        } icon: {
+                            Image(systemName: "flag")
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .purlayActionButton(.ghost, compact: true)
+                }
+                if blocks {
+                    Button {
+                        dismiss()
+                        model.blockTarget = user
+                    } label: {
+                        Label {
+                            Text(SharedWords.blockPerson(user.displayName)).lineLimit(1)
+                        } icon: {
+                            Image(systemName: "hand.raised")
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .purlayActionButton(.destructive, compact: true)
+                }
+            }
+        }
     }
 
     /// "14:32 · 3 h ahead of you": the person's clock, and how it stands against this Mac's.

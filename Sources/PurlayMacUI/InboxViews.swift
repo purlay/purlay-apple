@@ -227,7 +227,9 @@ private struct InboxRowView: View {
                             .lineLimit(1)
                     }
                     Group {
-                        if row.message.deletedAt == nil {
+                        if row.message.isFromBlockedPerson {
+                            Text(SharedWords.blockedMessage)
+                        } else if row.message.deletedAt == nil {
                             MessagePreview.text(row.message.content)
                         } else {
                             Text("This message was deleted.")

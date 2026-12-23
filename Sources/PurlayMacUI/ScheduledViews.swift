@@ -12,6 +12,10 @@ enum TimingActionFeedback: Equatable, View {
     case failure(String)
 
     init(_ error: any Error) {
+        if let refusal = SharedWords.sendRefusal(error as? SchedulingFailure) {
+            self = .failure(String(localized: refusal))
+            return
+        }
         switch (error as? SchedulingFailure, error as? ReminderFailure) {
         case (.temporarilyUnavailable, _): self = .schedulingUnavailable
         case (_, .temporarilyUnavailable): self = .remindersUnavailable
@@ -335,7 +339,14 @@ private struct ScheduledRow: View {
                     .font(.caption)
                     .foregroundStyle(Brand.inkMuted)
             }
-            if message.state == .failed,
+            if message.state == .failed, let refusal = SharedWords.scheduledRefusal(message.failureCode) {
+                Label {
+                    Text(refusal)
+                } icon: {
+                    Image(systemName: "hand.raised")
+                }
+                .font(.caption).foregroundStyle(Brand.dangerText)
+            } else if message.state == .failed,
                 message.failureCode.map(ErrorCode.init(rawValue:)) == .onlyAdminsPost
             {
                 Label(

@@ -755,6 +755,10 @@ private struct MainSheets: ViewModifier {
                 }
             }
             .modifier(MessageDeletionDialog(model: model))
+            .modifier(BlockDialog(model: model, person: Binding(get: { model.blockTarget }, set: { model.blockTarget = $0 })))
+            .sheet(item: Binding(get: { model.reportTarget }, set: { model.reportTarget = $0 })) { target in
+                ReportSheet(model: model, target: target)
+            }
             .confirmationDialog(
                 "Leave this channel?", isPresented: Binding(get: { leaving != nil }, set: { if !$0 { leaving = nil } }),
                 presenting: leaving
@@ -926,7 +930,7 @@ struct ChannelView: View {
                     ForEach(model.selectedPending) { pending in
                         PendingRow(
                             pending: pending, me: model.me?.user, retry: { model.retry(pending.id) },
-                            discard: { model.discard(pending.id) }
+                            discard: { model.discard(pending.id) }, edit: { model.editUnsent(pending.id) }
                         )
                         .id("pending-" + pending.id.value)
                     }
@@ -1017,7 +1021,9 @@ struct ChannelView: View {
             }
             .safeAreaBar(edge: .bottom) {
                 // An announcement channel's feed is its owners' and admins'; a thread stays everybody's (D-243).
-                if model.canPostRoot(in: channel.id) {
+                if let blocked = model.blockedPeer(in: channel.id) {
+                    BlockedConversationNote(model: model, user: blocked)
+                } else if model.canPostRoot(in: channel.id) {
                     ComposerView(model: model, channel: channel.id, placeholder: placeholder)
                         .environment(\.composerRowLimit, rowLimit)
                         .id(channel.id)
@@ -1180,6 +1186,8 @@ struct PendingRow: View {
     var me: CurrentUser?
     let retry: () -> Void
     let discard: () -> Void
+    /// Gives the words back to the box they were written in, to be changed.
+    let edit: () -> Void
     @State private var confirmingDiscard = false
 
     var body: some View {
@@ -1218,8 +1226,13 @@ struct PendingRow: View {
                     HStack(spacing: Spacing.space3) {
                         Label(failureText, systemImage: "exclamationmark.circle")
                             .typeStyle(Typography.caption).foregroundStyle(Colors.dangerText.style)
-                        Button("Retry", action: retry)
-                            .purlayActionButton(.secondary, compact: true)
+                        if editable {
+                            Button("Edit", action: edit)
+                                .purlayActionButton(.secondary, compact: true)
+                        } else if retryable {
+                            Button("Retry", action: retry)
+                                .purlayActionButton(.secondary, compact: true)
+                        }
                         Button("Delete", role: .destructive) { confirmingDiscard = true }
                             .purlayActionButton(.destructive, compact: true)
                     }
@@ -1232,7 +1245,7 @@ struct PendingRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityActions {
             if pending.delivery == .failed {
-                Button("Retry", action: retry)
+                if editable { Button("Edit", action: edit) } else if retryable { Button("Retry", action: retry) }
                 Button("Delete") { confirmingDiscard = true }
             }
         }
@@ -1247,8 +1260,13 @@ struct PendingRow: View {
         }
     }
 
+    /// The words are what was refused, so changing them is what helps; the same words sent again would be refused again.
+    private var editable: Bool { if case .forbiddenWord? = pending.reason { true } else { false } }
+    private var retryable: Bool { pending.reason?.canRetry != false }
+
     /// Its words say it goes on its own when the connection is back, where that is true (UX §8).
     private var failureText: String {
+        if let refusal = SharedWords.sendRefusal(pending.reason) { return String(localized: refusal) }
         switch pending.reason {
         case .network: return String(localized: "Not sent. It will send when you're back online.")
         case .timeout:

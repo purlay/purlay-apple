@@ -186,7 +186,10 @@ struct MessageRow: View {
     }
 
     @ViewBuilder private var content: some View {
-        if deleted {
+        // Asked first: the server fills `deletedAt` there too, for apps that do not know what a block is.
+        if message.isFromBlockedPerson {
+            BlockedMessageNote(model: model, sender: message.sender)
+        } else if deleted {
             Text(message.hiddenForMe == true ? "You deleted this message." : "This message was deleted.")
                 .typeStyle(Typography.body)
                 .italic()
@@ -296,6 +299,7 @@ struct MessageRow: View {
             if model.canDeleteForMe(message) || model.canDeleteForEveryone(message) {
                 Button("Delete…", systemImage: "trash", role: .destructive) { model.deletionTarget = message }
             }
+            ModerationMenuItems(message: message, model: model)
         }
     }
 
@@ -332,6 +336,7 @@ struct MessageRow: View {
             if model.canDeleteForMe(message) || model.canDeleteForEveryone(message) {
                 Button("Delete") { model.deletionTarget = message }
             }
+            ModerationMenuItems(message: message, model: model)
         }
     }
 }
