@@ -1,8 +1,9 @@
+#if os(macOS)
 import PurlayTokens
 import SwiftUI
 import WebKit
 
-/// Reusable in-app web viewer sheet with Back/Forward/Reload controls, load progress bar, and one-click external browser handoff.
+/// The Mac's in-app web viewer sheet with Back/Forward/Reload controls, load progress bar, and one-click external browser handoff.
 public struct PurlayInAppBrowserSheet: View {
     private let initialURL: URL
     private let fallbackTitle: String?
@@ -17,7 +18,6 @@ public struct PurlayInAppBrowserSheet: View {
     @State private var controller = WebController()
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     public init(
         url: URL,
@@ -54,14 +54,6 @@ public struct PurlayInAppBrowserSheet: View {
     private var displayHost: String {
         let active = controller.currentURL ?? initialURL
         return active.host(percentEncoded: false) ?? active.absoluteString
-    }
-
-    private var usesCompactBar: Bool {
-        #if os(iOS)
-        horizontalSizeClass == .compact
-        #else
-        false
-        #endif
     }
 
     private var isHTTPS: Bool {
@@ -119,16 +111,10 @@ public struct PurlayInAppBrowserSheet: View {
                     .allowsHitTesting(false)
                 }
             }
-
-            if usesCompactBar {
-                compactBottomBar
-            }
         }
         .background(Brand.surface100)
-        #if os(macOS)
         .frame(minWidth: 880, idealWidth: 960, minHeight: 620, idealHeight: 680)
         .onExitCommand(perform: onClose)
-        #endif
     }
 
     private var navigationButtons: some View {
@@ -163,9 +149,7 @@ public struct PurlayInAppBrowserSheet: View {
 
     private var headerBar: some View {
         HStack(spacing: Spacing.space2) {
-            if !usesCompactBar {
-                navigationButtons
-            }
+            navigationButtons
 
             HStack(spacing: Spacing.space1_5) {
                 Image(systemName: isHTTPS ? "lock.fill" : "globe")
@@ -194,16 +178,14 @@ public struct PurlayInAppBrowserSheet: View {
                     .allowsHitTesting(false)
             }
 
-            if !usesCompactBar {
-                Button(action: onOpenInBrowser) {
-                    Label {
-                        openInBrowserLabel
-                    } icon: {
-                        Image(systemName: "safari")
-                    }
+            Button(action: onOpenInBrowser) {
+                Label {
+                    openInBrowserLabel
+                } icon: {
+                    Image(systemName: "safari")
                 }
-                .purlayActionButton(.secondary, compact: true, shape: .capsule)
             }
+            .purlayActionButton(.secondary, compact: true, shape: .capsule)
 
             Button(action: onClose) {
                 Label {
@@ -219,29 +201,6 @@ public struct PurlayInAppBrowserSheet: View {
         .padding(.vertical, Spacing.space2_5)
         .background(Brand.workSurface)
         .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(Brand.hairline(contrast))
-                .frame(height: Stroke.strokeHairline)
-        }
-    }
-
-    private var compactBottomBar: some View {
-        HStack(spacing: Spacing.space2) {
-            navigationButtons
-            Spacer(minLength: Spacing.space2)
-            Button(action: onOpenInBrowser) {
-                Label {
-                    openInBrowserLabel
-                } icon: {
-                    Image(systemName: "safari")
-                }
-            }
-            .purlayActionButton(.secondary, compact: true, shape: .capsule)
-        }
-        .padding(.horizontal, Spacing.space3)
-        .padding(.vertical, Spacing.space2)
-        .background(Brand.workSurface)
-        .overlay(alignment: .top) {
             Rectangle()
                 .fill(Brand.hairline(contrast))
                 .frame(height: Stroke.strokeHairline)
@@ -359,7 +318,6 @@ private final class WebController: NSObject, WKNavigationDelegate {
     }
 }
 
-#if os(macOS)
 private struct WebViewContainer: NSViewRepresentable {
     let initialURL: URL
     let controller: WebController
@@ -373,24 +331,6 @@ private struct WebViewContainer: NSViewRepresentable {
 
     func updateNSView(_ nsView: WKWebView, context: Context) {
         controller.attach(nsView, initialURL: initialURL)
-    }
-}
-#else
-private struct WebViewContainer: UIViewRepresentable {
-    let initialURL: URL
-    let controller: WebController
-
-    func makeUIView(context: Context) -> WKWebView {
-        let webView = WKWebView()
-        webView.isOpaque = false
-        webView.backgroundColor = .clear
-        webView.scrollView.backgroundColor = .clear
-        controller.attach(webView, initialURL: initialURL)
-        return webView
-    }
-
-    func updateUIView(_ uiView: WKWebView, context: Context) {
-        controller.attach(uiView, initialURL: initialURL)
     }
 }
 #endif
