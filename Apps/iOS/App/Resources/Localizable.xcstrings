@@ -2829,6 +2829,16 @@
           }
         }
       }
+    },
+    "This cannot be undone. Your profile, email address, sign-ins, devices and saved items are removed. Messages you wrote stay in their conversations, shown as written by a deleted user.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu işlem geri alınamaz. Profiliniz, e-posta adresiniz, oturumlarınız, cihazlarınız ve kaydettikleriniz kaldırılır. Yazdığınız mesajlar sohbetlerde kalır ve silinmiş bir kullanıcıya ait görünür."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

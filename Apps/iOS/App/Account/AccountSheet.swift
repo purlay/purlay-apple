@@ -659,12 +659,24 @@ struct AccountSheet: View {
 
 private struct ProfileEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let model: AppModel
 
     @State private var displayName = ""
     @State private var title = ""
     @State private var status = ""
     @State private var saving = false
+
+    /// A field that keeps its name once it is filled in; the placeholder alone left three unnamed lines.
+    private func field(_ name: LocalizedStringResource, text: Binding<String>) -> some View {
+        LabeledContent {
+            TextField(text: text) { Text(name) }
+                .labelsHidden()
+                .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
+        } label: {
+            Text(name)
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -680,10 +692,10 @@ private struct ProfileEditorSheet: View {
                             .font(.footnote)
                             .foregroundStyle(Brand.inkMuted)
                     } else {
-                        TextField(text: $displayName) { Text(Words.displayName) }
+                        field(Words.displayName, text: $displayName)
                     }
-                    TextField(text: $title) { Text(Words.jobTitle) }
-                    TextField(text: $status) { Text(Words.statusMessage) }
+                    field(Words.jobTitle, text: $title)
+                    field(Words.statusMessage, text: $status)
                 }
                 .listRowBackground(Brand.surface100)
             }
@@ -887,6 +899,8 @@ private struct EraseAccountSheet: View {
                         }
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
+                    } footer: {
+                        Text(Words.eraseConsequences)
                     }
                     .listRowBackground(Brand.surface100)
                 }
