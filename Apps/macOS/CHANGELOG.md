@@ -2,22 +2,25 @@
 
 User-facing changes to Purlay for macOS. Releases require macOS 26 or later.
 
-## [0.4.0] — Unreleased
+## [0.4.0] — 2026-12-23
 
 **Coming from 0.3.1 or earlier? Download this version once by hand:** those versions cannot install it as an update. Later
 versions arrive by themselves.
 
 ### New
 
-- **Server 0.16.0.** Projects gain **Timeline** and **Calendar** views beside List and Board; Board columns take a
+- **Projects** has an Overview with each project's progress and health, My Work in four planning groups, items that are in no
+  project yet, and a List and a Board in three densities. An item opens beside the page.
+- Projects has **Timeline** and **Calendar** views as well; Board columns take a
   work-in-progress limit (soft or hard) from their menu; items carry a start day; My Work shows what you finished lately;
   the List sorts by several columns and picks its fields.
 - **Quiet Hours** in Settings ▸ Notifications, kept by the server for every device.
 - The sidebar's places are Inbox, Search, Mentions and Saved, then Open Questions, Drafts, Reminders and Scheduled. ⌘K finds
   projects by name and work items by key. Projects has its own toolbar and title, and Go ▸ Chat returns.
 - VoiceOver can press every sidebar place.
-- **Projects module (0.10.2).** Full Overview (KPI cards & health tracking), My Work (4 planning buckets with bulk move), No Project triage, Project List & 6-tone Kanban Board views with 3 card densities, and a right-hand Work Item Inspector injected via shared `FeatureProjects`.
-- **macOS Liquid Glass & tonal-depth redesign.** Redesigned left rail with Workspace Header Card, Chat/Projects segmented mode switcher, `⌘K` Quick Jump pill, Floating User Footer Card, elevated conversation canvas (`Brand.canvas`) with clickable `PRJ-12` work item chips, floating hover `ActionBar`, and floating glass `Composer`.
+- **A new look.** The sidebar starts with your workspace, the Chat and Projects switch and the search field (⌘K), and ends with
+  your account. The conversation and its message box stand a tone apart, actions appear on the message under the pointer, and a
+  work item's key in a message, such as PRJ-12, opens the item.
 - **Workspace Time Zone setting** in Workspace Settings.
 - **Forward a message** to another channel or conversation, with a note if you want one, from its menu. It is sent as your
   own message with the original's link, as the web app does.
@@ -67,7 +70,7 @@ versions arrive by themselves.
 - In Turkish, a question or an incident that is open says "Açık"; it said "Aç", as a button does.
 - A channel's name no longer shows its hash twice at the top of the conversation and in the channel's details.
 - Message search's opening words are in the middle of the panel, and a row's actions are three dots with no arrow beside them.
-- Turkish speaks to you formally ("siz") throughout, and uses the web's names: Thread, Deep Work, Misafir and Bitti.
+- Turkish speaks to you formally ("siz") throughout.
 - A session the server ends, or one that expires, no longer removes a newer sign-in another workspace kept meanwhile: only
   its own entry leaves the Keychain.
 - After going to a search result, the conversation can return to the present (**Jump to Present**), new messages reach it
@@ -90,6 +93,10 @@ versions arrive by themselves.
 - Keep saved messages and the Add Bookmark form open when their Chat action is temporarily unavailable during a rollout.
 - The Schedule and Remind Me sheets stay open, with what you set, and say the action is temporarily unavailable instead of
   failing; a scheduled message being edited keeps its changes through a refresh.
+
+### Security
+
+- The part of Purlay that installs updates is newer and handles a damaged update more strictly (Sparkle 2.11.1).
 
 ## [0.3.1] — 2026-11-27
 
