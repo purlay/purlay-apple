@@ -6,8 +6,8 @@ or by policy; and if the private key is lost, Macs can only be moved by a releas
 ([lost-maintainer-access.md](lost-maintainer-access.md)).
 
 **The key in use** was made on 2026-12-23: its keychain account is `purlay-2026`, and it is in the signing image
-([signing-credentials.md](signing-credentials.md)) and the `release` environment. The private key before it was lost, so no
-transition release could be signed. A Mac with 0.3.1 or earlier cannot install an update signed with this key: its owner downloads
+([signing-credentials.md](signing-credentials.md)) and the `release` environment. The private key before it was not
+found, so no transition release could be signed. A Mac with 0.3.1 or earlier cannot install an update signed with this key: its owner downloads
 0.4.0 once by hand, and updates come by themselves from then on.
 
 1. **Make the new key** on the owner's Mac, with Sparkle's tools (in a Mac Release build's DerivedData:

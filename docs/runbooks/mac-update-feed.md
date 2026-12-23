@@ -35,7 +35,7 @@ Cloudflare (1.2), *Enforce HTTPS* once the certificate is issued, and the releas
 
 ## 3. Macs with 0.3.1 or earlier
 
-They cannot be moved by an update. The feed they read, in purlay-macos, answers 404, and the private key their app trusts was lost
+They cannot be moved by an update. The feed they read, in purlay-macos, answers 404, and the private key their app trusts was not found
 ([rotate-sparkle-key.md](rotate-sparkle-key.md)). Their owners download 0.4.0 once from this repository's releases; it reads the
 stable feed, and every later version reaches them by itself. Say so at the top of 0.4.0's release notes.
 
