@@ -175,6 +175,12 @@ struct ScheduledMessagesView: View {
                 }
                 .font(.caption.weight(.medium))
                 .foregroundStyle(scheduled.state == .failed ? Brand.dangerText : Brand.accentText)
+
+                if scheduled.state == .failed, let refusal = SharedWords.scheduledRefusal(scheduled.failureCode) {
+                    Text(refusal)
+                        .font(.caption)
+                        .foregroundStyle(Brand.dangerText)
+                }
             }
             .frame(maxWidth: .infinity, minHeight: Size.sizeTouch, alignment: .leading)
             .separatorFromRowLeadingEdge()
@@ -186,6 +192,11 @@ struct ScheduledMessagesView: View {
         .disabled(busyID == scheduled.id)
     }
 
+    /// A refusal about the words or the person is said in the app's own language.
+    private static func words(for error: any Error) -> String {
+        SharedWords.sendRefusal(error as? SchedulingFailure).map { String(localized: $0) } ?? error.localizedDescription
+    }
+
     private func sendNow(_ scheduled: ScheduledMessage) {
         Task {
             busyID = scheduled.id
@@ -194,7 +205,7 @@ struct ScheduledMessagesView: View {
             do {
                 try await model.sendScheduledNow(scheduled)
             } catch {
-                errorText = error.localizedDescription
+                errorText = Self.words(for: error)
             }
         }
     }
@@ -207,7 +218,7 @@ struct ScheduledMessagesView: View {
             do {
                 try await model.cancelScheduled(scheduled)
             } catch {
-                errorText = error.localizedDescription
+                errorText = Self.words(for: error)
             }
         }
     }

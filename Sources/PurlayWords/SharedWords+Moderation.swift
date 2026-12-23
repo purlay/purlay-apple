@@ -108,6 +108,9 @@ extension SharedWords {
         }
     }
 
+    /// The reports that wait, in the inbox of somebody who decides on them.
+    public static let reports = LocalizedStringResource("Reports", bundle: .module)
+
     /// An update in the inbox of somebody who decides on reports. The name is whoever reported.
     public static func reported(person: Bool, by name: String) -> LocalizedStringResource {
         person
@@ -159,7 +162,7 @@ extension SharedWords {
             blockDetail, block, unblock, blockStands, blockedMessage, blockedConversation, blockedPeople,
             blockedPeopleNone, blockedPeopleHint, blockedPeopleFailed, blockedPeopleLoading, reportMenu,
             reportMessageTitle, reportMessageReaders, reportPersonReaders, reportQuestion, reportNote, sendReport,
-            reportSent, conversationUnavailable,
+            reportSent, reports, conversationUnavailable,
         ] + ReportReason.known.map(reportReason)
         + [ReportSending.limit, .gone, .failed].compactMap(reportProblem)
 }

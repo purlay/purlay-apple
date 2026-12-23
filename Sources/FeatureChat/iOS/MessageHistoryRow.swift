@@ -2,6 +2,7 @@ import PurlayContract
 import PurlayDesign
 import PurlayKit
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 
 #if canImport(UIKit)
@@ -27,12 +28,15 @@ struct MessageHistoryRow: View {
     @State private var showingForward = false
     @State private var showingPersonCard = false
     @State private var reminderError: String?
+    @State private var reporting: ReportTarget?
+    @State private var blocking: User?
 
     private static let quickReactions = ["👍", "🚀", "👀", "🎉", "❤️"]
 
     /// Whether this message's body can be displayed to the current viewer (`FeatureChatTests` contract).
     static func canShowBody(_ message: Message) -> Bool {
-        message.deletedAt == nil && message.historyHidden != true && message.hiddenForMe != true
+        !message.isFromBlockedPerson && message.deletedAt == nil && message.historyHidden != true
+            && message.hiddenForMe != true
     }
 
     private var visibleBody: Bool { Self.canShowBody(message) }
@@ -97,6 +101,8 @@ struct MessageHistoryRow: View {
                     if let event = message.githubEvent {
                         gitHubEventView(event)
                     }
+                } else if message.isFromBlockedPerson {
+                    blockedNote
                 } else {
                     Text(words.messageUnavailable)
                         .font(.body)
@@ -316,8 +322,14 @@ struct MessageHistoryRow: View {
                         }
                     }
                 }
+
+                moderationItems
             }
         }
+        .sheet(item: $reporting) { target in
+            ReportSheet(model: model, target: target)
+        }
+        .blockQuestion(model: model, person: $blocking)
         .sheet(isPresented: $showingEmojiPicker) {
             let mine = Set(
                 message.reactions.filter { reaction in
@@ -365,6 +377,68 @@ struct MessageHistoryRow: View {
         #else
         .sensoryFeedback(.selection, trigger: reactionTrigger)
         #endif
+    }
+
+    /// What somebody else wrote can be told to those who decide, and its author blocked.
+    @ViewBuilder
+    private var moderationItems: some View {
+        let author = model.blockable(message)
+        if model.canReport(message) || author != nil {
+            Divider()
+        }
+        if model.canReport(message) {
+            Button {
+                reporting = .message(message)
+            } label: {
+                Label {
+                    Text(SharedWords.reportMenu)
+                } icon: {
+                    Image(systemName: "flag")
+                }
+            }
+            .accessibilityIdentifier("chat.message.report")
+        }
+        if let author {
+            Button(role: .destructive) {
+                blocking = author
+            } label: {
+                Label {
+                    Text(SharedWords.blockPerson(author.displayName))
+                } icon: {
+                    Image(systemName: "hand.raised")
+                }
+            }
+            .accessibilityIdentifier("chat.message.block")
+        }
+    }
+
+    /// In the place of the words of somebody the person blocks, with the way to see them again: the server keeps the words back
+    /// while the block stands, so there is nothing here to unfold.
+    private var blockedNote: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.space3) {
+                blockedWords.lineLimit(1)
+                unblockButton
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                blockedWords
+                unblockButton
+            }
+        }
+    }
+
+    private var blockedWords: some View {
+        Text(SharedWords.blockedMessage)
+            .font(.body)
+            .italic()
+            .foregroundStyle(Brand.subtleInk(contrast))
+    }
+
+    @ViewBuilder
+    private var unblockButton: some View {
+        if let sender = message.sender {
+            UnblockButton(model: model, user: sender)
+        }
     }
 
     /// Who and when: on one line while the name fits beside the time, and the name above where it does not (a long name,

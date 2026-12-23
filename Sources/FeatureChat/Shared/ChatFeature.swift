@@ -133,6 +133,7 @@ struct ChatScope {
 
     func canPost(in id: Uuid) -> Bool {
         channel(id) != nil && model.selectedChannel == id && model.canPostRoot(in: id)
+            && model.blockedPeer(in: id) == nil
     }
 
     func channel(_ id: Uuid) -> Channel? {

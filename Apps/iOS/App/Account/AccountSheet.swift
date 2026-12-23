@@ -1,3 +1,4 @@
+import FeatureChat
 import PurlayContract
 import PurlayDesign
 import PurlayKit
@@ -18,6 +19,7 @@ struct AccountSheet: View {
 
     @State private var showingProfileEditor = false
     @State private var showingDevices = false
+    @State private var showingBlockedPeople = false
     @State private var showingEraseAccount = false
     @State private var showingTimeZonePicker = false
     @State private var confirmingSignOutChoice = false
@@ -77,6 +79,9 @@ struct AccountSheet: View {
             }
             .sheet(isPresented: $showingDevices) {
                 DevicesSheet(model: model)
+            }
+            .sheet(isPresented: $showingBlockedPeople) {
+                BlockedPeopleSheet(model: model)
             }
             .sheet(isPresented: $showingEraseAccount) {
                 EraseAccountSheet(model: model)
@@ -500,6 +505,19 @@ struct AccountSheet: View {
                 } icon: {
                     Image(systemName: "laptopcomputer.and.iphone")
                 }
+            }
+
+            if model.supportsBlocking {
+                Button {
+                    showingBlockedPeople = true
+                } label: {
+                    Label {
+                        Text(SharedWords.blockedPeople)
+                    } icon: {
+                        Image(systemName: "hand.raised")
+                    }
+                }
+                .accessibilityIdentifier("account.blockedPeople")
             }
 
             if let url = model.webURL(.account) {

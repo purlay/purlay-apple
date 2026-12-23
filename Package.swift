@@ -47,7 +47,9 @@ let package = Package(
         // Today's Mac screens, moved into features one by one.
         module("PurlayMacUI", ["PurlayKit", "PurlayContract", "PurlayTokens", "PurlayWords", "PurlayDesign"]),
         // The chat module's screens: the workspace's channels and their feeds.
-        module("FeatureChat", ["PurlayModuleAPI", "PurlayKit", "PurlayContract", "PurlayTokens", "PurlayDesign"]),
+        module(
+            "FeatureChat",
+            ["PurlayModuleAPI", "PurlayKit", "PurlayContract", "PurlayTokens", "PurlayDesign", "PurlayWords"]),
         // The projects module's screens: overview, My Work, unassigned triage, projects, and work-item detail.
         module(
             "FeatureProjects",

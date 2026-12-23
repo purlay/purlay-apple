@@ -2,6 +2,7 @@ import PurlayContract
 import PurlayDesign
 import PurlayKit
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 
 public struct ScheduleMessageSheet: View {
@@ -208,7 +209,9 @@ public struct ScheduleMessageSheet: View {
             completed()
             dismiss()
         } catch {
-            errorText = error.localizedDescription
+            errorText =
+                SharedWords.sendRefusal(error as? SchedulingFailure).map { String(localized: $0) }
+                ?? error.localizedDescription
         }
     }
 }
