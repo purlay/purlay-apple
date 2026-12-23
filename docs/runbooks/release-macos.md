@@ -1,7 +1,7 @@
 # Release the Mac app
 
 A release is a `macos/vX.Y.Z` tag on a commit that passed CI on main; `release-macos.yml` does the rest in about 4–6 minutes (a notarization that takes Apple longer is waited for up to 30 minutes; the job stops at 40) once
-the owner approves the `release` environment. Nothing is signed on a person's Mac. Background: [releasing.md](../development/releasing.md).
+the owner approves the `release` environment. No release is signed on a person's Mac. Background: [releasing.md](../development/releasing.md).
 
 ## Before tagging
 

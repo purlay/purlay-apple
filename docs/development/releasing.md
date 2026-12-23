@@ -17,7 +17,7 @@ CI already passed.
 ## Versions, changelogs and build numbers
 
 - A version is raised in the pull request that starts it: `MARKETING_VERSION` and a `## [X.Y.Z] — Unreleased` section in the
-  changelog together. `scripts/ci/changelog-versions` (in CI's `changes` job) refuses a version with no section.
+  changelog together. `scripts/ci/changelog-versions` (in CI's `changes` job) refuses a version with no section, and Mac notes that cannot be published.
 - At release, the section's "Unreleased" becomes the date (`## [X.Y.Z] — YYYY-MM-DD`). The Mac's notes accept only paragraphs,
   level-three headings, bullets and bold text; check them with `scripts/release-notes X.Y.Z "$(mktemp -d)"`.
 - The build number is the commit count at the tagged commit (`scripts/build-number`), the same for both apps, and always above
