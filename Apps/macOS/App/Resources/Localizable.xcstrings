@@ -1115,16 +1115,6 @@
         }
       }
     },
-    "Add": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ekle"
-          }
-        }
-      }
-    },
     "Add Bookmark": {
       "localizations": {
         "tr": {

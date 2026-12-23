@@ -2,6 +2,12 @@
 
 User-facing changes to Purlay for macOS. Releases require macOS 26 or later.
 
+## [0.4.1] — Unreleased
+
+### Fixed
+
+- In Turkish, the reaction picker names its groups of emoji in Turkish.
+
 ## [0.4.0] — 2026-12-23
 
 **Coming from 0.3.1 or earlier? Download this version once by hand:** those versions cannot install it as an update. Later

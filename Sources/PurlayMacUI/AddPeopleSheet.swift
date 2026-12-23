@@ -60,7 +60,7 @@ struct AddPeopleSheet: View {
                 Button(SharedWords.cancel, role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
                     .purlayActionButton(.secondary)
-                Button("Add") { Task { await add() } }
+                Button(action: { Task { await add() } }, label: { Text(SharedWords.add) })
                     .keyboardShortcut(.defaultAction)
                     .purlayActionButton(.primary)
                     .disabled(chosen.isEmpty || busy)
