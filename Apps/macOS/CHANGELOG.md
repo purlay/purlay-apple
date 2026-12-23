@@ -63,6 +63,7 @@ versions arrive by themselves.
 
 - The toolbar's New and Deep Work buttons are the system's own: round instead of upright ovals, with symbols the
   size of the others', and dimmed with the window.
+- In Turkish, a question or an incident that is open says "Açık"; it said "Aç", as a button does.
 - A channel's name no longer shows its hash twice at the top of the conversation and in the channel's details.
 - Message search's opening words are in the middle of the panel, and a row's actions are three dots with no arrow beside them.
 - Turkish speaks to you formally ("siz") throughout, and uses the web's names: Thread, Deep Work, Misafir and Bitti.

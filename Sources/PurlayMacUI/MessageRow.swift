@@ -636,7 +636,7 @@ private struct ThreadAffordance: View {
                     Label("Resolved by \(resolvedBy.displayName)", systemImage: "checkmark.circle.fill")
                         .foregroundStyle(Colors.successText.style)
                 } else {
-                    Label("Open", systemImage: "circle")
+                    Label(SharedWords.stateOpen, systemImage: "circle")
                 }
                 Text("·")
                 Text(SharedWords.replies(summary.replyCount))

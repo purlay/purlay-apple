@@ -22,7 +22,7 @@ extension ChannelIncident {
         switch status {
         case .investigating: String(localized: SharedWords.incidentInvestigating)
         case .mitigating: String(localized: SharedWords.incidentMitigating)
-        case .unknown: String(localized: "Open")
+        case .unknown: String(localized: SharedWords.stateOpen)
         }
     }
 

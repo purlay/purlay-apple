@@ -4,6 +4,7 @@ import PurlayContract
 import PurlayDesign
 import PurlayKit
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 
 extension Words {
@@ -26,7 +27,7 @@ extension Words {
         if let sender = model.workspacePeople.first(where: { $0.id == sender }) { parts.append(sender.displayName) }
         guard let filters else { return parts }
         switch filters.status {
-        case .open?: parts.append(String(localized: "Open"))
+        case .open?: parts.append(String(localized: SharedWords.stateOpen))
         case .resolved?: parts.append(String(localized: "Resolved"))
         case .unknown(let value)?: parts.append(value)
         case nil: break
@@ -88,7 +89,7 @@ struct SearchFiltersPopover: View {
                 selection: Binding(get: { filters.status }, set: { status in change { $0.status = status } })
             ) {
                 Text("Any status").tag(nil as SearchFilters.Status?)
-                Text("Open").tag(Optional(SearchFilters.Status.open))
+                Text(SharedWords.stateOpen).tag(Optional(SearchFilters.Status.open))
                 Text("Resolved").tag(Optional(SearchFilters.Status.resolved))
             }
             Picker(
