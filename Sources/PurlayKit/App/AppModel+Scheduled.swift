@@ -19,7 +19,7 @@ public enum SchedulingFailure: Error, LocalizedError, Equatable {
         case .access: "This conversation or message is no longer available to you."
         case .failed: "The change could not be confirmed. Check your connection and try again."
         case .sessionChanged: "The account changed. Open this action again in the current account."
-        // Said by `EngineWords.sendRefusal` in the app's own language; this is what a log reads.
+        // Said by `SharedWords.sendRefusal` in the app's own language; this is what a log reads.
         case .personBlocked: "The person blocks whom this is to."
         case .conversationUnavailable: "The person this is to cannot receive messages."
         case .forbiddenWord: "The workspace does not allow a word of this message."

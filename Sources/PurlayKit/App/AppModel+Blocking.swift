@@ -32,7 +32,8 @@ extension AppModel {
     /// The other person of a conversation of two, while the person blocks them: nothing can be written there, and the place of the
     /// message box says so. In a larger conversation they read each other's words, minus theirs.
     public func blockedPeer(in channel: Uuid) -> User? {
-        guard supportsBlocking, let channel = chat.channels[channel], channel.type == .directMessage, channel.peers.count == 1,
+        guard supportsBlocking, let channel = chat.channels[channel], channel.type == .directMessage,
+            channel.peers.count == 1,
             let peer = channel.peers.first, isBlocked(peer.id)
         else { return nil }
         return peer

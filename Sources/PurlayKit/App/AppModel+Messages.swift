@@ -202,7 +202,9 @@ extension AppModel {
         guard let message = pending.first(where: { $0.id == id && $0.delivery == .failed }), let engine else { return }
         let place = Place(channel: message.channelID, parent: message.parentID)
         let held = uploadsByPlace[place] ?? []
-        let back = message.attachments.map { Upload(id: $0.id, name: $0.fileName, size: $0.sizeBytes, state: .done($0)) }
+        let back = message.attachments.map {
+            Upload(id: $0.id, name: $0.fileName, size: $0.sizeBytes, state: .done($0))
+        }
         let files = back.filter { upload in !held.contains { $0.id == upload.id } } + held
         if !files.isEmpty { uploadsByPlace[place] = files }
         // Asked for twice before the box took the first: both are kept.

@@ -158,7 +158,9 @@ struct ForbiddenWordTests {
         #expect(SendFailure.timeout.canRetry && SendFailure.code(.rateLimited).canRetry)
     }
 
-    private func refused(_ content: String, attachments: [PurlayContract.Attachment] = []) async throws -> (ModelHarness, Uuid) {
+    private func refused(_ content: String, attachments: [PurlayContract.Attachment] = []) async throws -> (
+        ModelHarness, Uuid
+    ) {
         let h = ModelHarness()
         await h.signedIn()
         await h.model.open(channelID)
