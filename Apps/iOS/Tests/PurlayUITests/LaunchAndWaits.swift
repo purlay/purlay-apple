@@ -54,8 +54,10 @@ extension XCUIApplication {
         _ element: XCUIElement, within limit: TimeInterval = Wait.screen, _ problem: String,
         file: StaticString = #filePath, line: UInt = #line
     ) {
+        // Asked first: `waitForExistence` takes a second before its first look, even for an element that is there.
+        if element.exists { return }
         let start = Date.now
-        guard !element.waitForExistence(timeout: limit) else { return }
+        if element.waitForExistence(timeout: limit) { return }
         let waited = Int(Date.now.timeIntervalSince(start))
         XCTFail("\(problem); after \(waited) s \(whatIsOnTheScreen)", file: file, line: line)
     }

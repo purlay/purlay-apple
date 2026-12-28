@@ -30,8 +30,11 @@ final class ModerationUITests: XCTestCase {
         _ identifier: String, inMenu: Bool = false, file: StaticString = #filePath, line: UInt = #line
     ) {
         let found = element(identifier)
-        if !found.waitForExistence(timeout: Wait.absence) || !found.isHittable {
-            for _ in 0..<8 where !(found.exists && found.isHittable) { scrollOn(menu: inMenu) }
+        if !(found.exists || found.waitForExistence(timeout: Wait.absence)) || !found.isHittable {
+            for _ in 0..<8 {
+                if found.exists && found.isHittable { break }
+                scrollOn(menu: inMenu)
+            }
         }
         app.expect(found, "no \(identifier)", file: file, line: line)
         found.tap()
