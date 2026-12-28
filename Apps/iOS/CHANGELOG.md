@@ -110,6 +110,7 @@ land, headed "Unreleased" until it ships, under New, Improved, Fixed or Security
 
 ### Fixed
 
+- A scheduled message with a word your workspace does not allow says that this is why it was not sent.
 - On iPad, VoiceOver and Switch Control reach your account at the foot of the sidebar.
 - In Turkish, the reaction picker names its groups of emoji in Turkish, and the button that adds a bookmark says Ekle.
 - In Turkish, a reminder or a scheduled message that fails, and a list that does not load, say why in Turkish.

@@ -510,6 +510,24 @@ extension SnapshotTests {
             named: "forbidden-word")
     }
 
+    @Test("a scheduled message refused for a forbidden word says so")
+    func scheduledForbiddenWord() throws {
+        let m = workspaceWindow()
+        let now = Timestamp(Date())
+        m.scheduledItems = [
+            ScheduledMessage(
+                attachments: [], channelId: Uuid("00000000-0000-4000-8000-0000000000c1")!,
+                content: "Where is the darn report?", createdAt: now, failureCode: "FORBIDDEN_WORD",
+                id: Uuid("00000000-0000-4000-8000-0000000000f3")!, parentId: nil, sendAt: now, sentMessageId: nil,
+                state: .failed, updatedAt: now)
+        ]
+        for dark in [true, false] {
+            _ = try draw(
+                sheet(ScheduledSheet(model: m)).environment(\.locale, Locale(identifier: "tr")), width: 600,
+                height: 300, dark: dark, named: "scheduled-forbidden-word-tr")
+        }
+    }
+
     @Test("the thread's message box keeps every control whole at the inspector's widths")
     func threadComposerWidths() throws {
         let m = workspaceWindow()

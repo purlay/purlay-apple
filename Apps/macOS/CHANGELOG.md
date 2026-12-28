@@ -19,6 +19,7 @@ User-facing changes to Purlay for macOS. Releases require macOS 26 or later.
 - In Turkish, the reaction picker names its groups of emoji in Turkish.
 - In Turkish, a reminder or a scheduled message that fails says why in Turkish.
 - Search finds work items again, and no longer shows a project as an item that does not open.
+- A scheduled message with a word your workspace does not allow says that this is why it was not sent.
 
 ## [0.4.0] — 2026-12-23
 

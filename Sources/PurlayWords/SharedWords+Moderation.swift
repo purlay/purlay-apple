@@ -131,11 +131,13 @@ extension SharedWords {
         }
     }
 
-    /// Why the server did not send a scheduled message, when a block is the reason.
+    /// Why the server did not send a scheduled message, when a block or a word is the reason. It keeps the code of the refusal
+    /// and not the word.
     public static func scheduledRefusal(_ code: String?) -> LocalizedStringResource? {
         switch code.map(ErrorCode.init(rawValue:)) {
         case .personBlocked: blockedConversation
         case .conversationUnavailable: conversationUnavailable
+        case .forbiddenWord: scheduledForbiddenWord
         default: nil
         }
     }
@@ -144,6 +146,9 @@ extension SharedWords {
     public static func forbiddenWord(_ word: String) -> LocalizedStringResource {
         LocalizedStringResource("“\(word)” is not allowed in this workspace.", bundle: .module)
     }
+
+    static let scheduledForbiddenWord = LocalizedStringResource(
+        "It has a word that is not allowed in this workspace. Edit it to send it.", bundle: .module)
 
     static let conversationUnavailable = LocalizedStringResource(
         "This person cannot receive messages in this conversation right now.", bundle: .module)
@@ -154,7 +159,7 @@ extension SharedWords {
             blockDetail, block, unblock, blockStands, blockedMessage, blockedConversation, blockedPeople,
             blockedPeopleNone, blockedPeopleHint, blockedPeopleFailed, blockedPeopleLoading, reportMenu,
             reportMessageTitle, reportMessageReaders, reportPersonReaders, reportQuestion, reportNote, sendReport,
-            reportSent, reports, conversationUnavailable,
+            reportSent, reports, conversationUnavailable, scheduledForbiddenWord,
         ] + ReportReason.known.map(reportReason)
         + [ReportSending.limit, .gone, .failed].compactMap(reportProblem)
 }

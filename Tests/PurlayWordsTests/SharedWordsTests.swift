@@ -72,6 +72,13 @@ struct SharedWordsTests {
         #expect(SharedWords.sendRefusal(SendFailure.network) == nil)
         #expect(SharedWords.sendRefusal(SendFailure.code(.rateLimited)) == nil)
         #expect(SharedWords.scheduledRefusal("PERSON_BLOCKED") != nil)
+        // The server keeps the code of a scheduled message's refusal and not the word.
+        let scheduled = try #require(SharedWords.scheduledRefusal("FORBIDDEN_WORD"))
+        #expect(
+            text(scheduled, in: "en") == "It has a word that is not allowed in this workspace. Edit it to send it.")
+        #expect(
+            text(scheduled, in: "tr")
+                == "İçinde bu çalışma alanında kullanılamayan bir sözcük var. Göndermek için düzenleyin.")
         #expect(SharedWords.scheduledRefusal("ONLY_ADMINS_POST") == nil && SharedWords.scheduledRefusal(nil) == nil)
         #expect(SharedWords.reportProblem(.sent) == nil)
     }
