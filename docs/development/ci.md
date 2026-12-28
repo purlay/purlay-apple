@@ -48,7 +48,7 @@ Every run shows the target and where the time went, on the run's summary page an
 | `security` | Linux | always, a documents-only pull request included | gitleaks over the whole history (`scripts/verify security`) | 5–8 s |
 | `rules` | Linux | any code change | `scripts/verify rules`: the architecture rules and their demonstration, actionlint and shellcheck at the versions `scripts/install-lint-tools` pins (digests checked), the strings, and the tests of CI's own scripts: the lanes (`changes-test`), the demonstration's verdicts (`enforcement-demo-verdicts-test`), the SDK's sentence calls checked on CI whatever Xcode is selected (`sentence-calls-ci-test`), a test run's summary (`test-summary-test`, `test-summary-injection-test`), the cache folder's trust (`cache-trust-folders-test`), the title (`check-pr-title-test`), the release gate (`release-gate-test`), what need not run again (`already-tested-test`), what heals itself (`heal-test`, `main-health-test`) and every job's condition (`job-conditions-test`) | 19–22 s, plus the tools' download |
 | `packages` | `xcode-27` | any code change but the scripts and `Design/` alone | the layer rule (with the SDK's sentence calls checked against this Xcode, and the manifest cache trusted only in the user's own folder: `enforcement-cache-trust-test`), format, and every package test on macOS (`TestPlans/macOS.xctestplan`, targets side by side), the Mac screens drawn | 111–179 s |
-| `ios` | `xcode-27` | the package, `Config/`, the project or `Apps/iOS` change | the package and the iOS app built for the simulator (Debug; Debug and Release on main) | 75–143 s |
+| `ios` | `xcode-27` | the package, `Config/`, the project or `Apps/iOS` change | the package and the iOS app built for the simulator (Debug; Debug and Release on main, Release for arm64 alone) | 75–143 s; on main 176 s warm, 720 s with no cache |
 | `macos` | `xcode-27` | the package, `Config/`, the project or `Apps/macOS` change | the Mac app built (Debug; Debug and Release on main), its ATS and entitlements checked | 68–122 s (main: more, unmeasured) |
 | `generated` | `xcode-27` | `Contract/`, `Tools/`, `Sources/*/Generated` or their scripts change | the pinned bundle, `scripts/generate --check`, the generator's tests | 57–100 s |
 | `simulator` | `xcode-27` | a push to main whose pull request had not finished it on the same tree, and by hand: beside the other lanes | the tests that need iOS (`TestPlans/iOS.xctestplan`: `PurlayTests`, `PurlayUITests`, `PurlayDesignTests`), built for testing, then the simulator booted, then tested without building. A release requires it on main, or the pull request's on the same tree | 369–594 s: over the target (below) |
@@ -93,6 +93,9 @@ a proof; an unanswered question, or any doubt, runs every lane.
 | a pull request whose title or text was edited | every lane its head passed | that run |
 
 - **Main always builds `ios` and `macos`:** there it also builds Release, which no pull request does, and a release relies on that.
+  Release is built whole-module, once for each architecture, so iOS builds it for arm64 alone, as the App Store does. Measured with
+  no cache on 2026-12-28 (run 52227868485, one job each): Release 511 s for both architectures and 311 s for arm64, the job 1021 s
+  and 720 s. With main's cache of the day (run 52230056441) the job took 176 s.
 - **The first merge of a day runs everything**, because main saves each lane's compilation cache once a day; so does each week's
   first night, which also meets a new runner image.
 - **The release gate asks for the same proof again** when main's run left the simulator out (`scripts/ci/release-gate`).
