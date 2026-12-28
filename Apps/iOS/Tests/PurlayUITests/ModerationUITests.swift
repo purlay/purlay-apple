@@ -54,7 +54,10 @@ final class ModerationUITests: XCTestCase {
             // The sidebar makes a row only once it is scrolled to, and its foot covers the last of the window.
             let window = app.windows.firstMatch
             let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.7))
-            for _ in 0..<14 where !(row.exists && row.frame.maxY < window.frame.maxY - 90) {
+            let foot = window.frame.maxY - 90
+            // Asked once: the sidebar may draw the row anew between "is it there" and "where is it", and the second then fails the test.
+            func isAboveTheFoot() -> Bool { (try? row.snapshot()).map { $0.frame.maxY < foot } ?? false }
+            for _ in 0..<14 where !isAboveTheFoot() {
                 start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -240)))
             }
             XCTAssertTrue(row.exists, "the sidebar lists no \(title)")
