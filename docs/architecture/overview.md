@@ -146,5 +146,4 @@ purlay-apple     this repository: every Apple platform
 ## Open items
 
 - The local store for cold start on iOS (SwiftData or SQLite): decide with a replay spike before the chat slice ships (A-003).
-- Who receives the reports App Review asks a chat app for (P-2).
 - `PurlayMacUI` moves onto `PurlayDesign`, then into feature modules, one screen at a time.

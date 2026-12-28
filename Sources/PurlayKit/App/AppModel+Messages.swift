@@ -31,7 +31,7 @@ extension AppModel {
             sync()
             return true
         } catch {
-            say(.editFailed)
+            say((error as? APIError)?.forbiddenWord.map(Notice.Kind.forbiddenWord) ?? .editFailed)
             return false
         }
     }
@@ -195,6 +195,23 @@ extension AppModel {
         if chatAvailable { engine?.retry(id) }
     }
     public func discard(_ id: Uuid) { engine?.discard(id) }
+
+    /// Gives a message that did not go back to the box it was written in, with its files, to be changed there and sent again: for a
+    /// refusal that the same words would meet again.
+    public func editUnsent(_ id: Uuid) {
+        guard let message = pending.first(where: { $0.id == id && $0.delivery == .failed }), let engine else { return }
+        let place = Place(channel: message.channelID, parent: message.parentID)
+        let held = uploadsByPlace[place] ?? []
+        let back = message.attachments.map {
+            Upload(id: $0.id, name: $0.fileName, size: $0.sizeBytes, state: .done($0))
+        }
+        let files = back.filter { upload in !held.contains { $0.id == upload.id } } + held
+        if !files.isEmpty { uploadsByPlace[place] = files }
+        // Asked for twice before the box took the first: both are kept.
+        handedBack[place] = [handedBack[place], message.content].compactMap { $0 }.joined(separator: "\n\n")
+        handedBackCount += 1
+        engine.discard(id)
+    }
     public func retryDegraded() { engine?.retryDegraded() }
     public func networkLost() { engine?.networkLost() }
     public func networkBack() { engine?.networkBack() }

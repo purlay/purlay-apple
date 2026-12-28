@@ -96,7 +96,6 @@ public enum Brand {
     public static let fieldEdgeHover = Color(Colors.fieldEdgeHover)
     public static let fieldEdgeBottom = Color(Colors.fieldEdgeBottom)
     public static let composerRest = Color(Colors.composerRest)
-    public static let composerFocus = Color(Colors.composerFocus)
 
     // MARK: Inks, Inputs & Accent
     /// The one accent fill: a primary button, the tint. Never text; text on it is `onAccent`.

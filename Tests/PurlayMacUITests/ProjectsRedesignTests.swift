@@ -48,11 +48,10 @@ struct ProjectsRedesignTests {
         }
     }
 
-    @Test("TokenBinding handles .work typography family and multi-layer TokenShadow")
-    func workTypographyAndShadows() {
-        let workStyles = Typography.all.filter { $0.family == .work }
-        #expect(!workStyles.isEmpty)
-        for style in workStyles {
+    @Test("every text style is as tall as its token says, and a raised shadow has its layers")
+    func typographyAndShadows() {
+        #expect(!Typography.all.isEmpty)
+        for style in Typography.all {
             let font = style.nsFont
             let line = font.ascender - font.descender + font.leading + style.lineSpacing
             #expect(abs(line - style.lineHeightPoints) < 0.01, "\(style.name)")

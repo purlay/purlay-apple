@@ -295,6 +295,23 @@ public final class Engine {
         options.onChange()
     }
 
+    /// Who the person blocks, as this app's own change or a list read again says it. `announced` is false for the first list of a
+    /// run: what was read before it was already drawn for them by the server.
+    public func setBlocked(_ user: Uuid, _ on: Bool, announced: Bool = true) {
+        guard chat.setBlocked(user, on) else { return }
+        options.onChange()
+        if announced { options.refresh(.blocked(user: user, on: on)) }
+    }
+
+    /// Messages read again in the place they are held: nothing is added or let go, so the reader stays where they are.
+    public func replaceHeld(_ messages: [Message], in channel: Uuid) {
+        for message in messages {
+            let projected = chat.personalProjection(message)
+            chat.windows[channel]?.update(message.id) { $0 = projected }
+        }
+        options.onChange()
+    }
+
     /// What the server says a channel's read state is now, from the answer to marking it read.
     /// A message as the server answered an edit or a reaction: what it says now, put into the window that holds it. A frame for the same
     /// change may follow, and says the same thing.
@@ -436,6 +453,7 @@ public final class Engine {
 
     /// What a reconnect owes: a fresh look at what was missed, in every workspace the person is in.
     private func resync() {
+        options.refresh(.blockList)
         for workspace in Set(chat.channels.values.map(\.workspaceId)) {
             options.refresh(.channels(workspace: workspace))
             options.refresh(.memberships(workspace: workspace))

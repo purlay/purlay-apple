@@ -318,7 +318,9 @@ private struct CollectionMessagePreview: View {
                 if let detail, !detail.isEmpty {
                     Text(detail).font(.caption).foregroundStyle(Brand.inkMuted).lineLimit(1)
                 }
-                if message.deletedAt != nil {
+                if message.isFromBlockedPerson {
+                    Text(SharedWords.blockedMessage).font(.callout).foregroundStyle(Brand.inkMuted)
+                } else if message.deletedAt != nil {
                     Text("This message was deleted.").font(.callout).foregroundStyle(Brand.inkMuted)
                 } else if !message.content.isEmpty {
                     MessagePreview.text(message.content).font(.callout).lineLimit(3)

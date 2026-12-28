@@ -22,7 +22,8 @@ struct ExampleBuilder {
     enum BuilderError: Error { case shape(String) }
 
     func examples(of schema: JSONValue, depth: Int = 0) throws -> [JSONValue] {
-        guard depth < 14 else { throw BuilderError.shape("a required cycle: the schema never ends") }
+        // Deeper than any schema of the contract nests (a project's views, 15).
+        guard depth < 24 else { throw BuilderError.shape("a required cycle: the schema never ends") }
         guard case .object(let object) = schema else { throw BuilderError.shape("a schema is an object") }
         if case .string(let name)? = object["$ref"] {
             guard let target = schemas[name] else { throw BuilderError.shape("no schema \(name)") }

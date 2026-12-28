@@ -502,7 +502,8 @@ struct ChannelFeedView: View {
             PendingHistoryRow(
                 message: message,
                 words: words,
-                retry: canPost ? { retry(message.id) } : nil
+                retry: canPost ? { retry(message.id) } : nil,
+                edit: { model.editUnsent(message.id) }
             )
         }
     }
@@ -758,9 +759,10 @@ private struct ThreadSheetView: View {
                             }
 
                             ForEach(model.threadPending, id: \.rowID) { pending in
-                                PendingHistoryRow(message: pending, words: words) {
-                                    model.retry(pending.id)
-                                }
+                                PendingHistoryRow(
+                                    message: pending, words: words,
+                                    retry: { model.retry(pending.id) },
+                                    edit: { model.editUnsent(pending.id) })
                             }
                         }
                         .padding()

@@ -175,6 +175,12 @@ struct ScheduledMessagesView: View {
                 }
                 .font(.caption.weight(.medium))
                 .foregroundStyle(scheduled.state == .failed ? Brand.dangerText : Brand.accentText)
+
+                if scheduled.state == .failed, let refusal = SharedWords.scheduledRefusal(scheduled.failureCode) {
+                    Text(refusal)
+                        .font(.caption)
+                        .foregroundStyle(Brand.dangerText)
+                }
             }
             .frame(maxWidth: .infinity, minHeight: Size.sizeTouch, alignment: .leading)
             .separatorFromRowLeadingEdge()

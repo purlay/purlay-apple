@@ -2,6 +2,7 @@ import PurlayContract
 import PurlayDesign
 import PurlayKit
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -20,6 +21,7 @@ struct ChannelComposer: View {
     let sent: () -> Void
 
     @State private var text = ""
+    @FocusState private var focused: Bool
     @State private var sendPulse = false
     @State private var suggestionPickPulse = false
     @State private var slashFeedback: LocalizedStringResource?
@@ -35,10 +37,13 @@ struct ChannelComposer: View {
     private var uploads: [Upload] { model.uploads(channel: channelID, parent: parentID) }
     private var canPost: Bool {
         if parentID != nil {
-            return scope.channel(channelID) != nil
+            return scope.channel(channelID) != nil && blockedPeer == nil
         }
         return scope.canPost(in: channelID)
     }
+
+    /// The other person of this conversation of two, while the person blocks them.
+    private var blockedPeer: User? { model.blockedPeer(in: channelID) }
 
     private var caret: Int { text.utf16.count }
 
@@ -105,6 +110,7 @@ struct ChannelComposer: View {
                         TextField(text: $text, axis: .vertical) {
                             Text(parentID == nil ? words.writeMessage : words.writeReply)
                         }
+                        .focused($focused)
                         .foregroundStyle(Brand.ink)
                         .lineLimit(1...5)
                         .padding(.horizontal, Spacing.space4)
@@ -131,6 +137,8 @@ struct ChannelComposer: View {
                         .foregroundStyle(Brand.dangerText)
                         .padding(.horizontal, Spacing.space2)
                 }
+            } else if let blockedPeer {
+                blockedBar(blockedPeer)
             } else {
                 Text(words.channelReadOnly)
                     .font(.footnote)
@@ -151,10 +159,7 @@ struct ChannelComposer: View {
         .sensoryFeedback(.selection, trigger: suggestionPickPulse)
         .onAppear {
             text = model.draft(for: channelID, parent: parentID)
-            if let handed = model.takeHandedBack(channel: channelID, parent: parentID) {
-                text = handed
-                model.setDraft(handed, for: channelID, parent: parentID)
-            }
+            takeHandedBack()
         }
         .onChange(of: text) { _, next in
             slashFeedback = nil
@@ -166,10 +171,7 @@ struct ChannelComposer: View {
             }
         }
         .onChange(of: model.handedBackCount) { _, _ in
-            if let handed = model.takeHandedBack(channel: channelID, parent: parentID) {
-                text = handed
-                model.setDraft(handed, for: channelID, parent: parentID)
-            }
+            if takeHandedBack() { focused = true }
         }
         .fileImporter(
             isPresented: $showingFileImporter,
@@ -190,6 +192,42 @@ struct ChannelComposer: View {
                 sendPulse.toggle()
             }
         }
+    }
+
+    /// Where the message box would be in a conversation closed by the person's own block: that it is, and the way to open it.
+    private func blockedBar(_ user: User) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Spacing.space3) {
+                blockedWords.fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 0)
+                UnblockButton(model: model, user: user)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                blockedWords
+                UnblockButton(model: model, user: user)
+            }
+        }
+        .padding(.horizontal, Spacing.space4)
+        .padding(.vertical, Spacing.space2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .purlaySurface(.floatingControl, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("chat.composer.blocked")
+    }
+
+    private var blockedWords: some View {
+        Text(SharedWords.blockedConversation)
+            .font(.footnote)
+            .foregroundStyle(Brand.ink)
+    }
+
+    /// Words given back to be changed go above what has been written since, so neither is lost.
+    @discardableResult
+    private func takeHandedBack() -> Bool {
+        guard let handed = model.takeHandedBack(channel: channelID, parent: parentID) else { return false }
+        text = text.isEmpty || text == handed ? handed : "\(handed)\n\n\(text)"
+        model.setDraft(text, for: channelID, parent: parentID)
+        return true
     }
 
     @ViewBuilder

@@ -202,6 +202,18 @@ struct EngineWordsTests {
         #expect(text(two, in: "tr").contains("2 çalışma alanının son sahibisiniz"))
     }
 
+    @Test("a scheduled message refused for a word or a block is said as in the conversation")
+    func timingRefusals() {
+        #expect(text(EngineWords.timing(SchedulingFailure.forbiddenWord("heck")), in: "tr").contains("heck"))
+        for (scheduled, sent) in [
+            (SchedulingFailure.personBlocked, SendFailure.code(.personBlocked)),
+            (.conversationUnavailable, .code(.conversationUnavailable)),
+        ] {
+            let said = SharedWords.sendRefusal(sent).map { text($0, in: "tr") }
+            #expect(said == text(EngineWords.timing(scheduled), in: "tr"))
+        }
+    }
+
     @Test("scheduling and reminders say why they failed in each language, and never the engine's English")
     func timing() {
         let scheduling: [SchedulingFailure] = [

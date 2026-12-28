@@ -39,6 +39,9 @@ extension EngineWords {
             LocalizedStringResource(
                 "The change could not be confirmed. Check your connection and try again.", bundle: .module)
         case .sessionChanged: accountChanged
+        case .personBlocked: SharedWords.blockedConversation
+        case .conversationUnavailable: SharedWords.conversationUnavailable
+        case .forbiddenWord(let word): SharedWords.forbiddenWord(word)
         }
     }
 

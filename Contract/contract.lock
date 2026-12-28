@@ -1,6 +1,6 @@
 {
   "bundleFormat": 1,
   "contractVersion": 1,
-  "manifestSha256": "ab04dce13e93a4f22964a2faf4600f21af1dba12f36e42c772ccd1cac13fb0b1",
-  "serverVersion": "0.16.0"
+  "manifestSha256": "3a10a08541dae9b55e2cf75ab0a6fdc8f26487352b526c10bdaacce38aeea30a",
+  "serverVersion": "0.20.2"
 }

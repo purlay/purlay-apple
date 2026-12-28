@@ -2,6 +2,7 @@ import PurlayContract
 import PurlayDesign
 import PurlayKit
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 
 struct EditMessageSheet: View {
@@ -54,6 +55,10 @@ struct EditMessageSheet: View {
                     Text(words.messageTooLong)
                         .font(.footnote)
                         .foregroundStyle(Brand.dangerText)
+                }
+
+                NoticeLine(model: model) { kind in
+                    if case .forbiddenWord = kind { true } else { kind == .editFailed }
                 }
 
                 Spacer(minLength: 0)

@@ -59,6 +59,12 @@ public struct APIError: Error, Sendable, Equatable {
         return try? JSONDecoder().decode(WipLimitReachedDetails.self, from: data)
     }
 
+    /// For `FORBIDDEN_WORD`: the word the workspace does not allow, as it was written.
+    public var forbiddenWord: String? {
+        guard code == .forbiddenWord, let details, let data = try? JSONEncoder().encode(details) else { return nil }
+        return (try? JSONDecoder().decode(ForbiddenWordDetails.self, from: data))?.word
+    }
+
     /// For `426`: what the server asks of this client, if it said.
     public var clientTooOld: ClientTooOldDetails? {
         guard code == .clientTooOld, let details,

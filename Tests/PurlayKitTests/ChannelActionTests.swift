@@ -98,6 +98,14 @@ struct ChannelActionTests {
         #expect(posts(h, "/channels").isEmpty)
     }
 
+    @Test("a channel with a word the workspace does not allow says which word, and none is made")
+    func refusesAForbiddenWord() async {
+        let h = await signedIn()
+        h.server.edit { $0.forbiddenWord = "heck" }
+        #expect(await h.model.createChannel(name: "heck", topic: "", isPrivate: false) == .forbiddenWord("heck"))
+        #expect(!h.model.chat.channels.values.contains { $0.name == "heck" })
+    }
+
     @Test("a taken name is said as taken, not as a failure; any other refusal is a failure; nothing is half made")
     func refusals() async {
         let h = await signedIn()

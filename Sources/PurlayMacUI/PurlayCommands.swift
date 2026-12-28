@@ -175,6 +175,7 @@ public struct PurlayCommands: Commands {
             .disabled(!mine)
         Button("Delete…", role: .destructive) { model.deletionTarget = message }
             .disabled(message.map { !model.canDeleteForMe($0) && !model.canDeleteForEveryone($0) } ?? true)
+        if let message { ModerationMenuItems(message: message, model: model) }
         Divider()
         Button(message.map(model.isSaved) == true ? "Remove from Saved" : "Save") {
             if let message { Task { await model.setSaved(!model.isSaved(message), message) } }

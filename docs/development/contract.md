@@ -28,8 +28,8 @@ difference, so the pin never moves by accident.
    `PURLAY_SERVER_CHECKOUT=~/Projects/purlay scripts/contract-test` (TD-017). No CI job runs it: a hosted macOS runner has no
    Docker for the server's database, and whether to pay its minutes for a nightly run is the owner's (Q-008).
 4. Check the two tables of ADR 0012 (`Emitter.requiredSince`, the tokens test's exception sites) against the new server.
-   Update the server version the documents name (`docs/product/mac-behaviour.md` "Server features", the NFR-VER row), and the
-   changelogs if a person would notice.
+   The documents name no pinned version (the lock does); update what they say a server can do, and the changelogs if a
+   person would notice.
 5. One pull request, `feat(contract): speak server X.Y.Z` (or `fix`), closing the `drift` issue if one is open.
 
 The oldest server a build reads is `CompatibleContracts.minimumServer` in `Sources/PurlayKit/Handshake/Handshake.swift` (0.5.0).

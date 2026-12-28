@@ -11,6 +11,26 @@
         }
       }
     },
+    "%@ reported a message": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bir mesajı şikâyet etti"
+          }
+        }
+      }
+    },
+    "%@ reported a person": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bir kişiyi şikâyet etti"
+          }
+        }
+      }
+    },
     "%@ to %@": {
       "extractionState": "manual",
       "localizations": {
@@ -591,6 +611,16 @@
         }
       }
     },
+    "A message from somebody you blocked.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engellediğiniz birinin mesajı."
+          }
+        }
+      }
+    },
     "A message holds at most %lld files. The rest were not added.": {
       "localizations": {
         "en": {
@@ -664,6 +694,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tümü"
+          }
+        }
+      }
+    },
+    "Anything they should know (optional)": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilmeleri gereken bir şey (isteğe bağlı)"
           }
         }
       }
@@ -775,6 +815,36 @@
         }
       }
     },
+    "Block": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engelle"
+          }
+        }
+      }
+    },
+    "Block %@?": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ engellensin mi?"
+          }
+        }
+      }
+    },
+    "Block %@…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Kişisini Engelle…"
+          }
+        }
+      }
+    },
     "Blocked": {
       "extractionState": "manual",
       "localizations": {
@@ -822,6 +892,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Engelleyen: %@ ve %lld tane daha"
+          }
+        }
+      }
+    },
+    "Blocked on %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engellendiği tarih: %@"
+          }
+        }
+      }
+    },
+    "Blocked People": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engellenen Kişiler"
           }
         }
       }
@@ -1107,6 +1197,16 @@
         }
       }
     },
+    "Could not block this person. Check your connection and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kişi engellenemedi. Bağlantınızı kontrol edip yeniden deneyin."
+          }
+        }
+      }
+    },
     "Could not change Deep Work. Try again.": {
       "localizations": {
         "tr": {
@@ -1379,6 +1479,16 @@
         }
       }
     },
+    "Could not unblock this person. Check your connection and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kişinin engeli kaldırılamadı. Bağlantınızı kontrol edip yeniden deneyin."
+          }
+        }
+      }
+    },
     "Could not update that project item. Try again.": {
       "extractionState": "manual",
       "localizations": {
@@ -1386,6 +1496,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu iş güncellenemedi. Yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Couldn’t Load Blocked People": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engellenen Kişiler Yüklenemedi"
           }
         }
       }
@@ -1884,6 +2004,16 @@
         }
       }
     },
+    "Harassment or bullying": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taciz ya da zorbalık"
+          }
+        }
+      }
+    },
     "Has late work": {
       "extractionState": "manual",
       "localizations": {
@@ -1891,6 +2021,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geciken iş var"
+          }
+        }
+      }
+    },
+    "Hate speech": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nefret söylemi"
           }
         }
       }
@@ -2177,6 +2317,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Projeler yükleniyor…"
+          }
+        }
+      }
+    },
+    "Loading the people you blocked…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engellediğiniz kişiler yükleniyor…"
           }
         }
       }
@@ -2730,6 +2880,16 @@
         }
       }
     },
+    "Only you see this list. Block somebody from the menu of a message of theirs, or from their profile.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu listeyi yalnızca siz görürsünüz. Birini, bir mesajının menüsünden ya da profilinden engelleyebilirsiniz."
+          }
+        }
+      }
+    },
     "Open Item": {
       "extractionState": "manual",
       "localizations": {
@@ -3054,6 +3214,46 @@
         }
       }
     },
+    "Report %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Kişisini Şikâyet Et"
+          }
+        }
+      }
+    },
+    "Report This Message": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu Mesajı Şikâyet Et"
+          }
+        }
+      }
+    },
+    "Reports": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şikâyetler"
+          }
+        }
+      }
+    },
+    "Report…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şikâyet Et…"
+          }
+        }
+      }
+    },
     "Reset Filters Label": {
       "extractionState": "manual",
       "localizations": {
@@ -3217,6 +3417,16 @@
         }
       }
     },
+    "Send Report": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şikâyeti Gönder"
+          }
+        }
+      }
+    },
     "Sending…": {
       "localizations": {
         "tr": {
@@ -3275,6 +3485,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Birkaç kişi yazıyor…"
+          }
+        }
+      }
+    },
+    "Sexual content": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cinsel içerik"
           }
         }
       }
@@ -3413,6 +3633,26 @@
         }
       }
     },
+    "Something else": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka bir şey"
+          }
+        }
+      }
+    },
+    "Something illegal": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yasa dışı bir şey"
+          }
+        }
+      }
+    },
     "Sort": {
       "extractionState": "manual",
       "localizations": {
@@ -3475,6 +3715,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geniş Satırlar"
+          }
+        }
+      }
+    },
+    "Spam or fraud": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstenmeyen ileti ya da dolandırıcılık"
           }
         }
       }
@@ -3684,6 +3934,16 @@
         }
       }
     },
+    "The report was not sent. Check your connection and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şikâyet gönderilmedi. Bağlantınızı kontrol edip yeniden deneyin."
+          }
+        }
+      }
+    },
     "The server asks you to wait a moment.": {
       "localizations": {
         "tr": {
@@ -3795,6 +4055,26 @@
         }
       }
     },
+    "The workspace’s owners and admins and the server’s administrator get this message, your reason and your name. They are not shown the rest of the conversation. The person is not told.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışma alanının sahipleri ve yöneticileri ile sunucu yöneticisi bu mesajı, gerekçenizi ve adınızı görür. Konuşmanın geri kalanı onlara gösterilmez. Kişiye haber verilmez."
+          }
+        }
+      }
+    },
+    "The workspace’s owners and admins and the server’s administrator get your reason and your name. The person is not told.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışma alanının sahipleri ve yöneticileri ile sunucu yöneticisi gerekçenizi ve adınızı görür. Kişiye haber verilmez."
+          }
+        }
+      }
+    },
     "This account cannot be deleted from here. Open Purlay on the web to see why.": {
       "localizations": {
         "tr": {
@@ -3842,6 +4122,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu dosya %@ sınırından büyük."
+          }
+        }
+      }
+    },
+    "This is no longer there to report.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şikâyet edilecek bu içerik artık yok."
           }
         }
       }
@@ -3903,6 +4193,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu işlem “%@” işini kalıcı olarak siler ve geri alınamaz."
+          }
+        }
+      }
+    },
+    "This person cannot receive messages in this conversation right now.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kişi şu anda bu konuşmada mesaj alamıyor."
           }
         }
       }
@@ -4119,6 +4419,26 @@
         }
       }
     },
+    "Unblock": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engeli Kaldır"
+          }
+        }
+      }
+    },
+    "Unblock %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Kişisinin Engelini Kaldır"
+          }
+        }
+      }
+    },
     "Undo": {
       "extractionState": "manual",
       "localizations": {
@@ -4203,6 +4523,16 @@
         }
       }
     },
+    "Violence or threats": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şiddet ya da tehdit"
+          }
+        }
+      }
+    },
     "Waiting for the Browser…": {
       "localizations": {
         "tr": {
@@ -4253,6 +4583,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ haftası"
+          }
+        }
+      }
+    },
+    "What is wrong?": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sorun ne?"
           }
         }
       }
@@ -4395,6 +4735,26 @@
         }
       }
     },
+    "You blocked this person. Unblock them to write to them.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kişiyi engellediniz. Yazmak için engeli kaldırın."
+          }
+        }
+      }
+    },
+    "You blocked this person. You do not see what they write.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kişiyi engellediniz. Yazdıklarını görmüyorsunuz."
+          }
+        }
+      }
+    },
     "You can add at most %lld reactions to a message. Remove one to add another.": {
       "localizations": {
         "en": {
@@ -4423,12 +4783,42 @@
         }
       }
     },
+    "You can also block %@, so you do not see what they write.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İsterseniz %@ kişisini engelleyebilirsiniz; yazdıklarını görmezsiniz."
+          }
+        }
+      }
+    },
+    "You have not blocked anybody.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kimseyi engellemediniz."
+          }
+        }
+      }
+    },
     "You have saved as many messages as Purlay keeps. Let some go to save more.": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Purlay'in tutabileceği en fazla mesajı kaydettiniz. Daha fazlasını kaydetmek için bazılarını bırakın."
+          }
+        }
+      }
+    },
+    "You have too many reports waiting here. Wait until some are decided on.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Burada bekleyen çok fazla şikâyetiniz var. Bir kısmı karara bağlanana kadar bekleyin."
           }
         }
       }
@@ -4483,6 +4873,16 @@
         }
       }
     },
+    "You will not see what they write, in any workspace on this server, and neither of you can write to the other in a direct message. They are not told. You can unblock them at any time, and everything comes back.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sunucudaki hiçbir çalışma alanında yazdıklarını görmezsiniz ve doğrudan mesajda birbirinize yazamazsınız. Ona haber verilmez. Engeli istediğiniz zaman kaldırabilirsiniz; her şey geri gelir."
+          }
+        }
+      }
+    },
     "Your account could not be deleted. Check your connection and try again.": {
       "localizations": {
         "tr": {
@@ -4529,6 +4929,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mesajınız gönderilmedi: bir dosya yüklenemedi. Yazdıklarınız kutuya geri döndü."
+          }
+        }
+      }
+    },
+    "Your report was sent.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şikâyetiniz gönderildi."
           }
         }
       }
@@ -4793,6 +5203,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "“%@” sınırında (%lld). Önce oradaki bir işi bitirin ya da taşıyın."
+          }
+        }
+      }
+    },
+    "“%@” is not allowed in this workspace.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” bu çalışma alanında kullanılamaz."
           }
         }
       }

@@ -23,7 +23,9 @@ extension AppModel {
     /// erasure holds sends, the person is in the conversation (one they have not joined is only known from Browse), and a
     /// channel's feed is one they may start a conversation in (an announcement channel's is its owners' and admins', D-243).
     public func canPost(to channel: Uuid, parent: Uuid?) -> Bool {
-        guard chatAvailable, !holdsSends, chat.channels[channel]?.state != nil else { return false }
+        guard chatAvailable, !holdsSends, chat.channels[channel]?.state != nil, blockedPeer(in: channel) == nil else {
+            return false
+        }
         return parent != nil || canPostRoot(in: channel)
     }
 

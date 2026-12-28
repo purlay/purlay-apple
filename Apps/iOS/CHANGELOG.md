@@ -17,6 +17,14 @@ land, headed "Unreleased" until it ships, under New, Improved, Fixed or Security
   and be reminded; complete people, emoji and commands as you type; open a work item from its key. Person cards,
   channel bookmarks, adding people and leaving a channel, following a thread, Drafts, Quiet Hours and the workspace's
   time zone.
+- **Report a message or a person:** touch and hold somebody else's message, or tap their picture, then Report. You pick
+  what is wrong, can add a note, and see who will read it before you send it.
+- **Block a person** from the same two places. You no longer see what they write, and neither of you can write to the
+  other in a direct message. They are not told. Account ▸ Blocked People lists them, with Unblock.
+- A message with a word your workspace does not allow says which word, and gives you its text back to change. A new channel's
+  name or topic says it too.
+- Owners and admins see in the Inbox when somebody reports a message or a person, and open the reports in the browser
+  from there.
 - **Projects:** an Overview with each project's health, My Work in planning groups, items in no project, List and
   Board views, and an editor for each item.
 - Projects gain **Timeline** (Day, Week, Month and Quarter, a today line, a No Dates tray, drag or menu to move a bar,

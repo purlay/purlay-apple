@@ -129,7 +129,12 @@ final class SendHarness {
     func error(_ code: String, ref: Uuid?) -> ServerFrame {
         let reference = ref.map { #","refId":"\#($0.value)""# } ?? ""
         // The contract's own shape: a validation failure always says which fields.
-        let details = code == "VALIDATION_FAILED" ? #","details":{"fields":{}}"# : ""
+        let details =
+            switch code {
+            case "VALIDATION_FAILED": #","details":{"fields":{}}"#
+            case "FORBIDDEN_WORD": #","details":{"field":"content","word":"heck"}"#
+            default: ""
+            }
         return decode(
             #"{"event":"ERROR","ts":\#(epochMs),"data":{"code":"\#(code)","message":"x"\#(details)}\#(reference)}"#)
     }

@@ -7,6 +7,7 @@ import SwiftUI
 
 struct InboxView: View {
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.openURL) private var openURL
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// The person put the card that offers notices away on this device.
     @AppStorage("notifications.cardDismissed") private var notificationsCardDismissed = false
@@ -23,6 +24,16 @@ struct InboxView: View {
     private static let regularFilterWidth: CGFloat = 680
 
     private var isUnreadOnly: Bool { model.inboxFilter == .unread }
+
+    /// What was reported here, for whoever decides on it, above the messages of every category. The rest of what the modules tell
+    /// has no place in this app's inbox yet.
+    private var reports: [InboxUpdateRow] {
+        guard model.inboxCategory == .all else { return [] }
+        return model.updateRows.filter { row in
+            guard case .contentReported = row.kind else { return false }
+            return row.isUnread || !isUnreadOnly
+        }
+    }
 
     private var category: Binding<Inbox.Category> {
         Binding(
@@ -54,7 +65,7 @@ struct InboxView: View {
                     .purlayButton(.primary)
                 }
             case .loaded:
-                if model.inboxRows.isEmpty {
+                if model.inboxRows.isEmpty && reports.isEmpty {
                     ContentUnavailableView {
                         Label {
                             Text(Words.allCaughtUp)
@@ -77,6 +88,7 @@ struct InboxView: View {
                 } else {
                     let groups = Inbox.sections(model.inboxRows, calendar: .current, now: Date())
                     List {
+                        if !reports.isEmpty { reportsSection }
                         ForEach(groups, id: \.section) { group in
                             Section {
                                 ForEach(group.rows) { row in
@@ -161,6 +173,76 @@ struct InboxView: View {
         #endif
         .task { await model.openInbox() }
         .task { await PushNotices.shared.refreshAuthorization() }
+    }
+
+    /// Reports are decided on in the browser, so a row opens the workspace's reports there.
+    private var reportsSection: some View {
+        Section {
+            ForEach(reports) { row in
+                Button {
+                    Task {
+                        if let url = await model.openUpdate(row) { openURL(url) }
+                    }
+                } label: {
+                    reportRow(row)
+                }
+                .buttonStyle(.plain)
+                .hoverEffect(.highlight)
+                .accessibilityValue(row.isUnread ? Text(SharedWords.unreadLabel) : Text(verbatim: ""))
+                .accessibilityHint(Text(Words.openOnTheWeb))
+                .accessibilityIdentifier("inbox.report")
+                .listRowBackground(Color.clear)
+                .swipeActions(edge: .trailing) {
+                    if row.isUnread {
+                        Button {
+                            Task { await model.markUpdateRead(row.id) }
+                        } label: {
+                            Label {
+                                Text(Words.markAsRead)
+                            } icon: {
+                                Image(systemName: "envelope.open")
+                            }
+                        }
+                        .tint(Brand.accent)
+                    }
+                }
+            }
+        } header: {
+            Text(SharedWords.reports)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Brand.quietInk(contrast))
+                .textCase(nil)
+        }
+    }
+
+    private func reportRow(_ row: InboxUpdateRow) -> some View {
+        let name = row.actor.flatMap { model.person($0)?.displayName } ?? String(localized: Words.unknownSender)
+        let person = row.kind == .contentReported(person: true)
+        return HStack(alignment: .top, spacing: Spacing.space3) {
+            Circle()
+                .fill(row.isUnread ? Brand.accent : Color.clear)
+                .frame(width: 8, height: 8)
+                .padding(.top, 6)
+            Image(systemName: "flag")
+                .foregroundStyle(Brand.warningText)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(SharedWords.reported(person: person, by: name))
+                    .font(.body)
+                    .fontWeight(row.isUnread ? .semibold : .regular)
+                    .foregroundStyle(row.isUnread ? Brand.ink : Brand.quietInk(contrast))
+                Text(verbatim: DayAndTime.text(row.at.date))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(Brand.subtleInk(contrast))
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "arrow.up.forward")
+                .font(.caption)
+                .foregroundStyle(Brand.subtleInk(contrast))
+                .accessibilityHidden(true)
+        }
+        .frame(minHeight: Size.sizeTouch, alignment: .leading)
+        .contentShape(Rectangle())
     }
 
     private var filterHeader: some View {

@@ -111,6 +111,7 @@ extension SnapshotTests {
             update(1, title: "Giriş sayfası titriyor"),
             update(2, read: true, title: "Onboarding metnini güncelle"),
             update(3, kind: "invoice_paid", module: "billing", title: nil),
+            update(4, kind: "content_reported", module: "chat", title: nil),
         ]
         m.updatesUnread = 2
         for dark in [true, false] { _ = try draw(InboxPage(model: m), dark: dark, named: "updates") }
@@ -396,6 +397,117 @@ extension SnapshotTests {
             MessageRow(message: message(1, "Klavyeyle seçilen mesaj", at: 5), model: m, keyboard: true)
                 .frame(width: 640),
             width: 640, height: 120, named: "keyboard-row")
+    }
+
+    /// A window whose server takes reports and blocks, with Zeynep blocked: channel c1 has a message of hers, c5 is hers.
+    private func moderatedWindow(blocking: Bool = true) -> AppModel {
+        let m = workspaceWindow()
+        m.me = me(modules: ["chat"])
+        let zeynep = decoded(
+            User.self,
+            #"{"id":"00000000-0000-4000-8000-00000000aa02","username":"zeynep","displayName":"Zeynep","avatarUrl":null}"#
+        )
+        var chat = m.chat
+        let direct = channel(5, nil, type: "direct_message", peer: "Zeynep")
+        chat.channels[direct.id] = direct
+        if blocking {
+            var hidden = message(2, "", by: "zeynep", at: 7)
+            hidden.blockedSender = true
+            hidden.reactions = []
+            var window = ChannelWindow()
+            window.load(
+                latest: [message(1, "Yayın notlarını hazırladım.", at: 5), hidden, message(3, "Teşekkürler.", at: 9)],
+                reachesOldest: true)
+            chat.windows[Uuid("00000000-0000-4000-8000-0000000000c1")!] = window
+            let since = Timestamp(Date(timeIntervalSince1970: 1_800_000_000))
+            m.storedBlocks = [
+                BlockedPerson(blockedAt: since, user: zeynep),
+                BlockedPerson(blockedAt: since, user: direct.peers[0]),
+            ]
+        }
+        m.storedBlocksStatus = .loaded
+        m.adoptForDrawing(
+            chat: chat, workspace: m.workspace,
+            serverInfo: ClientInfo(
+                appUrl: ServerAddress.hosted,
+                auth: AuthMethods(email: true, github: true, google: true, oidc: nil, password: true, signUp: .open),
+                capabilities: ClientInfo.Capabilities(contentReports: true, forbiddenWords: true, personBlocking: true),
+                contractVersion: ContractConstants.contractVersion,
+                minClient: ClientInfo.MinClient(
+                    ios: nil, macos: ClientMinimum(appVersion: nil, contractVersion: nil, downloadUrl: nil)),
+                server: ClientInfo.Server(version: "0.19.0")))
+        return m
+    }
+
+    @Test("reporting: the reasons, a note and who reads it, then that it was sent, with the block offered")
+    func report() throws {
+        let m = moderatedWindow(blocking: false)
+        let target = ReportTarget.message(message(2, "Bakıyorum", by: "zeynep", at: 7))
+        for dark in [true, false] {
+            _ = try draw(
+                sheet(ReportSheet(model: m, target: target)), width: 460, height: 600, dark: dark, named: "report")
+        }
+        _ = try draw(
+            sheet(ReportSheet(model: m, target: target)).environment(\.locale, Locale(identifier: "tr")), width: 460,
+            height: 600, named: "report-tr")
+        _ = try draw(
+            sheet(ReportSheet(model: m, target: target, outcome: .sent)), width: 460, height: 300, named: "report-sent")
+    }
+
+    @Test("a blocked person: their message folded in the channel, and the direct message closed where the box would be")
+    func blockedPerson() throws {
+        let m = moderatedWindow()
+        var hidden = message(2, "", by: "zeynep", at: 7)
+        hidden.blockedSender = true
+        hidden.reactions = []
+        for language in ["en", "tr"] {
+            _ = try draw(
+                sheet(
+                    VStack(alignment: .leading) {
+                        MessageRow(message: message(1, "Yayın notları hazır.", at: 5), model: m)
+                        MessageRow(message: hidden, model: m)
+                    }
+                    .frame(width: 640)
+                ).environment(\.locale, Locale(identifier: language)),
+                width: 640, height: 180, named: "blocked-message-\(language)")
+        }
+        m.selectedChannel = Uuid("00000000-0000-4000-8000-0000000000c5")
+        _ = try draw(MainView(model: m), width: 1100, height: 720, named: "blocked-direct-message")
+        _ = try draw(
+            MainView(model: m).environment(\.locale, Locale(identifier: "tr")), width: 1100, height: 720,
+            named: "blocked-direct-message-tr")
+    }
+
+    @Test("the person's card offers Report and Block, and says so of somebody blocked")
+    func personCardModeration() throws {
+        for blocking in [false, true] {
+            let m = moderatedWindow(blocking: blocking)
+            let zeynep = try #require(message(2, "", by: "zeynep", at: 7).sender)
+            _ = try draw(
+                sheet(PersonCard(model: m, user: zeynep) {}), width: 320, height: 420,
+                named: blocking ? "person-card-blocked" : "person-card")
+        }
+    }
+
+    @Test("the Blocked People list, with people and with nobody")
+    func blockedPeople() throws {
+        for blocking in [true, false] {
+            let m = moderatedWindow(blocking: blocking)
+            _ = try draw(
+                sheet(Form { BlockedPeopleSection(model: m) }.formStyle(.grouped)), width: 560, height: 280,
+                named: blocking ? "blocked-people" : "blocked-people-empty")
+        }
+    }
+
+    @Test("a message refused for a forbidden word says which word, and offers its text back")
+    func forbiddenWord() throws {
+        let pending = PendingMessage(
+            id: Uuid("00000000-0000-4000-8000-0000000000f1")!, channelID: Uuid("00000000-0000-4000-8000-0000000000c1")!,
+            parentID: nil, content: "Where is the darn report?", createdAt: Timestamp(Date()), delivery: .failed,
+            reason: .forbiddenWord("darn"))
+        _ = try draw(
+            sheet(PendingRow(pending: pending, retry: {}, discard: {}, edit: {}).padding(16)), width: 640, height: 120,
+            named: "forbidden-word")
     }
 
     @Test("the thread's message box keeps every control whole at the inspector's widths")

@@ -122,7 +122,7 @@ struct NewChannelSheet: View {
     @State private var name = ""
     @State private var topic = ""
     @State private var isPrivate = false
-    @State private var problem: LocalizedStringKey?
+    @State private var problem: Text?
     @State private var busy = false
 
     private var made: String? { ChannelName.finished(name) }
@@ -163,9 +163,13 @@ struct NewChannelSheet: View {
             .frame(height: 240)
             .disabled(busy)
             if let problem {
-                Label(problem, systemImage: "exclamationmark.circle")
-                    .font(.callout).foregroundStyle(Colors.dangerText.style)
-                    .padding(.horizontal, Spacing.space5).padding(.bottom, Spacing.space3)
+                Label {
+                    problem
+                } icon: {
+                    Image(systemName: "exclamationmark.circle")
+                }
+                .font(.callout).foregroundStyle(Colors.dangerText.style)
+                .padding(.horizontal, Spacing.space5).padding(.bottom, Spacing.space3)
             }
             Divider()
             HStack(spacing: Spacing.space2) {
@@ -204,9 +208,10 @@ struct NewChannelSheet: View {
         Task {
             switch await model.createChannel(name: name, topic: topic, isPrivate: isPrivate) {
             case .created: dismiss()
-            case .invalidName: problem = "Use letters or numbers."
-            case .nameTaken: problem = "That name is taken. Choose another."
-            case .failed: problem = "Could not create the channel. Check your connection and try again."
+            case .invalidName: problem = Text("Use letters or numbers.")
+            case .nameTaken: problem = Text("That name is taken. Choose another.")
+            case .forbiddenWord(let word): problem = Text(SharedWords.forbiddenWord(word))
+            case .failed: problem = Text("Could not create the channel. Check your connection and try again.")
             }
             busy = false
         }

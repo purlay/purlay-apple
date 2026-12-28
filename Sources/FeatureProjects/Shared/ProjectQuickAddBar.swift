@@ -80,7 +80,7 @@ struct ProjectQuickAddBar: View {
             RoundedRectangle(cornerRadius: Radius.radiusCard)
                 .strokeBorder(
                     isFocused
-                        ? Brand.composerFocus
+                        ? Brand.focusRing
                         : (contrast == .increased ? Brand.borderStrong : Brand.workBorder),
                     lineWidth: isFocused ? 1.5 : Stroke.strokeHairline
                 )

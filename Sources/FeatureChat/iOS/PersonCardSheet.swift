@@ -2,6 +2,7 @@ import PurlayContract
 import PurlayDesign
 import PurlayKit
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 
 struct PersonCardSheet: View {
@@ -11,6 +12,9 @@ struct PersonCardSheet: View {
     let model: AppModel
     let user: User
     let words: ChatStrings
+
+    @State private var reporting: ReportTarget?
+    @State private var blocking: User?
 
     private var card: MemberCard? { model.memberCard(for: user.id) }
     private var presence: ChatState.Presence? { model.chat.presence[user.id] }
@@ -101,7 +105,7 @@ struct PersonCardSheet: View {
                         }
                     }
 
-                    if user.id != model.me?.user.id {
+                    if user.id != model.me?.user.id && !model.isBlocked(user.id) {
                         Button {
                             dismiss()
                             Task { await model.openConversation(with: [user]) }
@@ -115,9 +119,15 @@ struct PersonCardSheet: View {
                         }
                         .purlayButton(.primary)
                     }
+
+                    moderation
                 }
                 .padding(Spacing.space4)
             }
+            .sheet(item: $reporting) { target in
+                ReportSheet(model: model, target: target)
+            }
+            .blockQuestion(model: model, person: $blocking)
             .purlayCanvas()
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -134,6 +144,67 @@ struct PersonCardSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+
+    /// Telling those who decide about the person, and blocking them; while a block stands, that it does and the way out of it.
+    @ViewBuilder
+    private var moderation: some View {
+        VStack(alignment: .leading, spacing: Spacing.space2) {
+            if model.isBlocked(user.id) {
+                Label {
+                    Text(SharedWords.blockStands)
+                } icon: {
+                    Image(systemName: "hand.raised.fill")
+                }
+                .font(.subheadline)
+                .foregroundStyle(Brand.quietInk(contrast))
+                Button {
+                    Task { await model.unblock(user) }
+                } label: {
+                    Text(SharedWords.unblock)
+                        .frame(maxWidth: .infinity)
+                }
+                .purlayButton(.primary)
+                .disabled(model.isChangingBlock(user.id))
+                .accessibilityIdentifier("person.unblock")
+            }
+
+            if model.canReport(user) {
+                quietAction(SharedWords.reportMenu, systemImage: "flag", tint: Brand.accentText) {
+                    reporting = .person(user)
+                }
+                .accessibilityIdentifier("person.report")
+            }
+            if model.canBlock(user) && !model.isBlocked(user.id) {
+                quietAction(
+                    SharedWords.blockPerson(user.displayName), systemImage: "hand.raised", tint: Brand.dangerText
+                ) {
+                    blocking = user
+                }
+                .disabled(model.isChangingBlock(user.id))
+                .accessibilityIdentifier("person.block")
+            }
+
+            NoticeLine(model: model) { $0 == .blockFailed || $0 == .unblockFailed }
+        }
+    }
+
+    private func quietAction(
+        _ title: LocalizedStringResource, systemImage: String, tint: Color, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Label {
+                Text(title)
+            } icon: {
+                Image(systemName: systemImage)
+            }
+            .font(.body.weight(.medium))
+            .foregroundStyle(tint)
+            .frame(maxWidth: .infinity, minHeight: Size.sizeTouch, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .purlayPointerHover()
     }
 
     @ViewBuilder

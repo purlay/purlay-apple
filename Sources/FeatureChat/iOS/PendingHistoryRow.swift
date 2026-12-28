@@ -2,6 +2,7 @@ import PurlayContract
 import PurlayDesign
 import PurlayKit
 import PurlayTokens
+import PurlayWords
 import SwiftUI
 
 struct PendingHistoryRow: View {
@@ -9,6 +10,8 @@ struct PendingHistoryRow: View {
     let message: PendingMessage
     let words: ChatStrings
     let retry: (() -> Void)?
+    /// Gives the words back to the box they were written in, to be changed.
+    let edit: () -> Void
 
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.space2) {
@@ -32,7 +35,18 @@ struct PendingHistoryRow: View {
                 }
                 .foregroundStyle(message.delivery == .failed ? Brand.dangerText : Brand.subtleInk(contrast))
 
-                if message.delivery == .failed, let retry {
+                if case .forbiddenWord? = refusal {
+                    Button(action: edit) {
+                        Text(words.editMessage)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Brand.accentText)
+                            .frame(minHeight: Size.sizeTouch, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .purlayPointerHover()
+                    .accessibilityIdentifier("chat.outbox.edit")
+                } else if message.delivery == .failed, refusal?.canRetry != false, let retry {
                     Button(action: retry) {
                         Text(words.retryMessage)
                             .font(.subheadline.weight(.semibold))
@@ -56,9 +70,12 @@ struct PendingHistoryRow: View {
         switch message.delivery {
         case .sending: words.sendingMessage
         case .sent: words.sentMessage
-        case .failed: words.messageSendFailed
+        case .failed: SharedWords.sendRefusal(refusal) ?? words.messageSendFailed
         }
     }
+
+    /// Why it did not go, while it has not.
+    private var refusal: SendFailure? { message.delivery == .failed ? message.reason : nil }
 
     private var statusSymbol: String {
         switch message.delivery {

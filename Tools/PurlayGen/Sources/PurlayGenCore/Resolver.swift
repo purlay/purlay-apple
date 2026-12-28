@@ -13,12 +13,14 @@ final class Resolver {
         "Incident": "open"
     ]
 
-    /// Unions of plain values of different JSON kinds — a text or a number — that are read by trying each kind in
+    /// Unions of plain values of different JSON kinds — a text, a number or a list — that are read by trying each kind in
     /// turn. A choice made here and nowhere else: such a union says nothing about which kind is the usual one, so each
     /// one is named here before it is generated.
     static let scalarUnions: Set<String> = [
         // How long a channel keeps its history at least: "forever", or a number of days (D-225).
-        "ChannelRetentionFloor"
+        "ChannelRetentionFloor",
+        // What an item holds of one of its project's fields: a text or a day, a number, a ticked box, or the options chosen.
+        "FieldValue", "FieldValueInput", "SnapshotFieldValue",
     ]
 
     private static let plainKinds: Set<String> = ["string", "integer", "number", "boolean"]
@@ -287,14 +289,15 @@ final class Resolver {
         var nested: [Declaration] = []
         var kinds = Set<String>()
         for member in members {
-            guard let kind = member.kind, ["string", "integer", "number", "boolean"].contains(kind) else {
+            guard let kind = member.kind, Self.plainKinds.contains(kind) || kind == "array" else {
                 throw GenerationError("\(name) is listed as a union of plain values, and a member is not one")
             }
             guard kinds.insert(kind).inserted else {
                 throw GenerationError("two members of \(name) are both \(kind) and cannot be told apart")
             }
             let spelling = kind == "string" ? "text" : kind
-            if let literal = member.constant {
+            // A fixed `true` is held as the Bool it is: an enumeration of one flag would name nothing.
+            if let literal = member.constant, kind != "boolean" {
                 let enumeration = Naming.type(spelling)
                 nested.append(.literals(LiteralEnumeration(name: enumeration, literals: [literal])))
                 cases.append(TaggedCase(literal: kind, name: Naming.member(spelling), payload: enumeration))
