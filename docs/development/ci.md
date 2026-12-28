@@ -96,6 +96,8 @@ a proof; an unanswered question, or any doubt, runs every lane.
   Release is built whole-module, once for each architecture, so iOS builds it for arm64 alone, as the App Store does. Measured with
   no cache on 2026-12-28 (run 52227868485, one job each): Release 511 s for both architectures and 311 s for arm64, the job 1021 s
   and 720 s. With main's cache of the day (run 52230056441) the job took 176 s.
+  A merge that changes most modules finds little in the cache, and the runner's speed varies: run 52236284393 was cut off at 15
+  minutes, 325 s into Release. The lane's limit is therefore 25 minutes.
 - **The first merge of a day runs everything**, because main saves each lane's compilation cache once a day; so does each week's
   first night, which also meets a new runner image.
 - **The release gate asks for the same proof again** when main's run left the simulator out (`scripts/ci/release-gate`).

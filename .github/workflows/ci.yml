@@ -172,7 +172,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.ios == 'true'
     runs-on: xcode-27
-    timeout-minutes: 15
+    # Main builds Debug and Release; when little is cached, a slow runner needs more than 15 minutes (run 52236284393).
+    timeout-minutes: 25
     permissions:
       contents: read
     env:
