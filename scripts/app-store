@@ -8,6 +8,8 @@ Usage: scripts/app-store listing VERSION           write Apps/iOS/Store/listing.
        scripts/app-store ready VERSION             what App Review would refuse the listing for; fails when anything is missing
        scripts/app-store upload IPA                check the package with Apple, then upload it to TestFlight
        scripts/app-store wait VERSION BUILD        until Apple has processed the build
+       scripts/app-store invite                    invite the people in TESTFLIGHT_TESTERS (addresses, one on a line) to every
+                                                   TestFlight build; each must be a user of the team in App Store Connect
        scripts/app-store submit VERSION BUILD      submit that build to App Review; it goes live by itself when Apple approves it
 
 `submit` runs `ready` first and submits nothing while anything is missing. The key, in the environment: APP_STORE_KEY (the path of
@@ -19,6 +21,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -35,6 +38,8 @@ LIMITS = {"name": 30, "subtitle": 30, "keywords": 100, "description": 4000}
 SCREENSHOTS = {"APP_IPHONE_67": "6.9-inch iPhone", "APP_IPAD_PRO_3GEN_129": "13-inch iPad"}
 FOLDERS = {"iphone": ("APP_IPHONE_67", {(1320, 2868), (2868, 1320)}), "ipad": ("APP_IPAD_PRO_3GEN_129", {(2064, 2752), (2752, 2064)})}
 REVIEW = ("contactFirstName", "contactLastName", "contactPhone", "contactEmail", "demoAccountName", "demoAccountPassword")
+# The TestFlight group of the team's own people: its builds need no review by Apple.
+TESTERS = "Team"
 EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")
 
 
@@ -322,6 +327,38 @@ def wait(version: str, build: str) -> dict:
     sys.exit(f"FAIL: Apple has not processed build {build} after 30 minutes; it is {state}")
 
 
+def addresses(text: str) -> list[str]:
+    """The testers' addresses, each once, or an exit that says which line is not one (never what it holds: the log is public)."""
+    lines = [line.strip().lower() for line in text.splitlines() if line.strip()]
+    if wrong := [str(at) for at, line in enumerate(lines, 1) if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", line)]:
+        sys.exit(f"FAIL: TESTFLIGHT_TESTERS: not an address: line {', '.join(wrong)}")
+    return list(dict.fromkeys(lines)) or sys.exit("FAIL: TESTFLIGHT_TESTERS names nobody")
+
+
+def invite() -> None:
+    people = addresses(os.environ.get("TESTFLIGHT_TESTERS", ""))
+    app = app_id()
+    groups = get("betaGroups", **{"filter[app]": app, "filter[name]": TESTERS, "filter[isInternalGroup]": "true"})["data"]
+    group = next((g["id"] for g in groups if g["attributes"]["name"] == TESTERS), None) or call("POST", "betaGroups", {"data": {
+        "type": "betaGroups", "attributes": {"name": TESTERS, "isInternalGroup": True, "hasAccessToAllBuilds": True},
+        "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})["data"]["id"]
+    there = {(t["attributes"].get("email") or "").lower() for t in get(f"betaGroups/{group}/betaTesters", limit="200")["data"]}
+    failed = False
+    for number, address in enumerate(people, 1):
+        if address in there:
+            print(f"ok  tester {number} is in the group already")
+            continue
+        try:
+            call("POST", "betaTesters", {"data": {"type": "betaTesters", "attributes": {"email": address}, "relationships": {
+                "betaGroups": {"data": [{"type": "betaGroups", "id": group}]}}}})
+            print(f"ok  tester {number} is invited")
+        except SystemExit as refusal:  # one person Apple refuses does not keep the others out
+            print(f"tester {number}: {str(refusal).replace(address, 'the address')}")
+            failed = True
+    if failed:
+        sys.exit("FAIL: not everybody was invited; a tester must first be a user of the team in App Store Connect")
+
+
 def submit(version: str, build: str) -> None:
     app = app_id()
     listing = read_listing(app, version)
@@ -348,7 +385,7 @@ def submit(version: str, build: str) -> None:
 
 
 def main() -> None:
-    commands = {"listing": (1, write_listing), "pictures": (2, write_pictures), "review": (2, write_review), "ready": (1, lambda v: sys.exit(0 if ready(v) else 1)), "upload": (1, upload), "wait": (2, wait), "submit": (2, submit)}
+    commands = {"listing": (1, write_listing), "pictures": (2, write_pictures), "review": (2, write_review), "ready": (1, lambda v: sys.exit(0 if ready(v) else 1)), "upload": (1, upload), "wait": (2, wait), "invite": (0, invite), "submit": (2, submit)}
     arguments = sys.argv[1:]
     if not arguments or arguments[0] not in commands or len(arguments) - 1 != commands[arguments[0]][0]:
         sys.exit(__doc__)

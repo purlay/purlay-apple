@@ -1,0 +1,38 @@
+# Invites the people named in the `release` environment's TESTFLIGHT_TESTERS to the TestFlight builds, by email from Apple. The addresses
+# are a secret because this repository and its logs are public. Runbook: docs/runbooks/release-ios.md.
+name: Invite testers
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: invite-testers
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  invite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The team's testers, to TestFlight
+        env:
+          KEY: ${{ secrets.APP_STORE_SUBMIT_KEY_P8 }}
+          APP_STORE_KEY_ID: ${{ secrets.APP_STORE_SUBMIT_KEY_ID }}
+          APP_STORE_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          TESTFLIGHT_TESTERS: ${{ secrets.TESTFLIGHT_TESTERS }}
+        run: |
+          export APP_STORE_KEY="$RUNNER_TEMP/store.p8"
+          trap 'rm -f "$APP_STORE_KEY"' EXIT
+          (umask 077 && printf '%s' "$KEY" | base64 --decode > "$APP_STORE_KEY")
+          scripts/app-store invite

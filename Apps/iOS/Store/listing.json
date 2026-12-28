@@ -39,7 +39,7 @@
       "description": [
         "Purlay brings your team's conversations and projects to iPhone and iPad.",
         "",
-        "You need an account in a Purlay workspace: your team invites you, or runs its own Purlay server.",
+        "You need an account in a Purlay workspace: your team invites you.",
         "",
         "CHAT",
         "• Channels, threads and direct messages, with files, reactions and mentions",
@@ -58,7 +58,7 @@
         "• Quiet Hours that hold on every device",
         "",
         "PRIVATE BY DESIGN",
-        "• You sign in on your server's own page; the app never asks for your password",
+        "• You sign in on Purlay's own page in the browser; the app never asks for your password",
         "• No advertising and no tracking",
         "",
         "In English and Turkish."
@@ -73,7 +73,7 @@
       "description": [
         "Purlay, ekibinizin sohbetlerini ve projelerini iPhone'a ve iPad'e getirir.",
         "",
-        "Bir Purlay çalışma alanında hesabınız olmalıdır: ekibiniz sizi davet eder ya da kendi Purlay sunucusunu çalıştırır.",
+        "Bir Purlay çalışma alanında hesabınız olmalıdır: ekibiniz sizi davet eder.",
         "",
         "SOHBET",
         "• Kanallar, konular ve doğrudan mesajlar; dosyalar, tepkiler ve bahsetmeler",
@@ -92,7 +92,7 @@
         "• Her cihazda geçerli Sessiz Saatler",
         "",
         "GİZLİLİK",
-        "• Sunucunuzun kendi sayfasında oturum açarsınız; uygulama parolanızı istemez",
+        "• Tarayıcıda Purlay'in kendi sayfasında oturum açarsınız; uygulama parolanızı istemez",
         "• Reklam ve izleme yok",
         "",
         "Türkçe ve İngilizce."
