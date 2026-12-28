@@ -724,7 +724,7 @@ private actor MacDemoBackend {
                     id: item.id, key: key, target: .workItem(FindTarget.WorkItem(itemId: item.id)), title: item.title,
                     within: proj?.name)
             }
-            let group = FindGroup(hits: hits, more: false, source: "projects")
+            let group = FindGroup(hits: hits, more: false, source: "work_items")
             return jsonResponse(200, FindResponse(groups: [group], partial: false, skipped: []))
         }
 

@@ -63,7 +63,7 @@ struct LiveFeaturesTests {
         #expect(list.data.contains { $0.id == made.id })
         let found = try await api.findAcrossSources(
             workspaceId: world.workspaceID, query: FindQuery(limit: 5, q: "Live work item"))
-        #expect(found.groups.contains { $0.source == "projects" && !$0.hits.isEmpty })
+        #expect(found.groups.contains { $0.source == "work_items" && !$0.hits.isEmpty })
         try await api.deleteWorkItem(workspaceId: world.workspaceID, itemId: made.id.value)
     }
 

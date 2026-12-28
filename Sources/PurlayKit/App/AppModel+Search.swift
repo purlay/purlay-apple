@@ -208,7 +208,8 @@ extension AppModel {
                 workspaceId: workspace.id.value, query: FindQuery(limit: 5, q: typed)),
             generation == searchGeneration
         else { return }
-        searchWorkItems = found.groups.filter { $0.source == "projects" || $0.source == "issues" }.flatMap(\.hits)
+        // Servers before 0.10.0 called them issues. The source named projects holds the projects themselves.
+        searchWorkItems = found.groups.filter { $0.source == "work_items" || $0.source == "issues" }.flatMap(\.hits)
     }
 
     private func searchRequest(before: Uuid?, q: String) -> SearchQuery {
