@@ -2908,16 +2908,6 @@
         }
       }
     },
-    "Delete": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sil"
-          }
-        }
-      }
-    },
     "Delete This Saved Search?": {
       "localizations": {
         "tr": {
@@ -2964,16 +2954,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu mesaj silinsin mi?"
-          }
-        }
-      }
-    },
-    "Delete this unsent message?": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu gönderilmemiş mesaj silinsin mi?"
           }
         }
       }
@@ -3832,16 +3812,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sorun"
-          }
-        }
-      }
-    },
-    "It was not sent, and its words cannot be brought back.": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mesaj gönderilmedi ve yazdıklarınız geri getirilemez."
           }
         }
       }

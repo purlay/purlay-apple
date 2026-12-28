@@ -231,6 +231,55 @@ struct BlockingTests {
         #expect(h.model.canSend(text: "hi", channel: conversation, parent: nil))
     }
 
+    /// Sends to the conversation of two that is open, and has the server refuse it.
+    private func refused(_ h: ModelHarness, _ code: String) async throws -> PendingMessage {
+        let conversation = try #require(h.model.selectedChannel)
+        let id = try #require(h.model.engine).send(Outgoing(channelID: conversation, content: "hi bob"))
+        h.last.handlers.message(
+            """
+            {"event":"ERROR","ts":\(epochMs),"refId":"\(id.value)","data":{"code":"\(code)","message":"x"}}
+            """)
+        #expect(await eventually { h.model.selectedPending.first?.delivery == .failed })
+        return try #require(h.model.selectedPending.first)
+    }
+
+    @Test(
+        "a message refused for the person's own block can be sent again once the block is lifted, here or elsewhere",
+        arguments: [true, false])
+    func retryAfterTheBlock(here: Bool) async throws {
+        let h = await opened()
+        #expect(await h.model.openConversation(with: [Self.bob]))
+        #expect(await h.model.block(Self.bob))
+        let message = try await refused(h, "PERSON_BLOCKED")
+        #expect(h.model.failure(of: message) == .code(.personBlocked))
+        #expect(!h.model.canRetry(message))
+        // One a relaunch brought back has no reason, and the conversation is closed to it all the same.
+        var restored = message
+        restored.reason = nil
+        #expect(!h.model.canRetry(restored))
+
+        if here {
+            #expect(await h.model.unblock(Self.bob))
+        } else {
+            h.server.edit { $0.blocks = [] }
+            h.last.handlers.message(Self.updated(Self.bob, blocked: false))
+        }
+        #expect(await eventually { h.model.canRetry(message) })
+        // The block is no longer why it waits.
+        #expect(h.model.failure(of: message) == nil)
+        h.model.retry(message.id)
+        #expect(h.model.selectedPending.first?.delivery == .sending)
+    }
+
+    @Test("the app is not told when the other person can be written to again, so trying again stays offered")
+    func retryWhenUnavailable() async throws {
+        let h = await opened()
+        #expect(await h.model.openConversation(with: [Self.bob]))
+        let message = try await refused(h, "CONVERSATION_UNAVAILABLE")
+        #expect(h.model.failure(of: message) == .code(.conversationUnavailable))
+        #expect(h.model.canRetry(message))
+    }
+
     @Test(
         "starting a conversation that is closed says why, in the server's terms",
         arguments: [

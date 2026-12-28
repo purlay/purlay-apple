@@ -64,7 +64,8 @@ struct ThreadPanel: View {
                             }
                             ForEach(model.threadPending) { pending in
                                 PendingRow(
-                                    pending: pending, me: model.me?.user, retry: { model.retry(pending.id) },
+                                    pending: pending, failure: model.failure(of: pending), me: model.me?.user,
+                                    retry: model.canRetry(pending) ? { model.retry(pending.id) } : nil,
                                     discard: { model.discard(pending.id) }, edit: { model.editUnsent(pending.id) }
                                 )
                                 .id("pending-" + pending.id.value)

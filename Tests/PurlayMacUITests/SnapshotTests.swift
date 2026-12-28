@@ -506,8 +506,48 @@ extension SnapshotTests {
             parentID: nil, content: "Where is the darn report?", createdAt: Timestamp(Date()), delivery: .failed,
             reason: .forbiddenWord("darn"))
         _ = try draw(
-            sheet(PendingRow(pending: pending, retry: {}, discard: {}, edit: {}).padding(16)), width: 640, height: 120,
+            sheet(PendingRow(pending: pending, failure: pending.reason, retry: {}, discard: {}, edit: {}).padding(16)),
+            width: 640, height: 120,
             named: "forbidden-word")
+    }
+
+    @Test("a message refused for a block says so without a Retry, and offers one again once the block is lifted")
+    func blockLifted() throws {
+        let general = Uuid("00000000-0000-4000-8000-0000000000c1")!
+        let pending = PendingMessage(
+            id: Uuid("00000000-0000-4000-8000-0000000000f2")!, channelID: general, parentID: nil,
+            content: "Can we talk about the release?", createdAt: Timestamp(Date()), delivery: .failed,
+            reason: .code(.personBlocked))
+        for dark in [true, false] {
+            for lifted in [false, true] {
+                _ = try draw(
+                    sheet(
+                        PendingRow(
+                            pending: pending, failure: lifted ? nil : pending.reason, retry: lifted ? {} : nil,
+                            discard: {}, edit: {}
+                        ).padding(16)
+                    ),
+                    width: 640, height: 120, dark: dark, named: lifted ? "block-lifted" : "block-stands")
+            }
+        }
+    }
+
+    @Test("a scheduled message refused for a forbidden word says so")
+    func scheduledForbiddenWord() throws {
+        let m = workspaceWindow()
+        let now = Timestamp(Date())
+        m.scheduledItems = [
+            ScheduledMessage(
+                attachments: [], channelId: Uuid("00000000-0000-4000-8000-0000000000c1")!,
+                content: "Where is the darn report?", createdAt: now, failureCode: "FORBIDDEN_WORD",
+                id: Uuid("00000000-0000-4000-8000-0000000000f3")!, parentId: nil, sendAt: now, sentMessageId: nil,
+                state: .failed, updatedAt: now)
+        ]
+        for dark in [true, false] {
+            _ = try draw(
+                sheet(ScheduledSheet(model: m)).environment(\.locale, Locale(identifier: "tr")), width: 600,
+                height: 300, dark: dark, named: "scheduled-forbidden-word-tr")
+        }
     }
 
     @Test("the thread's message box keeps every control whole at the inspector's widths")

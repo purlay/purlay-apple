@@ -191,6 +191,19 @@ extension AppModel {
             messageId: message.value, query: OlderPageQuery(before: before, limit: ContractConstants.pageLimit.default))
     }
 
+    /// Why a message did not go, as it stands now: the person's own block is no longer the reason once it is lifted.
+    public func failure(of message: PendingMessage) -> SendFailure? {
+        guard message.delivery == .failed else { return nil }
+        if message.reason == .code(.personBlocked), blockedPeer(in: message.channelID) == nil { return nil }
+        return message.reason
+    }
+
+    /// Whether to offer sending a failed message again: not where the person's own block stands, nor for words that would be
+    /// refused again. The other person's side is never told to the app, so there it is offered.
+    public func canRetry(_ message: PendingMessage) -> Bool {
+        message.delivery == .failed && blockedPeer(in: message.channelID) == nil && message.reason?.canRetry != false
+    }
+
     public func retry(_ id: Uuid) {
         if chatAvailable { engine?.retry(id) }
     }

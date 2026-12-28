@@ -334,7 +334,11 @@ struct MessageRow: View {
                 Button("Edit") { model.beginEdit(message.id) }
             }
             if model.canDeleteForMe(message) || model.canDeleteForEveryone(message) {
-                Button("Delete") { model.deletionTarget = message }
+                Button {
+                    model.deletionTarget = message
+                } label: {
+                    Text(SharedWords.delete)
+                }
             }
             ModerationMenuItems(message: message, model: model)
         }
@@ -405,8 +409,8 @@ private struct ActionBarButton: View {
     let systemImage: String
     var active = false
     var destructive = false
-    var helpText: LocalizedStringKey
-    var accessibilityText: LocalizedStringKey
+    var helpText: LocalizedStringResource
+    var accessibilityText: LocalizedStringResource
     let action: () -> Void
 
     @State private var hovered = false
@@ -430,8 +434,8 @@ private struct ActionBarButton: View {
         .buttonStyle(.borderless)
         .onHover { hovered = $0 }
         .animation(Motion.snappy.animation(reduceMotion: reduceMotion), value: hovered)
-        .help(helpText)
-        .accessibilityLabel(accessibilityText)
+        .help(Text(helpText))
+        .accessibilityLabel(Text(accessibilityText))
     }
 
     private var foreground: Color {
@@ -515,8 +519,8 @@ private struct ActionBar<More: View>: View {
                         ActionBarButton(
                             systemImage: "trash",
                             destructive: true,
-                            helpText: "Delete",
-                            accessibilityText: "Delete",
+                            helpText: SharedWords.delete,
+                            accessibilityText: SharedWords.delete,
                             action: delete
                         )
                     }

@@ -118,4 +118,18 @@ final class ModerationUITests: XCTestCase {
         app.labelled("Inbox").tap()
         XCTAssertTrue(element("inbox.report").waitForExistence(timeout: 10))
     }
+
+    func testAnUnsentMessageIsDeletedAfterAsking() {
+        app.openConversation("engineering")
+        let box = element("chat.composer")
+        XCTAssertTrue(box.waitForExistence(timeout: 10))
+        box.tap()
+        box.typeText("That darn test")
+        tap("chat.send")
+        XCTAssertTrue(element("chat.outbox.delete").waitForExistence(timeout: 10), "the refusal offers no delete")
+        tap("chat.outbox.delete")
+        XCTAssertTrue(element("chat.outbox.delete.confirm").waitForExistence(timeout: 5), "it was not asked first")
+        tap("chat.outbox.delete.confirm")
+        XCTAssertTrue(element("chat.outbox.delete").waitForNonExistence(timeout: 5), "the message is still there")
+    }
 }

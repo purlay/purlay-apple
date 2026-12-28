@@ -21,6 +21,11 @@ public enum SharedWords {
     public static let sent = LocalizedStringResource("Sent", bundle: .module)
     /// A message that did not go: a send that failed in a feed, a shortcut that could not send.
     public static let messageNotSent = LocalizedStringResource("Couldn’t send message.", bundle: .module)
+    /// A message that did not go is deleted for good, so it is asked first.
+    public static let delete = LocalizedStringResource("Delete", bundle: .module)
+    public static let deleteUnsent = LocalizedStringResource("Delete this unsent message?", bundle: .module)
+    public static let deleteUnsentDetail = LocalizedStringResource(
+        "It was not sent, and its words cannot be brought back.", bundle: .module)
     public static let signOutEverywhere = LocalizedStringResource("Sign Out Everywhere", bundle: .module)
     /// The menu item that asks before it signs out everywhere.
     public static let signOutEverywhereMenu = LocalizedStringResource("Sign Out Everywhere…", bundle: .module)
@@ -106,7 +111,7 @@ public enum SharedWords {
     /// The fixed sentences, so a test can look at each in every language.
     public static let fixed: [LocalizedStringResource] = [
         cancel, refresh, workspace, workspaces, starred, chat, channels, jumpToLatest, loadEarlier, sending, sent,
-        messageNotSent,
+        messageNotSent, delete, deleteUnsent, deleteUnsentDetail,
         signOutEverywhere, signOutEverywhereMenu, twoStepVerificationRequired, markAllRead, star, muted, online, edited,
         severalTyping, inbox, search, saved, all, unreadLabel, mentions, dms, threads, done, archived, newChannel,
         createChannel,

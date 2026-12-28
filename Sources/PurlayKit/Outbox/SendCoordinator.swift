@@ -14,11 +14,11 @@ public enum SendFailure: Sendable, Equatable {
     /// A failure nobody described.
     case unknown
 
-    /// Whether the same message, sent again, can be answered differently. A word that is not allowed, and a conversation that is
-    /// closed while a block stands, are not a matter of trying again.
+    /// Whether the same message, sent again, can be answered differently. A word that is not allowed is refused every time; a
+    /// closed conversation opens again (`AppModel.canRetry(_:)` knows whether the person's own block still stands).
     public var canRetry: Bool {
         switch self {
-        case .forbiddenWord, .code(.personBlocked), .code(.conversationUnavailable): false
+        case .forbiddenWord: false
         case .network, .timeout, .code, .unknown: true
         }
     }

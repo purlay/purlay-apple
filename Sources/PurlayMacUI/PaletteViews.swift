@@ -269,7 +269,11 @@ struct SearchSheet: View {
             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
             presenting: deleting
         ) { saved in
-            Button("Delete", role: .destructive) { delete(saved) }
+            Button(role: .destructive) {
+                delete(saved)
+            } label: {
+                Text(SharedWords.delete)
+            }
             Button(role: .cancel) {
             } label: {
                 Text(SharedWords.cancel)
@@ -488,7 +492,11 @@ struct SearchSheet: View {
                                     renamingName = saved.name
                                     renaming = saved
                                 }
-                                Button("Delete", role: .destructive) { deleting = saved }
+                                Button(role: .destructive) {
+                                    deleting = saved
+                                } label: {
+                                    Text(SharedWords.delete)
+                                }
                             }
                         }
                     }
