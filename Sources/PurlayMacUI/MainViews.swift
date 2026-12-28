@@ -1239,8 +1239,12 @@ struct PendingRow: View {
                             Button("Retry", action: retry)
                                 .purlayActionButton(.secondary, compact: true)
                         }
-                        Button("Delete", role: .destructive) { confirmingDiscard = true }
-                            .purlayActionButton(.destructive, compact: true)
+                        Button(role: .destructive) {
+                            confirmingDiscard = true
+                        } label: {
+                            Text(SharedWords.delete)
+                        }
+                        .purlayActionButton(.destructive, compact: true)
                     }
                 }
             }
@@ -1252,13 +1256,17 @@ struct PendingRow: View {
         .accessibilityActions {
             if pending.delivery == .failed {
                 if editable { Button("Edit", action: edit) } else if let retry { Button("Retry", action: retry) }
-                Button("Delete") { confirmingDiscard = true }
+                Button {
+                    confirmingDiscard = true
+                } label: {
+                    Text(SharedWords.delete)
+                }
             }
         }
         .confirmationDialog(
             Text(SharedWords.deleteUnsent), isPresented: $confirmingDiscard, titleVisibility: .visible
         ) {
-            Button("Delete", role: .destructive, action: discard)
+            Button(role: .destructive, action: discard) { Text(SharedWords.delete) }
             Button(role: .cancel) {
             } label: {
                 Text(SharedWords.cancel)

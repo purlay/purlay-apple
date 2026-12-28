@@ -2908,16 +2908,6 @@
         }
       }
     },
-    "Delete": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sil"
-          }
-        }
-      }
-    },
     "Delete This Saved Search?": {
       "localizations": {
         "tr": {
