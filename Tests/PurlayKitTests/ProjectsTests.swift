@@ -169,6 +169,9 @@ struct ProjectsTests {
         await h.model.openProjects(section: .project(proj.id))
         await h.model.search("Item 1")
         #expect(h.model.searchWorkItems.map(\.id) == [item.id])
+        await h.model.search(proj.name)
+        #expect(!h.model.searchWorkItems.contains { $0.id == proj.id }, "a project is not an item")
+        await h.model.search("Item 1")
 
         await h.model.openWorkItem(id: item.id)
         #expect(h.model.selectedWorkItem?.id == item.id)

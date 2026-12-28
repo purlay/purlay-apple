@@ -1283,9 +1283,13 @@ final class FakeServer: HTTPTransport {
             let hits = snapshot.workItems.filter { $0.title.localizedCaseInsensitiveContains(q) }.map {
                 #"{"id":"\#($0.id.value)","title":"\#($0.title)","excerpt":null,"at":"2026-11-10T12:00:00.000Z","target":{"type":"work_item","itemId":"\#($0.id.value)"}}"#
             }
+            // As the server answers since 0.10.0: the projects and their items are two sources.
+            let projects = snapshot.projects.filter { $0.name.localizedCaseInsensitiveContains(q) }.map {
+                #"{"id":"\#($0.id.value)","title":"\#($0.name)","excerpt":null,"at":"2026-11-10T12:00:00.000Z","target":{"type":"project","projectId":"\#($0.id.value)"}}"#
+            }
             return json(
                 200,
-                "{\"groups\":[{\"source\":\"projects\",\"more\":false,\"hits\":[\(hits.joined(separator: ","))]}],\"partial\":false,\"skipped\":[]}"
+                "{\"groups\":[{\"source\":\"projects\",\"more\":false,\"hits\":[\(projects.joined(separator: ","))]},{\"source\":\"work_items\",\"more\":false,\"hits\":[\(hits.joined(separator: ","))]}],\"partial\":false,\"skipped\":[]}"
             )
         case ("POST", _) where path.hasPrefix("/api/messages/") && path.hasSuffix("/link-preview"):
             guard hasSession, snapshot.sessionValid else { return unauthenticated() }
