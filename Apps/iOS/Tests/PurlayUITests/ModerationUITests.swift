@@ -45,35 +45,12 @@ final class ModerationUITests: XCTestCase {
         found.tap()
     }
 
-    /// Opens a channel or a direct message by what its row says.
-    private func open(_ title: String) {
-        let row = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH 'chat.channel.' AND label CONTAINS %@", title))
-            .firstMatch
-        if isPad {
-            // The sidebar makes a row only once it is scrolled to, and its foot covers the last of the window.
-            let window = app.windows.firstMatch
-            let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.7))
-            let foot = window.frame.maxY - 90
-            // Asked once: the sidebar may draw the row anew between "is it there" and "where is it", and the second then fails the test.
-            func isAboveTheFoot() -> Bool { (try? row.snapshot()).map { $0.frame.maxY < foot } ?? false }
-            for _ in 0..<14 where !isAboveTheFoot() {
-                start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -240)))
-            }
-            XCTAssertTrue(row.exists, "the sidebar lists no \(title)")
-            return row.tap()
-        }
-        for _ in 0..<14 where !(row.exists && row.isHittable) { app.swipeUp() }
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "no row for \(title)")
-        row.tap()
-    }
-
     private func message(_ words: String) -> XCUIElement {
         app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
     }
 
     func testReportAMessageThenBlockItsAuthorAndUnblock() {
-        open("engineering")
+        app.openConversation("engineering")
         let words = message("Should we gate")
         XCTAssertTrue(words.waitForExistence(timeout: 10))
         words.press(forDuration: 1.2)
@@ -93,7 +70,7 @@ final class ModerationUITests: XCTestCase {
     }
 
     func testAForbiddenWordIsSaidAtTheMessageAndItsWordsComeBack() {
-        open("engineering")
+        app.openConversation("engineering")
         let box = element("chat.composer")
         XCTAssertTrue(box.waitForExistence(timeout: 10))
         box.tap()
@@ -106,7 +83,7 @@ final class ModerationUITests: XCTestCase {
     }
 
     func testAClosedDirectMessageSaysSoAndTheListLiftsTheBlock() {
-        open("Kerem Aydın")
+        app.openConversation("Kerem Aydın")
         XCTAssertTrue(element("chat.composer.blocked").waitForExistence(timeout: 10), "the message box still shows")
         XCTAssertFalse(element("chat.composer").exists)
     }
@@ -120,7 +97,7 @@ final class ModerationUITests: XCTestCase {
     }
 
     func testAPersonsCardReportsAndBlocks() {
-        open("engineering")
+        app.openConversation("engineering")
         XCTAssertTrue(message("Should we gate").waitForExistence(timeout: 10))
         // The picture, as the note to App Review says it. The feed may still be settling at its end, so it is tried again.
         let faces = app.buttons.matching(NSPredicate(format: "label == 'Mert Demir'"))
