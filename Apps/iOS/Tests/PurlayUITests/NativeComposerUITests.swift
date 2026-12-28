@@ -1,4 +1,3 @@
-import UIKit
 import XCTest
 
 @MainActor
@@ -11,21 +10,16 @@ final class NativeComposerUITests: XCTestCase {
         else { throw XCTSkip("provide the local composer fixture and its session") }
 
         continueAfterFailure = false
-        let regular = UIDevice.current.userInterfaceIdiom == .pad
-        if regular { XCUIDevice.shared.orientation = .landscapeLeft }
+        let regular = XCUIApplication.isPad
         let app = XCUIApplication()
-        app.launchEnvironment["PURLAY_DEV_SERVER"] = server
-        app.launchEnvironment["PURLAY_DEV_RESET"] = "1"
-        app.launchEnvironment["PURLAY_DEV_SESSION"] = session
-        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        app.launch()
+        app.launchInEnglish(["PURLAY_DEV_SERVER": server, "PURLAY_DEV_RESET": "1", "PURLAY_DEV_SESSION": session])
 
         let general = app.descendants(matching: .any)["chat.channel.00000000-0000-4000-8000-000000000011"].firstMatch
-        XCTAssertTrue(general.waitForExistence(timeout: 20))
+        app.expect(general, within: Wait.launch, "the joined channel never appeared")
         general.tap()
         let field = app.descendants(matching: .any)["chat.composer"].firstMatch
         let send = app.buttons["chat.send"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        app.expect(field, "the channel has no message box")
         XCTAssertFalse(send.isEnabled)
         XCTAssertEqual(send.label, "Send Message")
         field.tap()
@@ -35,7 +29,7 @@ final class NativeComposerUITests: XCTestCase {
         XCTAssertTrue(send.isEnabled)
         send.doubleTap()
 
-        XCTAssertTrue(app.staticTexts["Hello from iOS"].waitForExistence(timeout: 4))
+        app.expect(app.staticTexts["Hello from iOS"], "the message is not in the feed")
         let initialAttempts = try await sends(at: origin)
         let first = try XCTUnwrap(initialAttempts.first)
         XCTAssertEqual(initialAttempts.count, 1)
@@ -48,7 +42,7 @@ final class NativeComposerUITests: XCTestCase {
         release.httpMethod = "POST"
         let (_, response) = try await URLSession.shared.data(for: release)
         XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 204)
-        XCTAssertTrue(echo.firstMatch.waitForExistence(timeout: 8))
+        app.expect(echo.firstMatch, within: Wait.answer, "the echo never came")
         XCTAssertTrue(echo.firstMatch.staticTexts["Hello from iOS"].exists)
         XCTAssertEqual(echo.count, 1)
         XCTAssertFalse(pending.exists)
@@ -58,7 +52,7 @@ final class NativeComposerUITests: XCTestCase {
         field.typeText("Try this again")
         send.tap()
         let retry = app.buttons["chat.outbox.retry"].firstMatch
-        XCTAssertTrue(retry.waitForExistence(timeout: 7))
+        app.expect(retry, within: Wait.answer, "the refusal offers no retry")
         XCTAssertTrue(app.staticTexts["Couldn’t send message."].exists)
         capture("Failed message")
         field.tap()
@@ -68,21 +62,21 @@ final class NativeComposerUITests: XCTestCase {
         if !regular { app.navigationBars.buttons["Chat"].firstMatch.tap() }
         switcher.tap()
         app.buttons["Beacon Research"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["No Modules Available"].waitForExistence(timeout: 8))
+        app.expect(app.staticTexts["No Modules Available"], "the other workspace did not open")
         XCTAssertFalse(field.exists)
         XCTAssertFalse(retry.exists)
         switcher.tap()
         app.buttons["Alpha Studio"].firstMatch.tap()
-        XCTAssertTrue(general.waitForExistence(timeout: 8))
+        app.expect(general, "the first workspace did not come back")
         general.tap()
-        XCTAssertTrue(field.waitForExistence(timeout: 8))
+        app.expect(field, "the channel did not open again")
         XCTAssertEqual(field.value as? String, "Scoped draft")
-        XCTAssertTrue(retry.waitForExistence(timeout: 8), "the scoped outbox should reappear only in its own channel")
+        app.expect(retry, "the scoped outbox should reappear only in its own channel")
         retry.tap()
         let secondAttempts = try await sends(at: origin)
         let failed = try XCTUnwrap(secondAttempts.dropFirst().first)
         let recovered = app.descendants(matching: .any).matching(identifier: "chat.message.\(failed.id)")
-        XCTAssertTrue(recovered.firstMatch.waitForExistence(timeout: 8))
+        app.expect(recovered.firstMatch, within: Wait.answer, "the retry never arrived")
         XCTAssertTrue(recovered.firstMatch.staticTexts["Try this again"].exists)
         XCTAssertEqual(recovered.count, 1)
         XCTAssertFalse(retry.exists)
@@ -91,9 +85,10 @@ final class NativeComposerUITests: XCTestCase {
         app.navigationBars.buttons["Chat"].firstMatch.tap()
         let announcements = app.descendants(matching: .any)["chat.channel.00000000-0000-4000-8000-000000000014"]
             .firstMatch
-        XCTAssertTrue(announcements.waitForExistence(timeout: 5))
+        app.expect(announcements, "the list did not come back")
         announcements.tap()
-        XCTAssertTrue(app.staticTexts["Only workspace owners and admins can post here."].waitForExistence(timeout: 7))
+        app.expect(
+            app.staticTexts["Only workspace owners and admins can post here."], "the channel does not say who may post")
         XCTAssertFalse(field.exists)
         XCTAssertFalse(send.exists)
 

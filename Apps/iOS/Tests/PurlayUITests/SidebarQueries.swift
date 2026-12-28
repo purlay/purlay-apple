@@ -19,7 +19,8 @@ extension XCUIApplication {
         let foot = window.frame.maxY - 90
         // Asked once: the sidebar may draw the row anew between "is it there" and "where is it", and the second then fails the test.
         func isAboveTheFoot() -> Bool { (try? element.snapshot()).map { $0.frame.maxY < foot } ?? false }
-        for _ in 0..<14 where !isAboveTheFoot() {
+        for _ in 0..<14 {
+            if isAboveTheFoot() { break }
             // A slow drag scrolls the list; a swipe on a row is read as the row's own gesture.
             start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -240)))
         }
@@ -31,12 +32,15 @@ extension XCUIApplication {
         let row = descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH 'chat.channel.' AND label CONTAINS %@", title))
             .firstMatch
-        if UIDevice.current.userInterfaceIdiom == .pad {
+        if Self.isPad {
             revealInSidebar(row)
         } else {
-            for _ in 0..<14 where !(row.exists && row.isHittable) { swipeUp() }
+            for _ in 0..<14 {
+                if row.exists && row.isHittable { break }
+                swipeUp()
+            }
         }
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "no row for \(title)", file: file, line: line)
+        expect(row, "no row for \(title)", file: file, line: line)
         row.tap()
     }
 }

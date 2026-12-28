@@ -1,39 +1,31 @@
-import UIKit
 import XCTest
 
 /// The iPad's keyboard commands reach the workspace in front: ⌘N makes what the place makes, and the places' keys go there.
 @MainActor
 final class KeyboardCommandsUITests: XCTestCase {
     func testCommandKeysActWhereThePersonIs() throws {
-        guard UIDevice.current.userInterfaceIdiom == .pad else {
+        guard XCUIApplication.isPad else {
             throw XCTSkip("the sidebar and its keyboard commands are the iPad's")
         }
-        // Landscape, so the sidebar stays beside the page it opens.
-        XCUIDevice.shared.orientation = .landscapeLeft
-        let app = XCUIApplication()
-        app.launchEnvironment["PURLAY_DEMO_PREVIEW"] = "1"
-        app.launchEnvironment["PURLAY_DEMO_SIGNED_IN"] = "1"
-        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        app.launch()
-        XCTAssertTrue(app.labelled("Inbox").waitForExistence(timeout: 15), "the sidebar never appeared")
+        let app = XCUIApplication.openedDemo()
+        app.expect(app.labelled("Inbox"), "the sidebar never appeared")
 
         app.typeKey("n", modifierFlags: .command)
-        XCTAssertTrue(app.navigationBars["New Message"].waitForExistence(timeout: 5), "⌘N in Inbox made no message")
+        app.expect(app.navigationBars["New Message"], "⌘N in Inbox made no message")
         app.buttons["Close"].firstMatch.tap()
 
         app.typeKey("2", modifierFlags: .command)
-        XCTAssertTrue(
-            app.navigationBars["Open Questions"].waitForExistence(timeout: 5), "⌘2 did not open the questions")
+        app.expect(app.navigationBars["Open Questions"], "⌘2 did not open the questions")
 
         app.typeKey("k", modifierFlags: .command)
-        XCTAssertTrue(app.navigationBars["Search"].waitForExistence(timeout: 5), "⌘K did not open Search")
+        app.expect(app.navigationBars["Search"], "⌘K did not open Search")
 
         let project = app.labelled("PRJ · Purlay Mobile 2.4")
-        XCTAssertTrue(project.waitForExistence(timeout: 5), "the sidebar listed no project")
+        app.expect(project, "the sidebar listed no project")
         app.revealInSidebar(project)
         project.tap()
         app.typeKey("n", modifierFlags: .command)
-        XCTAssertTrue(app.navigationBars["New Item"].waitForExistence(timeout: 5), "⌘N in a project made no item")
+        app.expect(app.navigationBars["New Item"], "⌘N in a project made no item")
     }
 
 }

@@ -7,18 +7,10 @@ final class ModerationUITests: XCTestCase {
 
     override func setUp() async throws {
         continueAfterFailure = false
-        app = XCUIApplication()
-        app.launchEnvironment["PURLAY_DEMO_PREVIEW"] = "1"
-        app.launchEnvironment["PURLAY_DEMO_SIGNED_IN"] = "1"
-        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        // The iPad's sidebar stands beside the page it opens.
-        if isPad { XCUIDevice.shared.orientation = .landscapeLeft }
-        app.launch()
-        let ready = isPad ? "workspace.switcher" : "account.menu"
-        XCTAssertTrue(element(ready).waitForExistence(timeout: 20), "the demo never opened")
+        app = .openedDemo()
     }
 
-    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    private var isPad: Bool { XCUIApplication.isPad }
 
     private func element(_ identifier: String) -> XCUIElement {
         app.descendants(matching: .any)[identifier].firstMatch
@@ -38,10 +30,13 @@ final class ModerationUITests: XCTestCase {
         _ identifier: String, inMenu: Bool = false, file: StaticString = #filePath, line: UInt = #line
     ) {
         let found = element(identifier)
-        if !found.waitForExistence(timeout: 3) || !found.isHittable {
-            for _ in 0..<8 where !(found.exists && found.isHittable) { scrollOn(menu: inMenu) }
+        if !(found.exists || found.waitForExistence(timeout: Wait.absence)) || !found.isHittable {
+            for _ in 0..<8 {
+                if found.exists && found.isHittable { break }
+                scrollOn(menu: inMenu)
+            }
         }
-        XCTAssertTrue(found.exists, "no \(identifier)", file: file, line: line)
+        app.expect(found, "no \(identifier)", file: file, line: line)
         found.tap()
     }
 
@@ -52,84 +47,85 @@ final class ModerationUITests: XCTestCase {
     func testReportAMessageThenBlockItsAuthorAndUnblock() {
         app.openConversation("engineering")
         let words = message("Should we gate")
-        XCTAssertTrue(words.waitForExistence(timeout: 10))
+        app.expect(words, "the channel does not show the message")
         words.press(forDuration: 1.2)
         tap("chat.message.report", inMenu: true)
-        XCTAssertTrue(element("report.reason.spam").waitForExistence(timeout: 5))
+        app.expect(element("report.reason.spam"), "the report form did not open")
         tap("report.reason.harassment")
         tap("report.send")
-        XCTAssertTrue(element("report.thenBlock").waitForExistence(timeout: 5), "the report was not sent")
+        app.expect(element("report.thenBlock"), within: Wait.answer, "the report was not sent")
         tap("report.thenBlock")
-        XCTAssertTrue(element("block.confirm").waitForExistence(timeout: 5))
+        app.expect(element("block.confirm"), "blocking does not ask")
         tap("block.confirm")
-        XCTAssertTrue(element("chat.unblock").waitForExistence(timeout: 5), "nothing stands for the hidden messages")
+        app.expect(element("chat.unblock"), within: Wait.answer, "nothing stands for the hidden messages")
         // The newest one: the others are above, out of sight.
         app.descendants(matching: .any).matching(identifier: "chat.unblock").allElementsBoundByIndex
             .last { $0.isHittable }?.tap()
-        XCTAssertTrue(message("Should we gate").waitForExistence(timeout: 10), "the words did not come back")
+        app.expect(message("Should we gate"), within: Wait.answer, "the words did not come back")
     }
 
     func testAForbiddenWordIsSaidAtTheMessageAndItsWordsComeBack() {
         app.openConversation("engineering")
         let box = element("chat.composer")
-        XCTAssertTrue(box.waitForExistence(timeout: 10))
+        app.expect(box, "the channel has no message box")
         box.tap()
         box.typeText("That darn test")
         tap("chat.send")
-        XCTAssertTrue(element("chat.outbox.edit").waitForExistence(timeout: 10), "the refusal offers no edit")
+        app.expect(element("chat.outbox.edit"), within: Wait.answer, "the refusal offers no edit")
         tap("chat.outbox.edit")
-        XCTAssertFalse(element("chat.outbox.edit").waitForExistence(timeout: 1))
+        XCTAssertFalse(element("chat.outbox.edit").waitForExistence(timeout: Wait.absence))
         XCTAssertEqual(box.value as? String, "That darn test")
     }
 
     func testAClosedDirectMessageSaysSoAndTheListLiftsTheBlock() {
         app.openConversation("Kerem Aydın")
-        XCTAssertTrue(element("chat.composer.blocked").waitForExistence(timeout: 10), "the message box still shows")
+        app.expect(element("chat.composer.blocked"), "the message box still shows")
         XCTAssertFalse(element("chat.composer").exists)
     }
 
     func testBlockedPeopleInTheAccount() {
         tap("account.menu")
         tap("account.blockedPeople")
-        XCTAssertTrue(element("account.unblock.kerem").waitForExistence(timeout: 5))
+        app.expect(element("account.unblock.kerem"), "the list has no Kerem")
         tap("account.unblock.kerem")
-        XCTAssertTrue(element("account.unblock.kerem").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(element("account.unblock.kerem").waitForNonExistence(timeout: Wait.answer), "the block stays")
     }
 
     func testAPersonsCardReportsAndBlocks() {
         app.openConversation("engineering")
-        XCTAssertTrue(message("Should we gate").waitForExistence(timeout: 10))
+        app.expect(message("Should we gate"), "the channel does not show the message")
         // The picture, as the note to App Review says it. The feed may still be settling at its end, so it is tried again.
         let faces = app.buttons.matching(NSPredicate(format: "label == 'Mert Demir'"))
         for _ in 0..<3 where !element("person.report").exists {
             let face = faces.allElementsBoundByIndex.last { $0.isHittable && $0.frame.width < 50 }
             face?.tap()
-            _ = element("person.report").waitForExistence(timeout: 3)
+            _ = element("person.report").waitForExistence(timeout: Wait.absence)
         }
-        XCTAssertTrue(element("person.report").waitForExistence(timeout: 5))
+        app.expect(element("person.report"), "the card did not open")
         tap("person.block")
         tap("block.confirm")
-        XCTAssertTrue(element("person.unblock").waitForExistence(timeout: 5))
+        app.expect(element("person.unblock"), within: Wait.answer, "the person is not blocked")
         tap("person.unblock")
-        XCTAssertTrue(element("person.block").waitForExistence(timeout: 5))
+        app.expect(element("person.block"), within: Wait.answer, "the block stays")
     }
 
     func testReportsWaitInTheInbox() {
         app.labelled("Inbox").tap()
-        XCTAssertTrue(element("inbox.report").waitForExistence(timeout: 10))
+        app.expect(element("inbox.report"), "no report waits in Inbox")
     }
 
     func testAnUnsentMessageIsDeletedAfterAsking() {
         app.openConversation("engineering")
         let box = element("chat.composer")
-        XCTAssertTrue(box.waitForExistence(timeout: 10))
+        app.expect(box, "the channel has no message box")
         box.tap()
         box.typeText("That darn test")
         tap("chat.send")
-        XCTAssertTrue(element("chat.outbox.delete").waitForExistence(timeout: 10), "the refusal offers no delete")
+        app.expect(element("chat.outbox.delete"), within: Wait.answer, "the refusal offers no delete")
         tap("chat.outbox.delete")
-        XCTAssertTrue(element("chat.outbox.delete.confirm").waitForExistence(timeout: 5), "it was not asked first")
+        app.expect(element("chat.outbox.delete.confirm"), "it was not asked first")
         tap("chat.outbox.delete.confirm")
-        XCTAssertTrue(element("chat.outbox.delete").waitForNonExistence(timeout: 5), "the message is still there")
+        XCTAssertTrue(
+            element("chat.outbox.delete").waitForNonExistence(timeout: Wait.screen), "the message is still there")
     }
 }
