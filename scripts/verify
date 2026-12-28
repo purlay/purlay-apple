@@ -195,15 +195,18 @@ packages() {
 }
 
 ios() { # configurations to build and check
-  local configurations="$1" configuration app has
+  local configurations="$1" configuration app has only
   scripts/build-number
   step build "every module of the package, built for iOS 18 and later"
   cached -scheme purlay-apple-Package -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
   resolve Purlay-iOS
   step build "the iOS app, built for the simulator: $configurations"
   for configuration in $configurations; do
+    # Release is built whole-module, once for each architecture. The App Store's build is arm64 alone, and x86_64 is only the
+    # simulator of an Intel Mac, so Release leaves it out; Debug keeps both.
+    only=""; [ "$configuration" != Release ] || only="ARCHS=arm64"
     cached -project "$PROJECT" -scheme Purlay-iOS -configuration "$configuration" -destination 'generic/platform=iOS Simulator' \
-      CODE_SIGNING_ALLOWED=NO build
+      ${only:+"$only"} CODE_SIGNING_ALLOWED=NO build
     app="$(built_app Purlay-iOS "$configuration" 'generic/platform=iOS Simulator')/Purlay.app"
     check_build_number "$app/Info.plist"
     check_no_development_shortcut "$configuration" "$app/Purlay"
