@@ -30,6 +30,10 @@ Logic is tested once, in its package, on macOS. The simulator runs only what nee
 (`TestPlans/iOS`) and `PurlayDesignTests`, because `PurlayDesign` is the one package whose own UIKit code
 (`Brand.swift`) a test reaches. A package test added to `TestPlans/iOS` needs such a reason, said in the plan's row above.
 
+Every UI test opens the app through `LaunchAndWaits.swift` (`openedDemo`, or `launchInEnglish` for one that needs a server) and
+waits with its named limits (`Wait`), through `expect`, which says what was on the screen when it fails. A limit measured on a Mac
+on a desk does not fit CI's new simulator, so no test has a number of its own.
+
 The Mac snapshots run where `PURLAY_SNAPSHOT_DIR` names a folder; `scripts/verify packages` sets it (as
 `TEST_RUNNER_PURLAY_SNAPSHOT_DIR`) to a temporary folder and fails if no screen was drawn. To keep the pictures:
 

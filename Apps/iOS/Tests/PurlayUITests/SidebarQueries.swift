@@ -31,12 +31,12 @@ extension XCUIApplication {
         let row = descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH 'chat.channel.' AND label CONTAINS %@", title))
             .firstMatch
-        if UIDevice.current.userInterfaceIdiom == .pad {
+        if Self.isPad {
             revealInSidebar(row)
         } else {
             for _ in 0..<14 where !(row.exists && row.isHittable) { swipeUp() }
         }
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "no row for \(title)", file: file, line: line)
+        expect(row, "no row for \(title)", file: file, line: line)
         row.tap()
     }
 }

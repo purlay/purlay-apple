@@ -1,4 +1,3 @@
-import UIKit
 import XCTest
 
 /// QA pin (qa/ux-open-items): a keyboard command must not throw away a sheet the person is typing in. ⌘N over an open
@@ -7,34 +6,29 @@ import XCTest
 @MainActor
 final class KeyboardCommandsQAUITests: XCTestCase {
     func testCommandNOverATypedSheetKeepsWhatWasTyped() throws {
-        guard UIDevice.current.userInterfaceIdiom == .pad else {
+        guard XCUIApplication.isPad else {
             throw XCTSkip("the keyboard commands are proved on the iPad")
         }
-        XCUIDevice.shared.orientation = .landscapeLeft
-        let app = XCUIApplication()
-        app.launchEnvironment["PURLAY_DEMO_PREVIEW"] = "1"
-        app.launchEnvironment["PURLAY_DEMO_SIGNED_IN"] = "1"
-        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        app.launch()
+        let app = XCUIApplication.openedDemo()
 
         let project = app.labelled("PRJ · Purlay Mobile 2.4")
-        XCTAssertTrue(project.waitForExistence(timeout: 15), "the sidebar listed no project")
+        app.expect(project, "the sidebar listed no project")
         app.revealInSidebar(project)
         project.tap()
         app.typeKey("n", modifierFlags: .command)
-        XCTAssertTrue(app.navigationBars["New Item"].waitForExistence(timeout: 5), "⌘N in a project made no item")
+        app.expect(app.navigationBars["New Item"], "⌘N in a project made no item")
 
         let title = app.textFields.firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        app.expect(title, "the form has no title")
         title.tap()
         title.typeText("Keep me")
         XCTAssertEqual(title.value as? String, "Keep me")
 
         app.typeKey("n", modifierFlags: .command)
         // Either the command does nothing over the sheet, or it asks first; the typed title must still be there.
-        _ = app.navigationBars["New Item"].waitForExistence(timeout: 3)
+        _ = app.navigationBars["New Item"].waitForExistence(timeout: Wait.absence)
         let after = app.textFields.firstMatch
-        XCTAssertTrue(after.waitForExistence(timeout: 5))
+        app.expect(after, "the sheet is gone")
         XCTAssertEqual(after.value as? String, "Keep me", "⌘N over a typed sheet threw the title away")
     }
 

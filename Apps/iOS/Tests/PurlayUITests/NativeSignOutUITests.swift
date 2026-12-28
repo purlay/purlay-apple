@@ -1,4 +1,3 @@
-import UIKit
 import XCTest
 
 @MainActor
@@ -9,7 +8,7 @@ final class NativeSignOutUITests: XCTestCase {
         let switcher = app.buttons["workspace.switcher"]
         switcher.tap()
         app.buttons["Beacon Research"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["account.menu"].waitForExistence(timeout: 8))
+        app.expect(app.buttons["account.menu"], "the other workspace did not open")
         XCTAssertTrue(switcher.label.contains("Beacon Research"))
         let bothSockets = try await fixture.waitForSockets(2)
         XCTAssertEqual(bothSockets.openSockets, 2)
@@ -17,7 +16,7 @@ final class NativeSignOutUITests: XCTestCase {
         app.buttons["account.menu"].tap()
         app.buttons["Sign Out on This Device"].tap()
         let pending = app.descendants(matching: .any)["account.signingOut"].firstMatch
-        XCTAssertTrue(pending.waitForExistence(timeout: 6))
+        app.expect(pending, "nothing says that it is signing out")
         XCTAssertFalse(app.buttons["account.menu"].exists)
         XCTAssertFalse(switcher.isEnabled)
         let before = try await fixture.state()
@@ -45,7 +44,7 @@ final class NativeSignOutUITests: XCTestCase {
 
         openEverywhereConfirmation(app).buttons["account.confirmSignOutEverywhere"].firstMatch.tap()
         let refusal = app.staticTexts["Couldn’t sign out everywhere. Try again."]
-        XCTAssertTrue(refusal.waitForExistence(timeout: 8))
+        app.expect(refusal, within: Wait.answer, "the refusal is not said")
         capture("Everywhere refused")
         let afterRefusal = try await fixture.state()
         XCTAssertEqual(afterRefusal.logouts, ["/auth/logout-all"])
@@ -70,7 +69,7 @@ final class NativeSignOutUITests: XCTestCase {
         app.buttons["Sign Out on This Device"].tap()
         assertSignIn(app)
         let warning = app.staticTexts["You signed out on this device. The server could not be notified."]
-        XCTAssertTrue(warning.waitForExistence(timeout: 8))
+        app.expect(warning, within: Wait.answer, "the warning is not said")
         capture("Offline sign-out")
 
         try await fixture.control("resume")
@@ -95,18 +94,15 @@ final class NativeSignOutUITests: XCTestCase {
     }
 
     private func launch(_ fixture: Fixture, mode: String, sockets: Int = 1) async throws -> XCUIApplication {
-        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
         let app = XCUIApplication()
         if app.state != .notRunning { app.terminate() }
         try await fixture.control("reset/\(mode)")
-        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        app.launchEnvironment = [
+        app.launchInEnglish([
             "PURLAY_DEV_SERVER": fixture.server.absoluteString,
             "PURLAY_DEV_RESET": "1",
             "PURLAY_DEV_SESSION": fixture.session,
-        ]
-        app.launch()
-        XCTAssertTrue(app.buttons["account.menu"].waitForExistence(timeout: 20))
+        ])
+        app.expect(app.buttons["account.menu"], within: Wait.launch, "the signed-in screen never appeared")
         let initial = try await fixture.waitForSockets(sockets)
         XCTAssertEqual(initial.openSockets, sockets)
         return app
@@ -114,26 +110,25 @@ final class NativeSignOutUITests: XCTestCase {
 
     private func openEverywhereConfirmation(_ app: XCUIApplication) -> XCUIElement {
         let account = app.buttons["account.menu"]
-        XCTAssertTrue(account.waitForExistence(timeout: 5))
+        app.expect(account, "the account button is gone")
         account.tap()
         app.buttons["Sign Out Everywhere…"].tap()
         let alert = app.alerts["Sign Out Everywhere"]
-        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        app.expect(alert, "signing out everywhere does not ask")
         XCTAssertTrue(alert.staticTexts["This will end your Purlay sessions on all devices."].exists)
         return alert
     }
 
-    private func assertSignIn(_ app: XCUIApplication) {
-        XCTAssertTrue(app.buttons["Sign In with Browser"].waitForExistence(timeout: 12))
+    private func assertSignIn(_ app: XCUIApplication, within limit: TimeInterval = Wait.answer) {
+        app.expect(app.buttons["Sign In with Browser"], within: limit, "the signed-out screen never appeared")
         XCTAssertFalse(app.buttons["account.menu"].exists)
     }
 
     private func assertCredentialForgotten(_ app: XCUIApplication, fixture: Fixture) async throws {
         let before = try await fixture.state()
         app.terminate()
-        app.launchEnvironment = ["PURLAY_DEV_SERVER": fixture.server.absoluteString]
-        app.launch()
-        assertSignIn(app)
+        app.launchInEnglish(["PURLAY_DEV_SERVER": fixture.server.absoluteString])
+        assertSignIn(app, within: Wait.launch)
         let after = try await fixture.state()
         XCTAssertGreaterThan(after.handshakes, before.handshakes)
         XCTAssertEqual(
@@ -189,7 +184,8 @@ final class NativeSignOutUITests: XCTestCase {
 
         func waitForSockets(_ count: Int) async throws -> State {
             var current = try await state()
-            for _ in 0..<40 where current.openSockets != count {
+            let deadline = Date.now.addingTimeInterval(Wait.answer)
+            while current.openSockets != count, Date.now < deadline {
                 try await Task.sleep(for: .milliseconds(125))
                 current = try await state()
             }
