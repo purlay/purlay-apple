@@ -931,7 +931,8 @@ struct ChannelView: View {
                     }
                     ForEach(model.selectedPending) { pending in
                         PendingRow(
-                            pending: pending, me: model.me?.user, retry: { model.retry(pending.id) },
+                            pending: pending, failure: model.failure(of: pending), me: model.me?.user,
+                            retry: model.canRetry(pending) ? { model.retry(pending.id) } : nil,
                             discard: { model.discard(pending.id) }, edit: { model.editUnsent(pending.id) }
                         )
                         .id("pending-" + pending.id.value)
@@ -1185,8 +1186,11 @@ private struct FeedPlaceholder: View {
 /// be done if it did not arrive.
 struct PendingRow: View {
     let pending: PendingMessage
+    /// Why it did not go, as it stands now (`AppModel.failure(of:)`).
+    let failure: SendFailure?
     var me: CurrentUser?
-    let retry: () -> Void
+    /// Sends it again; nil where that is not offered.
+    let retry: (() -> Void)?
     let discard: () -> Void
     /// Gives the words back to the box they were written in, to be changed.
     let edit: () -> Void
@@ -1231,7 +1235,7 @@ struct PendingRow: View {
                         if editable {
                             Button("Edit", action: edit)
                                 .purlayActionButton(.secondary, compact: true)
-                        } else if retryable {
+                        } else if let retry {
                             Button("Retry", action: retry)
                                 .purlayActionButton(.secondary, compact: true)
                         }
@@ -1247,29 +1251,30 @@ struct PendingRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityActions {
             if pending.delivery == .failed {
-                if editable { Button("Edit", action: edit) } else if retryable { Button("Retry", action: retry) }
+                if editable { Button("Edit", action: edit) } else if let retry { Button("Retry", action: retry) }
                 Button("Delete") { confirmingDiscard = true }
             }
         }
-        .confirmationDialog("Delete this unsent message?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
+        .confirmationDialog(
+            Text(SharedWords.deleteUnsent), isPresented: $confirmingDiscard, titleVisibility: .visible
+        ) {
             Button("Delete", role: .destructive, action: discard)
             Button(role: .cancel) {
             } label: {
                 Text(SharedWords.cancel)
             }
         } message: {
-            Text("It was not sent, and its words cannot be brought back.")
+            Text(SharedWords.deleteUnsentDetail)
         }
     }
 
     /// The words are what was refused, so changing them is what helps; the same words sent again would be refused again.
-    private var editable: Bool { if case .forbiddenWord? = pending.reason { true } else { false } }
-    private var retryable: Bool { pending.reason?.canRetry != false }
+    private var editable: Bool { if case .forbiddenWord? = failure { true } else { false } }
 
     /// Its words say it goes on its own when the connection is back, where that is true (UX §8).
     private var failureText: String {
-        if let refusal = SharedWords.sendRefusal(pending.reason) { return String(localized: refusal) }
-        switch pending.reason {
+        if let refusal = SharedWords.sendRefusal(failure) { return String(localized: refusal) }
+        switch failure {
         case .network: return String(localized: "Not sent. It will send when you're back online.")
         case .timeout:
             return String(localized: "No answer from the server. It may have arrived; Retry sends it again safely.")

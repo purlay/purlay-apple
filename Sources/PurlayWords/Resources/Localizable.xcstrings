@@ -1585,6 +1585,26 @@
         }
       }
     },
+    "Delete": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sil"
+          }
+        }
+      }
+    },
+    "Delete this unsent message?": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu gönderilmemiş mesaj silinsin mi?"
+          }
+        }
+      }
+    },
     "DMs": {
       "localizations": {
         "tr": {
@@ -2104,6 +2124,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ ya da daha yeni bir sürüm gerekir."
+          }
+        }
+      }
+    },
+    "It was not sent, and its words cannot be brought back.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesaj gönderilmedi ve yazdıklarınız geri getirilemez."
           }
         }
       }

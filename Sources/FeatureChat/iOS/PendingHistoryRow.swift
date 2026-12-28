@@ -8,10 +8,15 @@ import SwiftUI
 struct PendingHistoryRow: View {
     @Environment(\.colorSchemeContrast) private var contrast
     let message: PendingMessage
+    /// Why it did not go, as it stands now (`AppModel.failure(of:)`).
+    let failure: SendFailure?
     let words: ChatStrings
+    /// Sends it again; nil where that is not offered.
     let retry: (() -> Void)?
     /// Gives the words back to the box they were written in, to be changed.
     let edit: () -> Void
+    let discard: () -> Void
+    @State private var confirmingDiscard = false
 
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.space2) {
@@ -35,29 +40,7 @@ struct PendingHistoryRow: View {
                 }
                 .foregroundStyle(message.delivery == .failed ? Brand.dangerText : Brand.subtleInk(contrast))
 
-                if case .forbiddenWord? = refusal {
-                    Button(action: edit) {
-                        Text(words.editMessage)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Brand.accentText)
-                            .frame(minHeight: Size.sizeTouch, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .purlayPointerHover()
-                    .accessibilityIdentifier("chat.outbox.edit")
-                } else if message.delivery == .failed, refusal?.canRetry != false, let retry {
-                    Button(action: retry) {
-                        Text(words.retryMessage)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Brand.accentText)
-                            .frame(minHeight: Size.sizeTouch, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .purlayPointerHover()
-                    .accessibilityIdentifier("chat.outbox.retry")
-                }
+                if message.delivery == .failed { actions }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -66,16 +49,53 @@ struct PendingHistoryRow: View {
         .accessibilityIdentifier("chat.pending.\(message.id.value)")
     }
 
+    private var actions: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Spacing.space6) { actionButtons }
+            VStack(alignment: .leading, spacing: 0) { actionButtons }
+        }
+    }
+
+    @ViewBuilder
+    private var actionButtons: some View {
+        if case .forbiddenWord? = failure {
+            action(words.editMessage, Brand.accentText, identifier: "chat.outbox.edit", perform: edit)
+        } else if let retry {
+            action(words.retryMessage, Brand.accentText, identifier: "chat.outbox.retry", perform: retry)
+        }
+        action(SharedWords.delete, Brand.dangerText, identifier: "chat.outbox.delete") { confirmingDiscard = true }
+            .confirmationDialog(
+                Text(SharedWords.deleteUnsent), isPresented: $confirmingDiscard, titleVisibility: .visible
+            ) {
+                Button(role: .destructive, action: discard) { Text(SharedWords.delete) }
+                    .accessibilityIdentifier("chat.outbox.delete.confirm")
+            } message: {
+                Text(SharedWords.deleteUnsentDetail)
+            }
+    }
+
+    private func action(
+        _ title: LocalizedStringResource, _ color: Color, identifier: String, perform: @escaping () -> Void
+    ) -> some View {
+        Button(action: perform) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(color)
+                .frame(minWidth: Size.sizeTouch, minHeight: Size.sizeTouch, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .purlayPointerHover()
+        .accessibilityIdentifier(identifier)
+    }
+
     private var status: LocalizedStringResource {
         switch message.delivery {
         case .sending: words.sendingMessage
         case .sent: words.sentMessage
-        case .failed: SharedWords.sendRefusal(refusal) ?? words.messageSendFailed
+        case .failed: SharedWords.sendRefusal(failure) ?? words.messageSendFailed
         }
     }
-
-    /// Why it did not go, while it has not.
-    private var refusal: SendFailure? { message.delivery == .failed ? message.reason : nil }
 
     private var statusSymbol: String {
         switch message.delivery {

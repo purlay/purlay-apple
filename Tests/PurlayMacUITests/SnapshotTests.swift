@@ -506,8 +506,30 @@ extension SnapshotTests {
             parentID: nil, content: "Where is the darn report?", createdAt: Timestamp(Date()), delivery: .failed,
             reason: .forbiddenWord("darn"))
         _ = try draw(
-            sheet(PendingRow(pending: pending, retry: {}, discard: {}, edit: {}).padding(16)), width: 640, height: 120,
+            sheet(PendingRow(pending: pending, failure: pending.reason, retry: {}, discard: {}, edit: {}).padding(16)),
+            width: 640, height: 120,
             named: "forbidden-word")
+    }
+
+    @Test("a message refused for a block says so without a Retry, and offers one again once the block is lifted")
+    func blockLifted() throws {
+        let general = Uuid("00000000-0000-4000-8000-0000000000c1")!
+        let pending = PendingMessage(
+            id: Uuid("00000000-0000-4000-8000-0000000000f2")!, channelID: general, parentID: nil,
+            content: "Can we talk about the release?", createdAt: Timestamp(Date()), delivery: .failed,
+            reason: .code(.personBlocked))
+        for dark in [true, false] {
+            for lifted in [false, true] {
+                _ = try draw(
+                    sheet(
+                        PendingRow(
+                            pending: pending, failure: lifted ? nil : pending.reason, retry: lifted ? {} : nil,
+                            discard: {}, edit: {}
+                        ).padding(16)
+                    ),
+                    width: 640, height: 120, dark: dark, named: lifted ? "block-lifted" : "block-stands")
+            }
+        }
     }
 
     @Test("a scheduled message refused for a forbidden word says so")

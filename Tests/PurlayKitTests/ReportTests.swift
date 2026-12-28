@@ -147,14 +147,14 @@ struct ForbiddenWordTests {
         #expect(await eventually { http.pending.first?.reason == .forbiddenWord("heck") })
     }
 
-    @Test("a reconnect does not send it again; a block's refusals are not for trying again either")
+    @Test("a reconnect does not send it again; trying again is not offered for the same words")
     func notRetried() {
         let h = SendHarness()
         let id = h.coordinator.send(Outgoing(channelID: h.channelID, content: "what the heck"))
         h.coordinator.handle(h.error("FORBIDDEN_WORD", ref: id))
         h.coordinator.connectionOpened()
         #expect(h.sentFrames.count == 1)
-        #expect(!SendFailure.code(.personBlocked).canRetry && !SendFailure.code(.conversationUnavailable).canRetry)
+        #expect(!SendFailure.forbiddenWord("heck").canRetry)
         #expect(SendFailure.timeout.canRetry && SendFailure.code(.rateLimited).canRetry)
     }
 
